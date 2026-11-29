@@ -17,7 +17,17 @@
    (YouTube cắt kiếm tiền với nội dung làm theo template).
 
 ## Nguyên tắc hình ảnh
-- Một phong cách thống nhất cho cả kênh: [CHƯA CHỐT — điền sau khi chọn style].
+- Phong cách kênh (đã chốt 30/11/2026): **"Hồ sơ lưu trữ"**, một bảng màu chung, chất liệu đổi theo thời kỳ.
+  Bảng màu, font và component dùng chung nằm ở `remotion/src/components/brand/`; khung mẫu ở `remotion/src/style-tests/`.
+  - **Thời hiện đại (từ khoảng 1900):** nền giấy kem, ảnh tư liệu đen trắng (A); trang hồ sơ giải mật, vạch che chữ
+    cho các đoạn đàm phán kín (D), luôn ghi rõ "reconstruction, not a real document" nếu không phải tài liệu thật.
+  - **Thời trung đại, cổ đại:** nhân vật rối cắt giấy 2D kiểu tranh Đông Hồ (nét mực dày, màu phẳng), ghi rõ
+    "an illustration, not a likeness". Nhân vật vẽ một lần, tách lớp, cử động bằng Remotion; không vẽ lại từng cảnh bằng AI.
+  - **Thẻ mở chương, logo:** sơn mài (đen, viền vàng) (F). **Bản đồ chiến sự:** kiểu phòng tác chiến (B).
+  - Màu: kem `#F2E8D5`, mực `#1E1B18`, đỏ `#B3261E`, xanh xám `#3E5C76`, vàng sơn mài `#C9A45C`.
+    **Đỏ chỉ dùng cho MỘT thứ quan trọng nhất trên mỗi khung hình.**
+  - Font: Playfair Display (tiêu đề), Inter (chú thích), Special Elite (ngày tháng kiểu máy đánh chữ).
+    Special Elite không có dấu tiếng Việt: tên có dấu luôn viết bằng Playfair hoặc Inter.
 - Người thật (Lê Đức Thọ, Kissinger, Nguyễn Thị Bình...): chỉ dùng ảnh tư liệu thật hoặc
   tranh minh họa rõ ràng là tranh. **Không tạo ảnh/video AI trông như thật về người thật.**
 - Cảnh AI chỉ dùng cho không khí (phòng họp, đường phố, thời tiết), không dựng lại sự kiện như phim tư liệu.
