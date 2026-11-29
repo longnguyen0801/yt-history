@@ -44,6 +44,26 @@
 - Cảnh AI chỉ dùng cho không khí (phòng họp, đường phố, thời tiết), không dựng lại sự kiện như phim tư liệu.
 - Mỗi ảnh dùng trong video phải có một dòng trong `assets.csv` (nguồn + giấy phép).
 
+## An toàn kênh (kiếm tiền, bản quyền, report)
+Kênh lịch sử chiến tranh dễ bị giới hạn quảng cáo, khiếu nại bản quyền và report hàng loạt. Mỗi tập phải tuân thủ:
+- **Không làm nội dung hàng loạt.** Không dùng công cụ "làm video tự động"; mỗi tập một cấu trúc, một góc nhìn do chủ kênh
+  định hướng. YouTube tắt kiếm tiền **cả kênh** khi coi nội dung là không nguyên bản.
+- **Bản quyền:** chỉ dùng tư liệu đã có dòng trong `assets.csv` với giấy phép rõ ràng. Ưu tiên tài liệu public domain
+  (NARA, FRUS, CIA Reading Room). Phim thời sự và ảnh của hãng tin (AP, Getty, British Pathé, TTXVN...) mặc định có bản quyền.
+  Nhạc nền chỉ lấy từ YouTube Audio Library hoặc nguồn có giấy phép ghi rõ. 3 lần cảnh cáo bản quyền là mất kênh.
+- **Hình ảnh bạo lực:** không đưa xác chết, thương tích lên thumbnail hoặc vào 30 giây đầu. Nếu thật sự cần thì làm mờ,
+  có lời dẫn mang tính giáo dục.
+- **Biểu tượng, tài liệu tuyên truyền** (cờ, khẩu hiệu, áp phích, phim tuyên truyền của bất kỳ bên nào) luôn đi kèm lời dẫn
+  và chú thích bối cảnh, không chiếu trơn.
+- **Nhãn AI:** bật nhãn "altered or synthetic content" khi upload nếu video có cảnh AI trông như thật.
+- **Chủ đề nhạy cảm** (chiến tranh biên giới 1979, Biển Đông, Việt Nam Cộng hòa, quan hệ với Nga sau 2022): dễ bị nhiều phía
+  report và tấn công bình luận. Chỉ làm khi kênh đã ổn định, fact-checker và balance-reviewer soát kỹ, không trình bày
+  yêu sách lãnh thổ đang tranh chấp như sự thật của một bên.
+- **Lưu bằng chứng:** giữ bản xuất cuối, `script.md`, `sources.md`, `assets.csv` của từng video để kháng nghị khi bị khiếu nại.
+- **Bình luận:** bật lọc bình luận và danh sách từ khóa chặn trước khi đăng video đầu tiên.
+- Chính sách YouTube đổi thường xuyên: đọc lại chính sách kiếm tiền và nguyên tắc cộng đồng trước khi nộp đơn YPP
+  và mỗi vài tháng một lần.
+
 ## Nguyên tắc kỹ thuật
 - Không commit file nặng (video, audio, ảnh gốc) — xem `.gitignore`.
 - Không ghi API key vào bất kỳ file nào trong repo. Key nằm trong `.env`.
