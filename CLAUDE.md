@@ -13,7 +13,18 @@
    mỗi dữ kiện ít nhất 2 nguồn độc lập. Chưa kiểm chứng thì đánh dấu `[CHƯA KIỂM CHỨNG]`,
    không được đưa vào bản thu âm.
 3. **Không bịa câu trích.** Chỉ dùng lời nói có nguồn gốc rõ ràng. Nếu là diễn giải thì viết rõ là diễn giải.
-4. **Mỗi tập một cấu trúc riêng.** Không lặp một khuôn kịch bản cho mọi tập
+4. **Ưu tiên tài liệu gốc của chính các bên được nhắc tới.** Nghiên cứu từ nhiều nguồn, và với mỗi bên chính
+   trong tập, cố tìm ít nhất một nguồn sơ cấp **của chính nước hoặc phe đó**: biên bản, điện tín, văn kiện, hồi ký
+   người trong cuộc, ảnh và phim tư liệu từ kho lưu trữ của họ (danh sách kho ở `docs/archives.md`).
+   Ví dụ: Paris 1973 dùng FRUS (Mỹ) cùng hồi ký, văn kiện phía Việt Nam; Bạch Đằng 1288 đối chiếu
+   *Đại Việt sử ký toàn thư* với *Nguyên sử* (phía nhà Nguyên).
+   - Ghi rõ mỗi nguồn là **sơ cấp hay thứ cấp** và **của bên nào** trong `sources.md`.
+   - Khi các bên kể khác nhau, trình bày cả hai và nói rõ ai kể gì. Chỗ lệch nhau thường là nội dung hay nhất của tập.
+   - Bản dịch phải ghi người dịch; tự dịch thì ghi "our translation" trên màn hình.
+   - Nhiều bài báo chép lại cùng một nguồn chỉ tính là **một** nguồn.
+   - Đưa bản scan tài liệu gốc lên màn hình (trang biên bản, điện tín, trang sử) kèm chú thích nguồn. Đây là thứ làm
+     video có chiều sâu và đáng tin. Giấy phép từng tài liệu phải ghi vào `assets.csv`.
+5. **Mỗi tập một cấu trúc riêng.** Không lặp một khuôn kịch bản cho mọi tập
    (YouTube cắt kiếm tiền với nội dung làm theo template).
 
 ## Nguyên tắc hình ảnh

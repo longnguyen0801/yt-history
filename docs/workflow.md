@@ -14,6 +14,7 @@
 
 ## Danh sách kiểm trước khi đăng
 - [ ] Mọi ngày tháng, con số, câu trích đã có 2 nguồn
+- [ ] Mỗi bên chính trong tập có ít nhất một nguồn sơ cấp của chính họ, hoặc đã ghi rõ vì sao không tìm được
 - [ ] Mọi ảnh có dòng trong `assets.csv` với giấy phép rõ ràng
 - [ ] Đã bật nhãn nội dung AI nếu có cảnh trông như thật
 - [ ] Tiêu đề, thumbnail, mô tả viết cho khán giả nước ngoài
