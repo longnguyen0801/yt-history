@@ -35,6 +35,31 @@ Người kiểm phải mở trang bằng trình duyệt để đọc lại. Các
 | 17 | VNCH (Thiệu) phản đối dự thảo tháng 10/1972 vì hai điểm chính: quân đội VNDCCH được ở lại miền Nam, và Hội đồng Hòa giải Hòa hợp Dân tộc "ba thành phần ngang nhau" | FRUS 1969–76 tập IX, văn kiện 42 (Bunker gửi Haig, 22/10/1972): Thiệu gọi quân miền Bắc ở lại là "Trojan Horse" (SC, Mỹ, thuật lời VNCH) https://history.state.gov/historicaldocuments/frus1969-76v09/d42 ; văn kiện 48 (Kissinger gửi Haig, 22/10/1972): Thiệu "would accept no political prescriptions in any form" https://history.state.gov/historicaldocuments/frus1969-76v09/d48 | FRUS tập IX, văn kiện 159 (băng ghi âm Nixon–Haig 12/12/1972, thuật lại diễn văn Thiệu trước Quốc hội VNCH cùng ngày); văn kiện 220 (Bunker, 23/12/1972): "South Viet-Nam cannot sign the text as it stands" (SC, Mỹ) | Đều là lời Thiệu **qua người Mỹ thuật lại**. Chưa có văn bản của chính VNCH (xem bảng nguồn sơ cấp) | Đủ 2 văn kiện, nhưng cùng một bên ghi chép (Mỹ); cần nguồn VNCH | [ ] |
 | 18 | Nixon hứa riêng với Thiệu sẽ "take swift and severe retaliatory action" nếu Hà Nội vi phạm hiệp định | FRUS tập IX, văn kiện 107 (thư Nixon gửi Thiệu, đề ngày 14/11/1972, Bunker trao ngày 15/11/1972) (SC, Mỹ) https://history.state.gov/historicaldocuments/frus1969-76v09/d107 | Theo các bản tin, Thiệu đọc thư Nixon trong diễn văn từ chức 21/4/1975 (TC, alphahistory.com; chưa có nguồn đương thời) | Lưu ý: một bản tóm tắt tìm kiếm nói ngày thư bị ghi sai; đã mở văn kiện, **không có** chú thích nào như vậy. Ngày in là 14/11/1972 | `[CHƯA KIỂM CHỨNG]` phần diễn văn 1975; thư 1972 đã có SC | [ ] |
 
+## Cập nhật lần 3 (30/11/2026): đã mở trực tiếp bằng trình duyệt
+nobelprize.org chặn công cụ tải tự động nhưng mở được bằng trình duyệt. Các trang dưới đây **đã đọc trực tiếp**, thay cho
+ghi chú "qua trích đoạn tìm kiếm" ở bảng trên.
+- **Le Duc Tho – Facts** (/prizes/peace/1973/tho/facts/): sinh 14/10/1911, **tỉnh Nam Hà**; mất 13/10/1990, Hà Nội. "Le Duc Tho
+  declined the Nobel Peace Prize." Lý do theo trang này: "on the grounds that his opposite number had violated the truce".
+  Trang viết Thọ đàm phán với Kissinger "between 1969 and 1973" và là "North Vietnam's chief negotiator" sau 1968; **lệch với
+  FRUS** (cuộc gặp riêng đầu tiên với Thọ là 21/2/1970; trưởng đoàn chính thức là Xuân Thủy). Kịch bản theo FRUS.
+- **Le Duc Tho – Speed read** (/prizes/peace/1973/tho/speedread/): ghi "Date awarded: 17 October 1973"; "it was he who led
+  negotiations with the USA in Paris from 1968"; ngừng bắn "quickly broke down". Đây là nguồn của con số 17/10.
+- **Kissinger – Facts**: "for the first time in the history of the Peace Prize two members left the Nobel Committee in protest"
+  (nobelprize.org nói "lần đầu"; Wikipedia nói lần thứ hai, vẫn tránh nói "first ever").
+- **Kissinger – Acceptance speech**: xác nhận "unable to be present ... the acceptance was read by Thomas R. Byrne, Ambassador of
+  the United States to Norway", Oslo 10/12/1973 → dữ kiện 9 nâng lên SC đã đọc.
+- **Ceremony speech** (Aase Lionæs): "At its meeting on October 16 the Nobel Committee ... decided to award the Peace Prize for 1973"
+  → dữ kiện 8 đã đọc trực tiếp.
+- **Tiểu sử Helge Rognlien, Einar Hovdhaugen**: cả hai "resigned ... after having opposed the award" → dữ kiện 12 đã đọc trực tiếp.
+- Trang press release 1973: 404 (không tồn tại ở địa chỉ đoán).
+- **TIME, "Awards: But There Is No Peace", 29/10/1973** (đã đọc toàn văn, TC đương thời):
+  - "made the award with only three of the five members favoring" → dữ kiện 13 có thêm nguồn đọc trực tiếp (vẫn cần nguồn độc lập thứ hai).
+  - Nixon: award gave "deserved recognition to the art of negotiation itself in the process of ending a war and laying the groundwork for peace."
+  - Hà Nội "resoundingly silent" lúc đầu, có tin đồn Thọ sẽ không nhận.
+  - **Phản ứng của chính quyền Sài Gòn** (mới, trước đây "chưa tìm được"): một phát ngôn viên chính phủ VNCH hài lòng với Kissinger nhưng
+    ví việc chọn Thọ bằng một so sánh thô tục. Mới 1 nguồn → `[CHƯA KIỂM CHỨNG]`; nếu dùng thì chỉ diễn giải, không trích nguyên câu.
+  - NYT gọi giải là "Nobel war prize"; Le Monde gọi là "masquerade"; Willy Brandt gửi điện chúc mừng cả hai.
+
 ## Nguyên văn lời từ chối của Lê Đức Thọ (tháng 10/1973)
 Kết quả tra 30/11/2026: **chưa có toàn văn** từ nguồn sơ cấp.
 - **Hình thức:** Reuters (11/1/2023) nói hồ sơ Ủy ban có **bức điện gốc gửi từ Hà Nội**. Tiền Phong (VN) và VTC News 26/1/2023 lại nói ông
