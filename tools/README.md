@@ -79,3 +79,33 @@ Phần tìm kênh đang lên dùng lệnh tìm kiếm, 100 đơn vị mỗi từ
 python3 -m unittest tools/test_competitors.py
 ```
 Test dùng dữ liệu giả, không cần API key.
+
+## tts.py — đọc kịch bản thành giọng nói (ElevenLabs)
+
+Giọng, model và thông số nằm ở `tools/tts_config.json` (giọng kênh: Daniel Santorro, xem mục "Giọng đọc" trong CLAUDE.md).
+Cách đọc tên tiếng Việt nằm ở `tools/pronunciations.json`.
+
+### Chuẩn bị (một lần)
+1. Trên web ElevenLabs, mở trang giọng Daniel Santorro và bấm "Use voice" / "Add to My Voices".
+2. Tạo API key: bật Restrict Key; **Text to Speech → Access**, **Voices → Read**, mọi mục khác **No Access**;
+   nên đặt mức trần credit (vd. 20000).
+3. Thêm `ELEVENLABS_API_KEY=...` vào `.env`. Không dán key vào chat hay file khác.
+
+### Chạy
+```bash
+python3 tools/tts.py episodes/01-le-duc-tho-nobel            # xem trước: số đoạn, số credit, câu bị bỏ (không tốn gì)
+python3 tools/tts.py episodes/01-le-duc-tho-nobel --show     # xem văn bản thật sẽ gửi đi đọc
+python3 tools/tts.py episodes/01-le-duc-tho-nobel --only 1-5 --yes   # đọc thật vài đoạn để nghe thử
+python3 tools/tts.py episodes/01-le-duc-tho-nobel --yes      # đọc thật cả bài
+```
+- Không có `--yes` thì **không bao giờ tốn credit**.
+- Câu còn `[CẦN NGUỒN]` / `[CHƯA KIỂM CHỨNG]` tự bị bỏ (CLAUDE.md: không thu âm câu chưa đạt mức nguồn).
+- Mỗi đoạn có mã băm: đoạn không đổi thì không đọc lại. Sửa một câu chỉ tốn credit cho đoạn chứa câu đó.
+  Đổi giọng hoặc thông số trong `tts_config.json` thì mọi đoạn sẽ được đọc lại.
+- Kết quả ở `assets/audio/<tập>/`: file `.mp3` từng đoạn, file `.json` mốc thời gian từng ký tự (để Remotion khớp hình với lời),
+  và `manifest.json` theo thứ tự đọc. Thư mục này không đưa lên GitHub.
+
+### Test
+```bash
+python3 -m unittest tools/test_tts.py
+```

@@ -55,6 +55,15 @@
   tranh minh họa rõ ràng là tranh. **Không tạo ảnh/video AI trông như thật về người thật.**
 - Cảnh AI chỉ dùng cho không khí (phòng họp, đường phố, thời tiết), không dựng lại sự kiện như phim tư liệu.
 - Mỗi ảnh dùng trong video phải có một dòng trong `assets.csv` (nguồn + giấy phép).
+- **Cách dựng (chốt 30/11/2026, sau khi so với các kênh đang làm tốt, xem `docs/style-review-2026-11-30.md`):**
+  - Mọi cảnh là **ảnh hoặc phim tràn toàn màn hình**, chuyển cảnh hòa trộn; không đặt ảnh trong khung trên nền giấy
+    kiểu slide. Component: `PhotoSequence` + `TextOverlay` (`remotion/src/components/`).
+  - **Ít chữ:** chỉ in chữ cho tên người lần đầu (kèm cách đọc nếu là tên Việt), ngày tháng, con số, câu trích.
+    Không in lại câu mà lời đọc vừa nói. Ngày hoặc con số quan trọng: một chữ lớn giữa màn hình.
+  - **Chú thích ảnh trên hình chỉ khi cần:** năm hoặc nơi chụp khác điều đang kể; tài liệu gốc đưa ra làm bằng chứng;
+    cần xác định ai là ai. Ảnh lặp lại chỉ chú thích lần đầu. Các ảnh còn lại ghi nguồn trong phần mô tả video:
+    chạy `tools/credits.py` (ảnh CC BY/BY-SA ghi riêng tác giả và giấy phép; ảnh public domain gộp theo kho).
+  - **Nhạc nền** nằm dưới lời đọc khoảng 18 dB, chỉ to lên ở khoảng nghỉ dài (chuyển phần, thẻ chương).
 
 ## An toàn kênh (kiếm tiền, bản quyền, report)
 Kênh lịch sử chiến tranh dễ bị giới hạn quảng cáo, khiếu nại bản quyền và report hàng loạt. Mỗi tập phải tuân thủ:

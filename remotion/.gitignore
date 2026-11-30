@@ -5,3 +5,7 @@ dist
 
 # Ignore the output video from Git but not videos you import into src/.
 out
+
+# Lời đọc và timeline dựng từ tools/narration.py (file nặng, không commit)
+public/episodes/
+public/music/

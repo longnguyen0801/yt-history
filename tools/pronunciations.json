@@ -1,0 +1,22 @@
+{
+  "_note": "Tên riêng tiếng Việt → chữ gửi cho máy đọc. Kịch bản vẫn giữ chữ có dấu; chỉ văn bản gửi ElevenLabs bị thay. Thêm tên mới vào đây. Tên dài đặt trước tên ngắn không cần: công cụ tự thay tên dài trước.",
+  "names": {
+    "Lê Đức Thọ": "Le Duc Tho",
+    "Phan Đình Khải": "Fan Ding Kai",
+    "Xuân Thủy": "Swun Twee",
+    "Nguyễn Thị Bình": "Nwen Tee Bing",
+    "Nguyễn Văn Thiệu": "Nwen Van Tyew",
+    "Nguyễn Duy Trinh": "Nwen Zwee Trin",
+    "Trần Văn Lắm": "Chun Van Lum",
+    "Thiệu": "Tyew",
+    "Thọ": "Tho",
+    "Bình": "Bing",
+    "Điện Biên Phủ": "Dee-en Bee-en Foo",
+    "Côn Đảo": "Kon Dow",
+    "Sơn La": "Sun La",
+    "Nam Định": "Nam Ding",
+    "Hà Nội": "Hanoi",
+    "Khâm Thiên": "Kum Tee-en",
+    "Lionæs": "Lee-oh-ness"
+  }
+}
