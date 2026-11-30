@@ -21,7 +21,7 @@ Gọi bằng cách nói với Claude Code, ví dụ: "dùng agent researcher gom
 Viết kịch bản, dựng Remotion, chọn tiêu đề vẫn làm ở session chính, cùng chủ kênh.
 
 ## Danh sách kiểm trước khi đăng
-- [ ] Mọi ngày tháng, con số, câu trích đã có 2 nguồn
+- [ ] Mọi câu trong lời đọc đạt mức nguồn của nó (C/V/N, quy tắc 2 trong CLAUDE.md); câu mức C chỉ 1 nguồn thì đã nói rõ nguồn trong lời
 - [ ] Mỗi bên chính trong tập có ít nhất một nguồn sơ cấp của chính họ, hoặc đã ghi rõ vì sao không tìm được
 - [ ] Mọi ảnh có dòng trong `assets.csv` với giấy phép rõ ràng
 - [ ] Đã bật nhãn nội dung AI nếu có cảnh trông như thật

@@ -12,9 +12,18 @@
 ## Nguyên tắc nội dung
 1. **Cân bằng.** Mỗi tập trình bày quan điểm của các bên liên quan (Việt Nam Dân chủ Cộng hòa,
    Chính phủ Cách mạng Lâm thời, Mỹ, Việt Nam Cộng hòa). Không viết giọng tuyên truyền.
-2. **Mọi dữ kiện phải có nguồn.** Ngày tháng, con số, câu trích đều ghi vào `sources.md` của tập,
-   mỗi dữ kiện ít nhất 2 nguồn độc lập. Chưa kiểm chứng thì đánh dấu `[CHƯA KIỂM CHỨNG]`,
-   không được đưa vào bản thu âm.
+2. **Mọi dữ kiện phải có nguồn, mức độ tùy loại câu** (sửa 30/11/2026). Ghi vào `sources.md` của tập, kèm mức:
+   - **Chặt (C):** câu trích trực tiếp; con số thương vong hoặc số liệu đang tranh cãi; câu buộc tội hoặc nói xấu một bên;
+     chuyện về người còn sống. Cần **2 nguồn độc lập**. Ngoại lệ duy nhất: câu trích lấy từ chính văn bản gốc của người nói
+     (biên bản FRUS, tuyên bố do chính họ công bố) được dùng với 1 nguồn, nếu nói rõ nguồn trong lời đọc hoặc trên màn hình.
+     Số thương vong **không** có ngoại lệ.
+   - **Vừa (V):** dữ kiện cơ bản không ai tranh cãi: ngày tháng, chức vụ, ai gặp ai, ở đâu. **1 nguồn đáng tin** là đủ
+     (FRUS và văn kiện chính phủ, nobelprize.org, Britannica, Universalis, báo chính thống, sách nghiên cứu).
+   - **Nhẹ (N):** bối cảnh chung mà sách nào cũng viết (vd. Nixon thăm Bắc Kinh 1972, trận Điện Biên Phủ 1954). Không cần
+     ghi từng câu; chỉ cần có trong mục "Tài liệu đọc thêm" của tập.
+   - Câu mức C chỉ có 1 nguồn (ngoài ngoại lệ trên) **vẫn đọc được nếu nói rõ nguồn** trong lời ("according to TIME magazine"),
+     trừ số thương vong và câu buộc tội.
+   - Câu không đạt mức của nó thì đánh dấu `[CHƯA KIỂM CHỨNG]` và không đưa vào bản thu âm.
 3. **Không bịa câu trích.** Chỉ dùng lời nói có nguồn gốc rõ ràng. Nếu là diễn giải thì viết rõ là diễn giải.
 4. **Ưu tiên tài liệu gốc của chính các bên được nhắc tới.** Nghiên cứu từ nhiều nguồn, và với mỗi bên chính
    trong tập, cố tìm ít nhất một nguồn sơ cấp **của chính nước hoặc phe đó**: biên bản, điện tín, văn kiện, hồi ký

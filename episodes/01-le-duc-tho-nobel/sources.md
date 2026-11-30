@@ -254,7 +254,25 @@ negotiations and the tactics at the meetings of October 8, 9, 10" (FRUS XLII vă
 "the accords included a number of minor compromises… In its essentials, however, it remained remarkably similar…". VUFO chỉ viết
 "không khác nhiều", không nhắc ném bom. Đã bỏ câu "Washington argued… / Hanoi said the bombing had changed little" khỏi kịch bản.
 
+## Mức nguồn của các dữ kiện (rà theo quy tắc 3 mức, 30/11/2026)
+Mặc định mọi dữ kiện trong bảng là **V** (1 nguồn đáng tin là đủ), trừ các dữ kiện sau:
+- **C, đã đạt:** 6 (ý chính lời từ chối, 2 nguồn), 12, 19, 43 (câu Kissinger: văn bản gốc FRUS, có ghi nguồn), 45 (hai con số ghi rõ của ai),
+  59 (điện Bộ Chính trị, văn bản gốc qua FRUS, có ghi "in its own messages").
+- **C, đạt nhờ ngoại lệ "văn bản gốc của người nói, có ghi nguồn":** 5 ("almost five years", biên bản Mỹ), 15 (chỉ trên màn hình),
+  17 ("Trojan Horse", điện tín Mỹ thuật lời Thiệu, có nói "According to American diplomatic cables"), 18 (thư Nixon, FRUS IX/107),
+  41, 44 (lời tựa FRUS), 47, 57 (tuyên bố bà Bình, văn kiện do chính CPCMLT công bố).
+- **C, 1 nguồn nhưng đọc kèm nguồn trong lời:** 11 ("according to Reuters"), 24 ("according to TIME magazine", "TIME reported").
+- **C, CHƯA ĐẠT, không thu âm:** 46 (số dân thường; số thương vong không có ngoại lệ).
+- **N (bối cảnh chung, xem tài liệu đọc thêm):** tấn công mùa xuân 1972, chuyến Nixon đi Bắc Kinh và Moskva năm 1972, trận Điện Biên Phủ 1954.
+
+| # | Mức | Dữ kiện | Nguồn 1 (loại, bên) | Nguồn 2 | Các bên kể khác nhau? | Trạng thái | Đã kiểm |
+|---|---|---|---|---|---|---|---|
+| 62 | V | Kênh bí mật là các cuộc gặp giữa Kissinger và người đối diện phía VNDCCH, thường là Lê Đức Thọ; Sài Gòn và CPCMLT không có mặt | FRUS XLII, lời tựa: "between Kissinger and his opposite number, usually Le Duc Tho" (có một vòng ở Hà Nội) (SC/biên tập, Mỹ; chủ kênh tự mở 30/11/2026) https://history.state.gov/historicaldocuments/frus1969-76v42/preface | — | Không thấy lệch | Đạt mức V | [ ] |
+
 ## Tài liệu đọc thêm
+- Bối cảnh 1972 (mức N): https://history.state.gov/milestones/1969-1976/rapprochement-china ;
+  https://history.state.gov/milestones/1969-1976/detente ; https://history.state.gov/milestones/1969-1976/ending-vietnam
+- Điện Biên Phủ 1954 (mức N): https://history.state.gov/milestones/1953-1960/dien-bien-phu
 - https://www.nobelprize.org/prizes/peace/1973/tho/facts/
 - https://www.nobelprize.org/prizes/peace/1973/summary/
 - https://www.nobelprize.org/prizes/peace/1973/ceremony-speech/
