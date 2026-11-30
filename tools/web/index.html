@@ -3,394 +3,561 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Đối thủ: video vượt trội</title>
+<title>The Weaker Hand · Đối thủ</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%226%22 fill=%22%2314110F%22/%3E%3Ccircle cx=%2216%22 cy=%2216%22 r=%229%22 fill=%22%23C9A45C%22/%3E%3C/svg%3E">
 <style>
   :root {
     --paper: #F2E8D5; --card: #FBF7EE; --ink: #1E1B18; --muted: #6B645B; --line: #DDD2BC;
-    --red: #B3261E; --slate: #3E5C76; --gold: #C9A45C; --ok: #2F6B4A;
+    --red: #B3261E; --slate: #3E5C76; --gold: #C9A45C; --ok: #2F6B4A; --lacquer: #14110F;
   }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.45 -apple-system, "Inter", "Segoe UI", sans-serif; }
-  header { display: flex; align-items: center; gap: 16px; padding: 14px 24px; background: var(--ink); color: var(--paper); }
-  header h1 { margin: 0; font: 700 20px Georgia, "Playfair Display", serif; letter-spacing: .3px; }
-  .badge { font-size: 12px; padding: 3px 10px; border-radius: 999px; border: 1px solid currentColor; }
+  a { color: inherit; }
+  header { position: sticky; top: 0; z-index: 10; background: var(--lacquer); color: var(--paper); }
+  .topbar { display: flex; align-items: center; gap: 14px; padding: 12px 24px 6px; }
+  .topbar h1 { margin: 0; font: 700 19px Georgia, "Playfair Display", serif; letter-spacing: .3px; }
+  .topbar h1 small { font: 400 13px -apple-system, sans-serif; color: var(--gold); margin-left: 8px; letter-spacing: 1px; text-transform: uppercase; }
+  .badge { font-size: 12px; padding: 3px 10px; border-radius: 999px; border: 1px solid currentColor; white-space: nowrap; }
   .badge.ok { color: #9FD3B4; } .badge.no { color: #F2B8B3; }
-  main { display: grid; grid-template-columns: 340px 1fr; gap: 20px; padding: 20px 24px; align-items: start; }
-  @media (max-width: 1000px) { main { grid-template-columns: 1fr; } }
+  .quota { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #C9BFAE; }
+  .quota .meter { width: 120px; height: 6px; background: #3A332D; border-radius: 3px; overflow: hidden; }
+  .quota .meter i { display: block; height: 100%; background: var(--gold); }
+  nav.tabs { display: flex; gap: 2px; padding: 0 16px; overflow-x: auto; }
+  nav.tabs button { background: transparent; border: 0; border-bottom: 3px solid transparent; color: #C9BFAE; padding: 10px 14px; font: 600 14px inherit; cursor: pointer; white-space: nowrap; border-radius: 0; }
+  nav.tabs button:hover { color: var(--paper); }
+  nav.tabs button.on { color: var(--paper); border-bottom-color: var(--gold); }
+  nav.tabs .count { font-size: 11px; background: #3A332D; color: var(--paper); border-radius: 999px; padding: 1px 7px; margin-left: 6px; }
+  main { max-width: 1400px; margin: 0 auto; padding: 20px 24px 60px; }
+  section.tab { display: none; } section.tab.on { display: block; }
+  .grid { display: grid; grid-template-columns: 340px 1fr; gap: 20px; align-items: start; }
+  @media (max-width: 1000px) { .grid { grid-template-columns: 1fr; } }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px; margin-bottom: 16px; }
-  .card h2 { margin: 0 0 12px; font: 700 15px Georgia, serif; text-transform: uppercase; letter-spacing: 1.5px; color: var(--slate); }
+  .card h2 { margin: 0 0 12px; font: 700 14px Georgia, serif; text-transform: uppercase; letter-spacing: 1.5px; color: var(--slate); }
+  .card h3 { margin: 18px 0 8px; font: 700 13px -apple-system, sans-serif; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
   label { display: block; font-size: 13px; color: var(--muted); margin: 10px 0 4px; }
+  label.inline { display: inline-flex; align-items: center; gap: 6px; color: var(--ink); margin: 0; }
   input, select, textarea { width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: #fff; font: inherit; color: var(--ink); }
-  textarea { min-height: 60px; resize: vertical; }
+  input[type=checkbox] { width: auto; }
+  textarea { min-height: 64px; resize: vertical; }
   .row { display: flex; gap: 10px; } .row > * { flex: 1; }
   button { font: 600 14px inherit; padding: 9px 14px; border-radius: 6px; border: 1px solid var(--ink); background: var(--ink); color: var(--paper); cursor: pointer; }
   button.secondary { background: transparent; color: var(--ink); }
-  button:disabled { opacity: .5; cursor: wait; }
+  button.ghost { background: transparent; border-color: transparent; color: var(--slate); padding: 4px 6px; }
+  button.mini { padding: 3px 9px; font-size: 12px; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
   .hint { font-size: 12px; color: var(--muted); margin-top: 6px; }
   .err { color: var(--red); font-size: 13px; margin-top: 8px; white-space: pre-wrap; }
-  .chips { display: flex; flex-wrap: wrap; gap: 6px; max-height: 220px; overflow: auto; }
-  .chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 4px 3px 10px; border: 1px solid var(--line); border-radius: 999px; background: #fff; font-size: 13px; }
-  .chip small { color: var(--muted); }
-  .chip button { padding: 0 7px; border: none; background: transparent; color: var(--muted); font-size: 15px; line-height: 1; }
-  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
-  .stat { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 10px; }
-  .stat b { display: block; font: 700 22px Georgia, serif; }
+  .note { font-size: 12px; color: var(--muted); border-left: 3px solid var(--gold); padding-left: 10px; margin-top: 10px; }
+  .empty { color: var(--muted); padding: 30px; text-align: center; }
+  .empty b { display: block; color: var(--ink); font-size: 16px; margin-bottom: 6px; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+  .stat { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 12px; }
+  .stat b { display: block; font: 700 24px Georgia, serif; }
   .stat span { font-size: 12px; color: var(--muted); }
   .filters { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; margin-bottom: 10px; }
-  .filters > div { min-width: 140px; }
+  .filters > div { min-width: 130px; }
   table { width: 100%; border-collapse: collapse; background: #fff; }
   th, td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; font-size: 13.5px; }
-  th { position: sticky; top: 0; background: var(--card); cursor: pointer; user-select: none; white-space: nowrap; font-size: 12px; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); }
-  th.sorted { color: var(--ink); }
+  th { position: sticky; top: 0; background: var(--card); font-size: 11.5px; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); white-space: nowrap; }
+  th.sortable { cursor: pointer; user-select: none; } th.sorted { color: var(--ink); }
   td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .mult { font-weight: 700; }
-  .mult.hot { color: var(--red); }
-  .thumb { width: 96px; height: 54px; object-fit: cover; border-radius: 4px; display: block; background: var(--line); }
   td.title { min-width: 260px; }
-  .title a { color: var(--ink); text-decoration: none; } .title a:hover { text-decoration: underline; }
+  .title a { text-decoration: none; } .title a:hover { text-decoration: underline; }
+  .mult { font-weight: 700; } .mult.hot { color: var(--red); }
+  .thumb { width: 96px; height: 54px; object-fit: cover; border-radius: 4px; display: block; background: var(--line); }
   .kind { font-size: 11px; padding: 1px 6px; border-radius: 4px; border: 1px solid var(--line); color: var(--muted); }
-  .tablewrap { max-height: 70vh; overflow: auto; border: 1px solid var(--line); border-radius: 8px; }
-  .bar { height: 8px; background: var(--line); border-radius: 4px; position: relative; }
+  .tablewrap { max-height: 68vh; overflow: auto; border: 1px solid var(--line); border-radius: 8px; }
+  .bar { height: 8px; background: var(--line); border-radius: 4px; position: relative; min-width: 80px; }
   .bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; }
-  .traits td { font-size: 13px; }
-  .traits { display: block; overflow-x: auto; }
-  .empty { color: var(--muted); padding: 30px; text-align: center; }
   .st { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; text-transform: uppercase; letter-spacing: .5px; }
   .st.active { background: #DCEFE3; color: var(--ok); } .st.slow { background: #F5EBD3; color: #8A6A1F; } .st.inactive { background: #EFE3E1; color: var(--red); }
-  button.mini { padding: 3px 9px; font-size: 12px; }
-  .note { font-size: 12px; color: var(--muted); border-left: 3px solid var(--gold); padding-left: 10px; margin-top: 10px; }
+  .tip { display: inline-block; width: 16px; height: 16px; border-radius: 50%; background: var(--line); color: var(--muted); font-size: 11px; text-align: center; line-height: 16px; cursor: help; margin-left: 4px; }
+  .busy { display: none; align-items: center; gap: 10px; color: var(--muted); font-size: 13px; margin-top: 10px; }
+  .busy.on { display: flex; }
+  .spin { width: 16px; height: 16px; border: 2px solid var(--line); border-top-color: var(--ink); border-radius: 50%; animation: s 0.8s linear infinite; }
+  @keyframes s { to { transform: rotate(360deg); } }
+  #toast { position: fixed; right: 20px; bottom: 20px; background: var(--ink); color: var(--paper); padding: 10px 16px; border-radius: 8px; font-size: 14px; opacity: 0; transform: translateY(10px); transition: .2s; pointer-events: none; z-index: 20; max-width: 420px; }
+  #toast.on { opacity: 1; transform: none; }
+  .quick { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+  .quick button { text-align: left; padding: 14px; background: #fff; color: var(--ink); border: 1px solid var(--line); }
+  .quick button b { display: block; font-size: 15px; margin-bottom: 4px; }
+  .quick button span { font-size: 12.5px; color: var(--muted); font-weight: 400; }
+  .quick button:hover:not(:disabled) { border-color: var(--ink); }
+  .steps { margin: 0; padding-left: 20px; } .steps li { margin: 6px 0; }
+  code { background: #fff; border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; font-size: 13px; }
+  dl.gloss dt { font-weight: 700; margin-top: 10px; } dl.gloss dd { margin: 2px 0 0; color: var(--muted); }
+  .chanTable input, .chanTable select { padding: 5px 8px; }
 </style>
 </head>
 <body>
 <header>
-  <h1>Video vượt trội của kênh đối thủ</h1>
-  <span id="keyBadge" class="badge">…</span>
-  <span style="flex:1"></span>
-  <span class="hint" style="color:#C9BFAE">Chạy trên máy bạn · dữ liệu công khai qua YouTube Data API</span>
+  <div class="topbar">
+    <h1>The Weaker Hand<small>Theo dõi đối thủ</small></h1>
+    <span id="keyBadge" class="badge">…</span>
+    <span style="flex:1"></span>
+    <div class="quota" title="Hạn mức YouTube Data API đã dùng hôm nay (ước tính trên máy này)">
+      <span id="quotaText">…</span><span class="meter"><i id="quotaBar" style="width:0"></i></span>
+    </div>
+  </div>
+  <nav class="tabs" id="tabs">
+    <button data-tab="home">Tổng quan</button>
+    <button data-tab="scan">Quét đối thủ</button>
+    <button data-tab="discover">Kênh đang lên</button>
+    <button data-tab="channels">Danh sách kênh <span class="count" id="chanCount">0</span></button>
+    <button data-tab="reports">Báo cáo</button>
+    <button data-tab="help">Hướng dẫn</button>
+  </nav>
 </header>
 
 <main>
-  <section>
-    <div class="card">
-      <h2>Quét</h2>
-      <label>Kênh</label>
-      <select id="group"></select>
-      <label>Hoặc nhập handle (cách nhau bằng dấu phẩy)</label>
-      <textarea id="handles" placeholder="OverSimplified, HistoryMatters"></textarea>
-      <div class="row">
-        <div><label>Số video mỗi kênh</label><input id="videos" type="number" min="5" max="500" value="50"></div>
-        <div><label>Ngưỡng vượt trội</label><input id="min" type="number" step="0.1" min="1" value="1.8"></div>
-      </div>
-      <label>Từ khóa trong tiêu đề (tùy chọn)</label>
-      <input id="keywords" placeholder="vietnam, treaty, negotiat">
-      <div class="hint" id="estimate">…</div>
-      <div class="row" style="margin-top:12px">
-        <button id="runBtn">Quét</button>
-        <button id="demoBtn" class="secondary" title="Dữ liệu giả, không cần API key">Thử dữ liệu mẫu</button>
-      </div>
-      <div class="err" id="runErr"></div>
+  <!-- ============ TỔNG QUAN ============ -->
+  <section class="tab" id="tab-home">
+    <div class="card" id="setupCard" hidden>
+      <h2>Chưa có API key</h2>
+      <p>Công cụ cần một YouTube Data API key (miễn phí). Làm theo tab <a href="#help">Hướng dẫn</a>, thêm key vào file <code>.env</code>, rồi tải lại trang.
+        Trong lúc chờ, bạn có thể bấm "Thử dữ liệu mẫu" ở các tab để xem giao diện.</p>
     </div>
-
     <div class="card">
-      <h2>Tìm kênh đang lên</h2>
-      <label>Từ khóa (mỗi từ khóa tốn 100 đơn vị)</label>
-      <textarea id="dQueries">vietnam war history, cold war history, history documentary animated</textarea>
-      <div class="row">
-        <div><label>Video đăng trong</label>
-          <select id="dDays"><option value="30">30 ngày</option><option value="90" selected>90 ngày</option><option value="365">1 năm</option></select></div>
-        <div><label>Lượt xem tối thiểu</label><input id="dMin" type="number" value="50000" step="10000"></div>
+      <h2>Làm gì hôm nay?</h2>
+      <div class="quick">
+        <button id="qScan"><b>Quét đối thủ</b><span>Quét mọi kênh trong danh sách, tìm video vượt trội. Khoảng <span id="qScanCost">…</span> đơn vị.</span></button>
+        <button id="qVietnam"><b>Video về Việt Nam đang nổi</b><span>Quét và chỉ hiện video có chữ "vietnam" trong tiêu đề.</span></button>
+        <button id="qDiscover"><b>Tìm kênh đang lên</b><span>Tìm kênh nhỏ có video được xem nhiều. 100 đơn vị mỗi từ khóa.</span></button>
       </div>
-      <div class="hint" id="dEstimate">…</div>
-      <div class="row" style="margin-top:12px">
-        <button id="dBtn">Tìm</button>
-        <button id="dDemoBtn" class="secondary">Thử dữ liệu mẫu</button>
-      </div>
-      <div class="err" id="dErr"></div>
     </div>
-
     <div class="card">
-      <h2>Danh sách kênh</h2>
-      <div class="chips" id="chips"></div>
-      <div class="row" style="margin-top:10px">
-        <input id="newHandle" placeholder="handle, vd. HistoryHit">
-        <input id="newGroup" placeholder="nhóm" style="max-width:110px">
-      </div>
-      <div class="row" style="margin-top:8px">
-        <button class="secondary" id="addBtn">Thêm</button>
-        <button id="saveBtn">Lưu danh sách</button>
-      </div>
-      <div class="hint" id="chanMsg"></div>
-    </div>
-
-    <div class="card">
-      <h2>Báo cáo đã lưu</h2>
-      <select id="reports"></select>
-      <div class="hint">Chính sách YouTube giới hạn việc lưu lâu dữ liệu API. Nên quét lại thay vì dùng báo cáo cũ.</div>
+      <h2>Lần quét gần nhất</h2>
+      <div id="homeLast" class="empty"><b>Chưa có lần quét nào</b>Bấm "Quét đối thủ" ở trên để bắt đầu.</div>
     </div>
   </section>
 
-  <section>
-    <div class="card" id="discoverCard" hidden>
-      <h2>Kênh đang lên</h2>
-      <div id="dInfo" class="hint"></div>
-      <div class="tablewrap" style="max-height:50vh;margin-top:8px"><table id="dTbl"></table></div>
-      <div class="note">Bứt phá = lượt xem video tốt nhất / số người đăng ký: kênh nhỏ có video lớn đứng đầu.
-        active: đăng trong 30 ngày, ít nhất 2 video/90 ngày · slow: còn đăng nhưng thưa · inactive: quá 90 ngày.
-        Bấm "Thêm" rồi "Lưu danh sách" để đưa kênh vào lần quét sau.</div>
-    </div>
-
-    <div class="card" id="summaryCard">
-      <h2>Kết quả</h2>
-      <div id="summary" class="empty">Chưa có kết quả. Bấm "Quét", hoặc "Thử dữ liệu mẫu" nếu chưa có API key.</div>
-    </div>
-
-    <div class="card" id="tableCard" hidden>
-      <div class="filters">
-        <div><label>Loại</label>
-          <select id="fKind"><option value="long">Video dài</option><option value="short">Shorts</option><option value="all">Tất cả</option></select></div>
-        <div><label>Kênh</label><select id="fChannel"><option value="">Tất cả</option></select></div>
-        <div><label>Vượt trội tối thiểu: <b id="fMinVal">1.0</b>x</label><input id="fMin" type="range" min="0" max="10" step="0.1" value="1"></div>
-        <div style="flex:1"><label>Tìm trong tiêu đề</label><input id="fText" placeholder="gõ để lọc…"></div>
-        <div id="fKwBox" hidden><label>&nbsp;</label><label style="margin:0;color:var(--ink)"><input type="checkbox" id="fKw" checked style="width:auto"> Chỉ video có từ khóa</label></div>
-        <div><label>&nbsp;</label><button class="secondary" id="csvBtn">Tải CSV</button></div>
+  <!-- ============ QUÉT ============ -->
+  <section class="tab" id="tab-scan">
+    <div class="grid">
+      <div>
+        <div class="card">
+          <h2>Quét</h2>
+          <label>Nhóm kênh</label>
+          <select id="group"></select>
+          <label>Hoặc chỉ quét vài kênh (handle, cách nhau bằng dấu phẩy)</label>
+          <textarea id="handles" placeholder="để trống = dùng nhóm ở trên"></textarea>
+          <div class="row">
+            <div><label>Video mỗi kênh</label><input id="videos" type="number" min="5" max="500" value="50"></div>
+            <div><label>Ngưỡng vượt trội <span class="tip" title="Video được coi là vượt trội khi lượt xem gấp bao nhiêu lần trung vị của kênh">?</span></label><input id="min" type="number" step="0.1" min="1" value="1.8"></div>
+          </div>
+          <label>Từ khóa trong tiêu đề (tùy chọn)</label>
+          <input id="keywords" placeholder="vietnam, treaty, negotiat">
+          <div class="hint" id="estimate">…</div>
+          <div class="row" style="margin-top:12px">
+            <button id="runBtn">Quét</button>
+            <button id="demoBtn" class="secondary" title="Dữ liệu giả, không tốn hạn mức">Thử dữ liệu mẫu</button>
+          </div>
+          <div class="busy" id="scanBusy"><span class="spin"></span><span id="scanBusyText">Đang quét…</span></div>
+          <div class="err" id="runErr"></div>
+        </div>
       </div>
-      <div class="tablewrap"><table id="tbl"><thead></thead><tbody></tbody></table></div>
-      <div class="note">Học mẫu hình (chủ đề, cách đặt câu hỏi, độ dài), không chép kịch bản hay cấu trúc từng video.
-        Video dưới 7 ngày tuổi không được tính vào trung vị.</div>
+      <div>
+        <div class="card"><h2>Kết quả</h2>
+          <div id="summary" class="empty"><b>Chưa có kết quả</b>Bấm "Quét" (hoặc "Thử dữ liệu mẫu" nếu chưa có key).</div>
+        </div>
+        <div class="card" id="tableCard" hidden>
+          <h2>Video</h2>
+          <div class="filters">
+            <div><label>Loại</label><select id="fKind"><option value="long">Video dài</option><option value="short">Shorts</option><option value="all">Tất cả</option></select></div>
+            <div><label>Kênh</label><select id="fChannel"><option value="">Tất cả</option></select></div>
+            <div><label>Tuổi video</label><select id="fAge"><option value="90">90 ngày qua</option><option value="180">6 tháng qua</option><option value="365" selected>1 năm qua</option><option value="0">Mọi tuổi</option></select></div>
+            <div><label>Vượt trội từ <b id="fMinVal">1.0</b>x</label><input id="fMin" type="range" min="0" max="10" step="0.1" value="1"></div>
+            <div style="flex:1;min-width:180px"><label>Tìm trong tiêu đề</label><input id="fText" placeholder="gõ để lọc…"></div>
+            <div id="fKwBox" hidden><label>&nbsp;</label><label class="inline"><input type="checkbox" id="fKw" checked> Chỉ có từ khóa</label></div>
+            <div><label>&nbsp;</label><button class="secondary" id="csvBtn">Tải CSV</button></div>
+          </div>
+          <div class="hint" id="tableCount"></div>
+          <div class="tablewrap"><table id="tbl"><thead></thead><tbody></tbody></table></div>
+          <div class="note">Học mẫu hình (chủ đề, cách đặt câu hỏi, độ dài), không chép kịch bản hay cấu trúc từng video.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ KÊNH ĐANG LÊN ============ -->
+  <section class="tab" id="tab-discover">
+    <div class="grid">
+      <div>
+        <div class="card">
+          <h2>Tìm kênh đang lên</h2>
+          <label>Từ khóa, mỗi dòng hoặc dấu phẩy một từ khóa</label>
+          <textarea id="dQueries">vietnam war history, cold war diplomacy, southeast asia history</textarea>
+          <div class="row">
+            <div><label>Video đăng trong</label><select id="dDays"><option value="30">30 ngày</option><option value="90" selected>90 ngày</option><option value="365">1 năm</option></select></div>
+            <div><label>Video tốt nhất từ</label><input id="dMin" type="number" value="50000" step="10000"></div>
+          </div>
+          <div class="row">
+            <div><label>Trung vị 90 ngày từ</label><input id="dMedian" type="number" value="10000" step="5000"></div>
+            <div><label>Đăng ký tối đa</label><input id="dMaxSubs" type="number" value="1000000" step="100000"></div>
+          </div>
+          <label class="inline" style="margin-top:10px"><input type="checkbox" id="dLong" checked> Chỉ tính video dài (bỏ Shorts)</label>
+          <div class="hint" id="dEstimate">…</div>
+          <div class="row" style="margin-top:12px">
+            <button id="dBtn">Tìm</button>
+            <button id="dDemoBtn" class="secondary">Thử dữ liệu mẫu</button>
+          </div>
+          <div class="busy" id="dBusy"><span class="spin"></span><span id="dBusyText">Đang tìm…</span></div>
+          <div class="err" id="dErr"></div>
+        </div>
+      </div>
+      <div>
+        <div class="card">
+          <h2>Kết quả</h2>
+          <div id="dInfo" class="empty"><b>Chưa tìm</b>Nhập vài từ khóa rồi bấm "Tìm".</div>
+          <div class="tablewrap" id="dWrap" hidden style="margin-top:8px"><table id="dTbl"></table></div>
+          <div class="note"><b>Đều đặn</b> = trung vị lượt xem 90 ngày / số người đăng ký: kênh nhỏ mà video nào cũng được xem (xếp đầu).
+            <b>Bứt phá</b> = lượt xem video tốt nhất / số người đăng ký: có thể chỉ là một video ăn may.
+            Bấm "Theo dõi" để thêm vào danh sách (nhớ bấm "Lưu" ở tab Danh sách kênh).</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ DANH SÁCH KÊNH ============ -->
+  <section class="tab" id="tab-channels">
+    <div class="card">
+      <h2>Danh sách kênh theo dõi</h2>
+      <div class="filters">
+        <div style="flex:1"><label>Thêm kênh (handle hoặc link youtube.com/@…)</label><input id="newHandle" placeholder="vd. HistoryHit"></div>
+        <div><label>Nhóm</label><input id="newGroup" list="groupList" placeholder="history"></div>
+        <div><label>&nbsp;</label><button class="secondary" id="addBtn">Thêm</button></div>
+        <div><label>&nbsp;</label><button id="saveBtn">Lưu danh sách</button></div>
+      </div>
+      <datalist id="groupList"></datalist>
+      <div class="hint" id="chanMsg"></div>
+      <div class="tablewrap" style="margin-top:8px"><table class="chanTable" id="chanTbl"></table></div>
+      <div class="note">Trạng thái lấy từ lần quét gần nhất. Kênh <span class="st inactive">inactive</span> (quá 90 ngày không đăng) nên bỏ để tiết kiệm hạn mức.</div>
+    </div>
+  </section>
+
+  <!-- ============ BÁO CÁO ============ -->
+  <section class="tab" id="tab-reports">
+    <div class="card">
+      <h2>Báo cáo đã lưu</h2>
+      <div id="repList" class="empty"><b>Chưa có báo cáo</b></div>
+      <div class="note">Chính sách YouTube giới hạn việc lưu lâu dữ liệu lấy từ API. Nên quét lại thay vì dùng báo cáo cũ; thư mục <code>research/</code> không đưa lên GitHub.</div>
+    </div>
+  </section>
+
+  <!-- ============ HƯỚNG DẪN ============ -->
+  <section class="tab" id="tab-help">
+    <div class="grid">
+      <div class="card">
+        <h2>Lấy API key (một lần)</h2>
+        <ol class="steps">
+          <li>Vào <a href="https://console.cloud.google.com" target="_blank" rel="noopener">console.cloud.google.com</a>, đăng nhập Gmail của kênh, tạo dự án.</li>
+          <li>APIs &amp; Services → Library → bật <b>YouTube Data API v3</b>.</li>
+          <li>Credentials → Create credentials → API key. Ở "API restrictions" chỉ chọn YouTube Data API v3; phần ứng dụng chọn None.</li>
+          <li>Thêm dòng <code>YOUTUBE_API_KEY=...</code> vào file <code>.env</code> ở gốc repo. Không dán key vào chat hay file khác.</li>
+          <li>Tải lại trang này.</li>
+        </ol>
+        <h3>Hạn mức</h3>
+        <p class="hint">Miễn phí 10.000 đơn vị mỗi ngày. Quét 1 kênh × 50 video ≈ 3 đơn vị. Tìm kênh đang lên: 100 đơn vị mỗi từ khóa + khoảng 2 đơn vị mỗi kênh tìm được.
+          Thanh ở góc trên là ước tính trên máy này.</p>
+      </div>
+      <div class="card">
+        <h2>Các chỉ số</h2>
+        <dl class="gloss">
+          <dt>Gấp (độ vượt trội)</dt><dd>Lượt xem của video / trung vị lượt xem các video cùng loại của chính kênh đó. Video dài và Shorts tính riêng; video dưới 7 ngày tuổi không vào trung vị.</dd>
+          <dt>Trạng thái kênh</dt><dd><span class="st active">active</span> đăng trong 30 ngày và ít nhất 2 video/90 ngày · <span class="st slow">slow</span> còn đăng nhưng thưa · <span class="st inactive">inactive</span> quá 90 ngày.</dd>
+          <dt>Đều đặn / Bứt phá</dt><dd>Xem tab Kênh đang lên.</dd>
+          <dt>Đặc điểm tiêu đề</dt><dd>Chỉ mô tả chữ trên tiêu đề của nhóm vượt trội so với toàn bộ, không phải lý do video nổi.</dd>
+        </dl>
+        <h3>Nguyên tắc</h3>
+        <p class="hint">Học mẫu hình, không chép kịch bản (CLAUDE.md: mỗi tập một cấu trúc riêng). Chỉ đọc dữ liệu công khai, không đăng gì lên YouTube.</p>
+      </div>
     </div>
   </section>
 </main>
+<div id="toast"></div>
 
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
 const fmt = (n) => n == null ? "—" : n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n >= 1e3 ? Math.round(n / 1e3) + "K" : String(n);
 const dur = (s) => { const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return h ? `${h}:${String(m).padStart(2, "0")}:${String(x).padStart(2, "0")}` : `${m}:${String(x).padStart(2, "0")}`; };
+const yt = (id) => "https://www.youtube.com/watch?v=" + encodeURIComponent(id);
+let status = {}, channels = [], savedChannels = "", report = null, sort = { key: "multiple", dir: -1 }, lastActivity = {};
 
-let channels = [], report = null, sort = { key: "multiple", dir: -1 };
-
+function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("on"), 3200); }
 async function api(path, body) {
   const r = await fetch(path, body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {});
   const j = await r.json().catch(() => ({ error: "Phản hồi không hợp lệ" }));
   if (!r.ok) throw new Error(j.error || r.statusText);
   return j;
 }
+function busy(id, on, text) {
+  const el = $(id); el.classList.toggle("on", on);
+  clearInterval(el._t);
+  if (on) { const t0 = Date.now(); const lbl = el.querySelector("span:last-child");
+    el._t = setInterval(() => lbl.textContent = `${text} ${Math.round((Date.now() - t0) / 1000)} giây`, 500); }
+}
 
+/* ---------- tabs ---------- */
+const TABS = ["home", "scan", "discover", "channels", "reports", "help"];
+function showTab(name) {
+  if (!TABS.includes(name)) name = "home";
+  document.querySelectorAll("nav.tabs button").forEach((b) => b.classList.toggle("on", b.dataset.tab === name));
+  document.querySelectorAll("section.tab").forEach((s) => s.classList.toggle("on", s.id === "tab-" + name));
+  if (location.hash !== "#" + name) history.replaceState(null, "", "#" + name);
+  if (name === "reports") loadReports();
+}
+$("tabs").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) showTab(b.dataset.tab); });
+document.addEventListener("click", (e) => { const a = e.target.closest('a[href^="#"]'); if (a && TABS.includes(a.getAttribute("href").slice(1))) { e.preventDefault(); showTab(a.getAttribute("href").slice(1)); } });
+
+/* ---------- lưu form ---------- */
+const PERSIST = ["group", "handles", "videos", "min", "keywords", "dQueries", "dDays", "dMin", "dMedian", "dMaxSubs", "dLong"];
+function saveForm() { const o = {}; PERSIST.forEach((id) => o[id] = $(id).type === "checkbox" ? $(id).checked : $(id).value); localStorage.setItem("twh-form", JSON.stringify(o)); }
+function loadForm() { try { const o = JSON.parse(localStorage.getItem("twh-form") || "{}"); PERSIST.forEach((id) => { if (id in o) { if ($(id).type === "checkbox") $(id).checked = o[id]; else $(id).value = o[id]; } }); } catch {} }
+PERSIST.forEach((id) => $(id).addEventListener("change", saveForm));
+
+/* ---------- trạng thái ---------- */
 async function loadStatus() {
-  const s = await api("/api/status");
-  $("keyBadge").textContent = s.has_key ? "Đã có API key" : "Chưa có API key";
-  $("keyBadge").className = "badge " + (s.has_key ? "ok" : "no");
-  $("runBtn").disabled = !s.has_key; $("dBtn").disabled = !s.has_key;
-  $("runBtn").title = s.has_key ? "" : "Thêm YOUTUBE_API_KEY vào .env (xem tools/README.md), rồi tải lại trang";
-  channels = s.channels;
-  $("group").innerHTML = `<option value="">Mọi kênh trong danh sách (${channels.length})</option>` +
-    s.groups.map((g) => `<option value="${esc(g)}">Nhóm: ${esc(g)} (${channels.filter((c) => c.group === g).length})</option>`).join("");
-  renderChips(); estimate();
+  status = await api("/api/status");
+  $("keyBadge").textContent = status.has_key ? "Đã có API key" : "Chưa có API key";
+  $("keyBadge").className = "badge " + (status.has_key ? "ok" : "no");
+  $("setupCard").hidden = status.has_key;
+  ["runBtn", "dBtn", "qScan", "qVietnam", "qDiscover"].forEach((id) => { $(id).disabled = !status.has_key; $(id).title = status.has_key ? "" : "Cần API key (xem tab Hướng dẫn)"; });
+  const pct = Math.min(100, status.quota_today / status.quota_daily * 100);
+  $("quotaText").textContent = `Hạn mức hôm nay: ${status.quota_today.toLocaleString("vi")} / ${status.quota_daily.toLocaleString("vi")}`;
+  $("quotaBar").style.width = pct + "%"; $("quotaBar").style.background = pct > 80 ? "var(--red)" : "var(--gold)";
+  if (!dirty()) { channels = status.channels.map((c) => ({ ...c })); savedChannels = JSON.stringify(channels); }
+  const groups = [...new Set(channels.map((c) => c.group))].sort();
+  const cur = $("group").value;
+  $("group").innerHTML = `<option value="">Mọi kênh (${channels.length})</option>` + groups.map((g) => `<option value="${esc(g)}">${esc(g)} (${channels.filter((c) => c.group === g).length})</option>`).join("");
+  $("group").value = groups.includes(cur) ? cur : ""; $("groupList").innerHTML = groups.map((g) => `<option value="${esc(g)}">`).join("");
+  renderChannels(); estimate(); dEstimate();
 }
 
-function renderChips() {
-  $("chips").innerHTML = channels.map((c, i) =>
-    `<span class="chip">${esc(c.handle)} <small>${esc(c.group)}</small><button data-i="${i}" title="Bỏ">×</button></span>`).join("")
-    || '<span class="hint">Danh sách trống</span>';
-  $("chips").querySelectorAll("button").forEach((b) => b.onclick = () => { channels.splice(+b.dataset.i, 1); renderChips(); $("chanMsg").textContent = "Chưa lưu"; });
-}
-
-function form() {
-  return { group: $("group").value, handles: $("handles").value.trim(), videos: +$("videos").value,
-           min: +$("min").value, keywords: $("keywords").value };
-}
-
-let estTimer;
-function estimate() {
-  clearTimeout(estTimer);
-  estTimer = setTimeout(async () => {
-    try { const e = await api("/api/estimate", form()); $("estimate").textContent = `${e.channels} kênh · khoảng ${e.units} đơn vị hạn mức (miễn phí 10.000/ngày)`; }
-    catch (err) { $("estimate").textContent = err.message; }
-  }, 250);
-}
+/* ---------- quét ---------- */
+function form() { return { group: $("group").value, handles: $("handles").value.trim(), videos: +$("videos").value, min: +$("min").value, keywords: $("keywords").value }; }
+let estT; function estimate() { clearTimeout(estT); estT = setTimeout(async () => {
+  try { const e = await api("/api/estimate", form()); $("estimate").textContent = `${e.channels} kênh · khoảng ${e.units} đơn vị`; $("qScanCost").textContent = e.units; }
+  catch (err) { $("estimate").textContent = err.message; } }, 250); }
 ["group", "handles", "videos"].forEach((id) => $(id).addEventListener("input", estimate));
 
 async function run(demo) {
   $("runErr").textContent = ""; $("runBtn").disabled = $("demoBtn").disabled = true;
-  $("summary").className = "empty"; $("summary").textContent = demo ? "Đang tạo dữ liệu mẫu…" : "Đang quét… (mỗi kênh vài giây)";
-  try { showReport(await api("/api/run", { ...form(), demo })); loadReports(); }
-  catch (err) { $("runErr").textContent = err.message; $("summary").textContent = "Không chạy được."; }
-  finally { $("demoBtn").disabled = false; loadStatus(); }
+  busy("scanBusy", true, demo ? "Đang tạo dữ liệu mẫu…" : "Đang quét, mỗi kênh vài giây…");
+  try { const r = await api("/api/run", { ...form(), demo }); showReport(r); toast(demo ? "Đã tạo dữ liệu mẫu" : `Quét xong: ${r.rows.length} video, ${r.quota_used} đơn vị`); }
+  catch (err) { $("runErr").textContent = err.message; }
+  finally { busy("scanBusy", false); $("demoBtn").disabled = false; loadStatus(); }
 }
 $("runBtn").onclick = () => run(false);
 $("demoBtn").onclick = () => run(true);
+$("keywords").addEventListener("keydown", (e) => { if (e.key === "Enter" && !$("runBtn").disabled) { e.preventDefault(); run(false); } });
 
-$("addBtn").onclick = () => {
-  const h = $("newHandle").value.trim().replace(/^@/, ""), g = $("newGroup").value.trim().toLowerCase() || "other";
-  if (!/^[A-Za-z0-9._-]{1,100}$/.test(h)) { $("chanMsg").textContent = "Handle không hợp lệ"; return; }
-  if (channels.some((c) => c.handle.toLowerCase() === h.toLowerCase())) { $("chanMsg").textContent = "Đã có trong danh sách"; return; }
-  channels.push({ handle: h, group: g }); $("newHandle").value = ""; renderChips(); $("chanMsg").textContent = "Chưa lưu";
-};
-$("saveBtn").onclick = async () => {
-  try { await api("/api/channels", { channels }); $("chanMsg").textContent = "Đã lưu vào tools/channels.json"; loadStatus(); }
-  catch (err) { $("chanMsg").textContent = err.message; }
-};
-
-async function loadReports() {
-  const { reports } = await api("/api/reports");
-  $("reports").innerHTML = '<option value="">— chọn báo cáo —</option>' + reports.map((r) => `<option>${esc(r)}</option>`).join("");
-}
-$("reports").onchange = async () => { if ($("reports").value) showReport(await api("/api/report/" + encodeURIComponent($("reports").value))); };
-
-function showReport(r) {
-  report = r;
-  const s = r.summary, rows = r.rows;
-  const longs = rows.filter((x) => x.kind === "long" && x.multiple != null && x.age_days >= 7);
-  const hot = longs.filter((x) => x.multiple >= s.min);
-  const traits = s.traits.length ? `
-    <h2 style="margin-top:18px">Đặc điểm tiêu đề: nhóm vượt trội so với toàn bộ video dài</h2>
-    <table class="traits"><tr><th>Đặc điểm</th><th>Nhóm vượt trội</th><th>Toàn bộ</th></tr>
-    ${s.traits.map((t) => `<tr><td>${esc(t.name)}</td>
-      <td><div class="bar"><i style="width:${t.top * 100}%;background:var(--red)"></i></div> ${Math.round(t.top * 100)}%</td>
-      <td><div class="bar"><i style="width:${t.all * 100}%;background:var(--slate)"></i></div> ${Math.round(t.all * 100)}%</td></tr>`).join("")}
-    </table><div class="note">Chỉ mô tả chữ trên tiêu đề, không phải lý do video nổi.</div>` : "";
-  $("summary").className = "";
-  $("summary").innerHTML = `
-    <div class="stats">
-      <div class="stat"><b>${s.channels.length}</b><span>kênh${r.demo ? " (dữ liệu mẫu)" : ""}</span></div>
-      <div class="stat"><b>${rows.length}</b><span>video</span></div>
-      <div class="stat"><b>${hot.length}</b><span>video dài từ ${s.min}x</span></div>
-      <div class="stat"><b>${r.quota_used}</b><span>đơn vị hạn mức · ${esc(r.date)}</span></div>
-    </div>
-    ${r.skipped?.length ? `<div class="err">Không tìm thấy: ${r.skipped.map(esc).join(", ")}</div>` : ""}
-    ${r.files?.length ? `<div class="hint">Đã ghi: ${r.files.map(esc).join(" · ")}</div>` : ""}
-    ${activityTable(s.channels)}
-    ${traits}`;
-  $("fChannel").innerHTML = '<option value="">Tất cả</option>' + s.channels.map((c) => `<option>${esc(c.channel)}</option>`).join("");
-  $("fMin").value = Math.min(s.min, 10); $("fMinVal").textContent = (+$("fMin").value).toFixed(1);
-  $("fKwBox").hidden = !(s.keywords && s.keywords.length);
-  $("tableCard").hidden = false;
-  renderTable();
-}
+$("qScan").onclick = () => { showTab("scan"); $("keywords").value = ""; saveForm(); run(false); };
+$("qVietnam").onclick = () => { showTab("scan"); $("keywords").value = "vietnam"; saveForm(); run(false); };
+$("qDiscover").onclick = () => { showTab("discover"); $("dQueries").focus(); };
 
 const ORDER = { active: 0, slow: 1, inactive: 2 };
 function activityTable(chs) {
   const rows = chs.filter((c) => c.status);
   if (!rows.length) return "";
   rows.sort((a, b) => (ORDER[a.status] - ORDER[b.status]) || ((b.median_views_90d || 0) - (a.median_views_90d || 0)));
-  const inactive = rows.filter((c) => c.status === "inactive" && c.handle);
-  return `<h2 style="margin-top:18px">Mức hoạt động của kênh</h2>
-    <div class="tablewrap" style="max-height:40vh"><table>
+  const n = (s) => rows.filter((c) => c.status === s).length;
+  return `<h3>Mức hoạt động của kênh · ${n("active")} active · ${n("slow")} slow · ${n("inactive")} inactive</h3>
+    <div class="tablewrap" style="max-height:36vh"><table>
     <tr><th>Trạng thái</th><th>Kênh</th><th>Đăng ký</th><th>Đăng gần nhất</th><th>Video/90 ngày</th><th>Trung vị 90 ngày</th></tr>
     ${rows.map((c) => `<tr><td><span class="st ${c.status}">${c.status}</span></td><td>${esc(c.channel)}</td>
       <td class="num">${fmt(c.subs)}</td><td class="num">${c.last_upload_days ?? "—"} ngày</td>
       <td class="num">${c.uploads_90d}</td><td class="num">${fmt(c.median_views_90d)}</td></tr>`).join("")}
-    </table></div>
-    ${inactive.length ? `<div class="row" style="margin-top:8px"><button class="secondary" id="dropInactive">Bỏ ${inactive.length} kênh inactive khỏi danh sách</button><span></span></div>` : ""}`;
+    </table></div>`;
 }
 
-document.addEventListener("click", (ev) => {
-  if (ev.target.id === "dropInactive") {
-    const drop = new Set(report.summary.channels.filter((c) => c.status === "inactive" && c.handle).map((c) => c.handle.toLowerCase()));
-    channels = channels.filter((c) => !drop.has(c.handle.toLowerCase()));
-    renderChips(); $("chanMsg").textContent = `Đã bỏ ${drop.size} kênh. Bấm "Lưu danh sách" để ghi.`;
-    ev.target.disabled = true;
-  }
-  if (ev.target.dataset && ev.target.dataset.add) {
-    const h = ev.target.dataset.add;
-    if (!channels.some((c) => c.handle.toLowerCase() === h.toLowerCase())) channels.push({ handle: h, group: "rising" });
-    renderChips(); $("chanMsg").textContent = `Đã thêm ${h}. Bấm "Lưu danh sách" để ghi.`;
-    ev.target.disabled = true; ev.target.textContent = "Đã thêm";
-  }
-});
-
-let dTimer;
-function dEstimate() {
-  clearTimeout(dTimer);
-  dTimer = setTimeout(async () => {
-    try { const e = await api("/api/discover/estimate", { queries: $("dQueries").value });
-      $("dEstimate").textContent = `${e.queries} từ khóa · khoảng ${e.units} đơn vị hạn mức`; }
-    catch (err) { $("dEstimate").textContent = err.message; }
-  }, 250);
+function showReport(r) {
+  report = r;
+  const s = r.summary, rows = r.rows;
+  (s.channels || []).forEach((c) => { if (c.handle) lastActivity[c.handle.toLowerCase()] = c; });
+  renderChannels();
+  const longs = rows.filter((x) => x.kind === "long" && x.multiple != null && x.age_days >= 7 && x.age_days <= 365);
+  const hot = longs.filter((x) => x.multiple >= s.min);
+  const best = [...longs].sort((a, b) => b.multiple - a.multiple)[0];
+  const traits = s.traits.length ? `
+    <h3>Đặc điểm tiêu đề: nhóm vượt trội so với toàn bộ video dài</h3>
+    <div class="tablewrap" style="max-height:none"><table>
+    <tr><th>Đặc điểm</th><th>Nhóm vượt trội</th><th>Toàn bộ</th></tr>
+    ${s.traits.map((t) => `<tr><td>${esc(t.name)}</td>
+      <td><div class="bar"><i style="width:${t.top * 100}%;background:var(--red)"></i></div> ${Math.round(t.top * 100)}%</td>
+      <td><div class="bar"><i style="width:${t.all * 100}%;background:var(--slate)"></i></div> ${Math.round(t.all * 100)}%</td></tr>`).join("")}
+    </table></div><div class="note">Chỉ mô tả chữ trên tiêu đề, không phải lý do video nổi.</div>` : "";
+  $("summary").className = "";
+  $("summary").innerHTML = `
+    <div class="stats">
+      <div class="stat"><b>${s.channels.length}</b><span>kênh${r.demo ? " (mẫu)" : ""}</span></div>
+      <div class="stat"><b>${rows.length}</b><span>video</span></div>
+      <div class="stat"><b>${hot.length}</b><span>video dài từ ${s.min}x (1 năm qua)</span></div>
+      <div class="stat"><b>${r.quota_used}</b><span>đơn vị · ${esc(r.date)}</span></div>
+    </div>
+    ${best ? `<p class="hint" style="margin-top:12px">Nổi nhất: <a href="${yt(best.id)}" target="_blank" rel="noopener"><b>${esc(best.title)}</b></a> · ${esc(best.channel)} · <b class="mult hot">${best.multiple.toFixed(1)}x</b></p>` : ""}
+    ${r.skipped?.length ? `<div class="err">Không tìm thấy kênh: ${r.skipped.map(esc).join(", ")}</div>` : ""}
+    ${activityTable(s.channels)}
+    ${traits}`;
+  $("fChannel").innerHTML = '<option value="">Tất cả</option>' + s.channels.map((c) => `<option>${esc(c.channel)}</option>`).join("");
+  $("fMin").value = Math.min(s.min, 10); $("fMinVal").textContent = (+$("fMin").value).toFixed(1);
+  $("fKwBox").hidden = !(s.keywords && s.keywords.length);
+  $("tableCard").hidden = false;
+  renderTable(); renderHome();
 }
-$("dQueries").addEventListener("input", dEstimate);
-
-async function discover(demo) {
-  $("dErr").textContent = ""; $("dBtn").disabled = $("dDemoBtn").disabled = true;
-  try {
-    const r = await api("/api/discover", { queries: $("dQueries").value, days: +$("dDays").value, min_views: +$("dMin").value, demo });
-    $("discoverCard").hidden = false;
-    $("dInfo").textContent = `${r.channels.length} kênh${r.demo ? " (dữ liệu mẫu)" : ""} · video trong ${r.days} ngày · ${r.queries.join(", ")} · ${r.quota_used} đơn vị · ${r.date}`;
-    const known = new Set(channels.map((c) => c.handle.toLowerCase()));
-    $("dTbl").innerHTML = `<tr><th>Trạng thái</th><th>Kênh</th><th>Đăng ký</th><th>Video tốt nhất</th><th>Bứt phá</th><th>Video/90 ngày</th><th>Trung vị 90 ngày</th><th>Đăng gần nhất</th><th></th></tr>` +
-      (r.channels.map((c) => `<tr>
-        <td><span class="st ${c.status}">${c.status}</span></td>
-        <td><a href="https://www.youtube.com/@${encodeURIComponent(c.handle)}" target="_blank" rel="noopener">${esc(c.channel)}</a></td>
-        <td class="num">${fmt(c.subs)}</td>
-        <td class="title"><a href="https://www.youtube.com/watch?v=${encodeURIComponent(c.best_id)}" target="_blank" rel="noopener">${esc(c.best_title)}</a> · ${fmt(c.best_views)}</td>
-        <td class="num mult ${c.breakout >= 5 ? "hot" : ""}">${c.breakout}x</td>
-        <td class="num">${c.uploads_90d}</td><td class="num">${fmt(c.median_views_90d)}</td><td class="num">${c.last_upload_days ?? "—"} ngày</td>
-        <td>${c.handle ? `<button class="mini secondary" data-add="${esc(c.handle)}" ${known.has(c.handle.toLowerCase()) ? "disabled" : ""}>${known.has(c.handle.toLowerCase()) ? "Đã có" : "Thêm"}</button>` : ""}</td></tr>`).join("")
-       || `<tr><td colspan="9" class="empty">Không tìm thấy kênh nào khớp</td></tr>`);
-  } catch (err) { $("dErr").textContent = err.message; }
-  finally { $("dDemoBtn").disabled = false; $("dBtn").disabled = $("runBtn").disabled; }
-}
-$("dBtn").onclick = () => discover(false);
-$("dDemoBtn").onclick = () => discover(true);
 
 const COLS = [
-  { key: "thumb", label: "", sort: false },
-  { key: "multiple", label: "Gấp", num: true },
-  { key: "views", label: "Lượt xem", num: true },
-  { key: "median", label: "Trung vị kênh", num: true },
-  { key: "title", label: "Tiêu đề" },
-  { key: "channel", label: "Kênh" },
-  { key: "seconds", label: "Dài", num: true },
-  { key: "age_days", label: "Tuổi (ngày)", num: true },
-  { key: "views_per_day", label: "Xem/ngày", num: true },
+  { key: "thumb", label: "", sort: false }, { key: "multiple", label: "Gấp", num: true }, { key: "views", label: "Lượt xem", num: true },
+  { key: "median", label: "Trung vị kênh", num: true }, { key: "title", label: "Tiêu đề" }, { key: "channel", label: "Kênh" },
+  { key: "seconds", label: "Dài", num: true }, { key: "age_days", label: "Tuổi (ngày)", num: true }, { key: "views_per_day", label: "Xem/ngày", num: true },
 ];
-
 function filtered() {
-  const kind = $("fKind").value, ch = $("fChannel").value, min = +$("fMin").value, q = $("fText").value.trim().toLowerCase();
+  const kind = $("fKind").value, ch = $("fChannel").value, min = +$("fMin").value, q = $("fText").value.trim().toLowerCase(), maxAge = +$("fAge").value;
   const kw = (report.summary.keywords || []).map((k) => k.toLowerCase());
-  return report.rows.filter((r) =>
-    (kind === "all" || r.kind === kind) && (!ch || r.channel === ch) &&
-    (r.multiple ?? 0) >= min && (!q || r.title.toLowerCase().includes(q)) &&
-    (!kw.length || !$("fKw").checked || kw.some((k) => r.title.toLowerCase().includes(k))));
+  return report.rows.filter((r) => (kind === "all" || r.kind === kind) && (!ch || r.channel === ch) && (!maxAge || r.age_days <= maxAge) &&
+    (r.multiple ?? 0) >= min && (!q || r.title.toLowerCase().includes(q)) && (!kw.length || !$("fKw").checked || kw.some((k) => r.title.toLowerCase().includes(k))));
 }
-
 function renderTable() {
-  const rows = filtered().sort((a, b) => {
-    const x = a[sort.key], y = b[sort.key];
-    if (x == null) return 1; if (y == null) return -1;
-    return (typeof x === "string" ? x.localeCompare(y) : x - y) * sort.dir;
-  });
-  $("tbl").querySelector("thead").innerHTML = "<tr>" + COLS.map((c) =>
-    `<th data-k="${c.key}" class="${sort.key === c.key ? "sorted" : ""}">${c.label}${sort.key === c.key ? (sort.dir < 0 ? " ↓" : " ↑") : ""}</th>`).join("") + "</tr>";
-  $("tbl").querySelectorAll("th").forEach((th) => {
-    const col = COLS.find((c) => c.key === th.dataset.k);
-    if (col.sort === false) return;
-    th.onclick = () => { sort = { key: col.key, dir: sort.key === col.key ? -sort.dir : (col.num ? -1 : 1) }; renderTable(); };
-  });
+  const all = filtered();
+  const rows = all.sort((a, b) => { const x = a[sort.key], y = b[sort.key]; if (x == null) return 1; if (y == null) return -1; return (typeof x === "string" ? x.localeCompare(y) : x - y) * sort.dir; });
+  $("tableCount").textContent = `${all.length} video khớp bộ lọc${all.length > 500 ? " (hiện 500 đầu)" : ""}`;
+  $("tbl").querySelector("thead").innerHTML = "<tr>" + COLS.map((c) => `<th data-k="${c.key}" class="${c.sort === false ? "" : "sortable"} ${sort.key === c.key ? "sorted" : ""}">${c.label}${sort.key === c.key ? (sort.dir < 0 ? " ↓" : " ↑") : ""}</th>`).join("") + "</tr>";
+  $("tbl").querySelectorAll("th.sortable").forEach((th) => { const col = COLS.find((c) => c.key === th.dataset.k);
+    th.onclick = () => { sort = { key: col.key, dir: sort.key === col.key ? -sort.dir : (col.num ? -1 : 1) }; renderTable(); }; });
   const min = report.summary.min;
-  $("tbl").querySelector("tbody").innerHTML = rows.slice(0, 500).map((r) => {
-    const url = "https://www.youtube.com/watch?v=" + encodeURIComponent(r.id);
-    return `<tr>
-      <td><a href="${url}" target="_blank" rel="noopener"><img class="thumb" loading="lazy" alt="" src="https://i.ytimg.com/vi/${encodeURIComponent(r.id)}/mqdefault.jpg" onerror="this.style.visibility='hidden'"></a></td>
-      <td class="num mult ${r.multiple >= min ? "hot" : ""}">${r.multiple == null ? "—" : r.multiple.toFixed(1) + "x"}</td>
-      <td class="num">${fmt(r.views)}</td><td class="num">${fmt(r.median)}</td>
-      <td class="title"><a href="${url}" target="_blank" rel="noopener">${esc(r.title)}</a> <span class="kind">${r.kind === "short" ? "Short" : "dài"}</span></td>
-      <td>${esc(r.channel)}</td><td class="num">${dur(r.seconds)}</td><td class="num">${r.age_days}</td><td class="num">${fmt(r.views_per_day)}</td></tr>`;
-  }).join("") || `<tr><td colspan="${COLS.length}" class="empty">Không có video khớp bộ lọc</td></tr>`;
+  $("tbl").querySelector("tbody").innerHTML = rows.slice(0, 500).map((r) => `<tr>
+    <td><a href="${yt(r.id)}" target="_blank" rel="noopener"><img class="thumb" loading="lazy" alt="" src="https://i.ytimg.com/vi/${encodeURIComponent(r.id)}/mqdefault.jpg" onerror="this.style.visibility='hidden'"></a></td>
+    <td class="num mult ${r.multiple >= min ? "hot" : ""}">${r.multiple == null ? "—" : r.multiple.toFixed(1) + "x"}</td>
+    <td class="num">${fmt(r.views)}</td><td class="num">${fmt(r.median)}</td>
+    <td class="title"><a href="${yt(r.id)}" target="_blank" rel="noopener">${esc(r.title)}</a> <span class="kind">${r.kind === "short" ? "Short" : "dài"}</span></td>
+    <td>${esc(r.channel)}</td><td class="num">${dur(r.seconds)}</td><td class="num">${r.age_days}</td><td class="num">${fmt(r.views_per_day)}</td></tr>`).join("")
+    || `<tr><td colspan="${COLS.length}" class="empty">Không có video khớp bộ lọc. Thử nới "Tuổi video" hoặc "Vượt trội từ".</td></tr>`;
 }
-["fKind", "fChannel", "fText", "fKw"].forEach((id) => $(id).addEventListener("input", renderTable));
+["fKind", "fChannel", "fText", "fKw", "fAge"].forEach((id) => $(id).addEventListener("input", renderTable));
 $("fMin").addEventListener("input", () => { $("fMinVal").textContent = (+$("fMin").value).toFixed(1); renderTable(); });
-
 $("csvBtn").onclick = () => {
   const cols = ["channel", "title", "kind", "multiple", "views", "median", "views_per_day", "age_days", "seconds", "published", "id"];
   const q = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
-  const csv = [cols.join(","), ...filtered().map((r) => cols.map((c) => q(c === "id" ? "https://www.youtube.com/watch?v=" + r.id : r[c])).join(","))].join("\n");
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob(["﻿" + csv], { type: "text/csv" }));
-  a.download = `outliers-${report.date}.csv`; a.click();
+  const csv = [cols.join(","), ...filtered().map((r) => cols.map((c) => q(c === "id" ? yt(r.id) : r[c])).join(","))].join("\n");
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["﻿" + csv], { type: "text/csv" }));
+  a.download = `outliers-${report.date}.csv`; a.click(); toast("Đã tải CSV theo bộ lọc");
 };
 
-loadStatus(); loadReports(); dEstimate();
+/* ---------- tổng quan ---------- */
+function renderHome() {
+  if (!report) return;
+  const longs = report.rows.filter((x) => x.kind === "long" && x.multiple != null && x.age_days >= 7 && x.age_days <= 365).sort((a, b) => b.multiple - a.multiple).slice(0, 5);
+  const act = (report.summary.channels || []).filter((c) => c.status);
+  const notActive = act.filter((c) => c.status !== "active");
+  $("homeLast").className = "";
+  $("homeLast").innerHTML = `<p class="hint">${esc(report.date)}${report.demo ? " · dữ liệu mẫu" : ""} · ${report.summary.channels.length} kênh · ${report.rows.length} video · ${report.quota_used} đơn vị</p>
+    <h3>Top 5 video dài vượt trội (1 năm qua)</h3>
+    <div class="tablewrap" style="max-height:none"><table>${longs.map((r) => `<tr>
+      <td class="num mult hot">${r.multiple.toFixed(1)}x</td><td class="title"><a href="${yt(r.id)}" target="_blank" rel="noopener">${esc(r.title)}</a></td>
+      <td>${esc(r.channel)}</td><td class="num">${fmt(r.views)}</td><td class="num">${r.age_days} ngày</td></tr>`).join("")}</table></div>
+    ${notActive.length ? `<p class="note">Có ${notActive.length} kênh không còn active: ${notActive.map((c) => esc(c.channel)).join(", ")}. Xem tab <a href="#channels">Danh sách kênh</a>.</p>` : ""}
+    <p style="margin-top:12px"><button class="secondary mini" data-goto="scan">Xem đầy đủ →</button></p>`;
+}
+document.addEventListener("click", (e) => { if (e.target.dataset?.goto) showTab(e.target.dataset.goto); });
+
+/* ---------- kênh đang lên ---------- */
+let dT; function dEstimate() { clearTimeout(dT); dT = setTimeout(async () => {
+  try { const e = await api("/api/discover/estimate", { queries: $("dQueries").value }); $("dEstimate").textContent = `${e.queries} từ khóa · khoảng ${e.units} đơn vị`; }
+  catch (err) { $("dEstimate").textContent = err.message; } }, 250); }
+$("dQueries").addEventListener("input", dEstimate);
+async function discover(demo) {
+  $("dErr").textContent = ""; $("dBtn").disabled = $("dDemoBtn").disabled = true;
+  busy("dBusy", true, demo ? "Đang tạo dữ liệu mẫu…" : "Đang tìm và đo từng kênh…");
+  try { const r = await api("/api/discover", { queries: $("dQueries").value, days: +$("dDays").value, min_views: +$("dMin").value,
+      min_median: +$("dMedian").value, max_subs: +$("dMaxSubs").value, long_only: $("dLong").checked, demo });
+    showDiscover(r); toast(`Tìm được ${r.channels.length} kênh`); }
+  catch (err) { $("dErr").textContent = err.message; }
+  finally { busy("dBusy", false); $("dDemoBtn").disabled = false; loadStatus(); }
+}
+$("dBtn").onclick = () => discover(false);
+$("dDemoBtn").onclick = () => discover(true);
+function showDiscover(r) {
+  $("dInfo").className = "hint";
+  $("dInfo").textContent = `${r.channels.length} kênh${r.demo ? " (mẫu)" : ""} · video trong ${r.days} ngày · ${r.queries.join(", ")} · ${r.quota_used} đơn vị · ${r.date}`;
+  const known = new Set(channels.map((c) => c.handle.toLowerCase()));
+  $("dWrap").hidden = false;
+  $("dTbl").innerHTML = `<tr><th>Trạng thái</th><th>Kênh</th><th>Đăng ký</th><th>Video tốt nhất</th><th>Đều đặn</th><th>Bứt phá</th><th>Video/90 ngày</th><th>Trung vị 90 ngày</th><th>Đăng gần nhất</th><th></th></tr>` +
+    (r.channels.map((c) => `<tr><td><span class="st ${c.status}">${c.status}</span></td>
+      <td><a href="https://www.youtube.com/@${encodeURIComponent(c.handle)}" target="_blank" rel="noopener">${esc(c.channel)}</a></td>
+      <td class="num">${fmt(c.subs)}</td>
+      <td class="title"><a href="${yt(c.best_id)}" target="_blank" rel="noopener">${esc(c.best_title)}</a> · ${fmt(c.best_views)}</td>
+      <td class="num mult ${c.consistency >= 1 ? "hot" : ""}">${c.consistency ?? "—"}x</td><td class="num">${c.breakout}x</td>
+      <td class="num">${c.uploads_90d}</td><td class="num">${fmt(c.median_views_90d)}</td><td class="num">${c.last_upload_days ?? "—"} ngày</td>
+      <td>${c.handle ? `<button class="mini ${known.has(c.handle.toLowerCase()) ? "secondary" : ""}" data-add="${esc(c.handle)}" ${known.has(c.handle.toLowerCase()) ? "disabled" : ""}>${known.has(c.handle.toLowerCase()) ? "Đã theo dõi" : "Theo dõi"}</button>` : ""}</td></tr>`).join("")
+     || `<tr><td colspan="10" class="empty">Không có kênh nào khớp. Thử hạ "Trung vị 90 ngày" hoặc tăng "Đăng ký tối đa".</td></tr>`);
+}
+
+/* ---------- danh sách kênh ---------- */
+function dirty() { return savedChannels !== "" && JSON.stringify(channels) !== savedChannels; }
+function renderChannels() {
+  $("chanCount").textContent = channels.length;
+  $("saveBtn").disabled = !dirty();
+  $("chanTbl").innerHTML = `<tr><th>Kênh</th><th>Nhóm</th><th>Trạng thái</th><th>Đăng gần nhất</th><th>Trung vị 90 ngày</th><th></th></tr>` +
+    channels.map((c, i) => { const a = lastActivity[c.handle.toLowerCase()];
+      return `<tr><td><a href="https://www.youtube.com/@${encodeURIComponent(c.handle)}" target="_blank" rel="noopener">@${esc(c.handle)}</a>${a ? `<div class="hint" style="margin:0">${esc(a.channel)} · ${fmt(a.subs)} đăng ký</div>` : ""}</td>
+        <td><input data-g="${i}" value="${esc(c.group)}" list="groupList" style="max-width:140px"></td>
+        <td>${a ? `<span class="st ${a.status}">${a.status}</span>` : '<span class="hint">chưa quét</span>'}</td>
+        <td class="num">${a ? (a.last_upload_days ?? "—") + " ngày" : "—"}</td><td class="num">${a ? fmt(a.median_views_90d) : "—"}</td>
+        <td><button class="ghost" data-rm="${i}" title="Bỏ khỏi danh sách">Bỏ</button></td></tr>`; }).join("")
+    || `<tr><td colspan="6" class="empty">Danh sách trống</td></tr>`;
+  const inactive = channels.filter((c) => lastActivity[c.handle.toLowerCase()]?.status === "inactive");
+  $("chanMsg").innerHTML = (dirty() ? "Có thay đổi chưa lưu. " : "") + (inactive.length ? `<button class="secondary mini" id="dropInactive">Bỏ ${inactive.length} kênh inactive</button>` : "");
+}
+document.addEventListener("click", (e) => {
+  const t = e.target;
+  if (t.dataset?.rm !== undefined) { const c = channels.splice(+t.dataset.rm, 1)[0]; renderChannels(); toast(`Đã bỏ @${c.handle} (chưa lưu)`); }
+  if (t.id === "dropInactive") { channels = channels.filter((c) => lastActivity[c.handle.toLowerCase()]?.status !== "inactive"); renderChannels(); toast("Đã bỏ các kênh inactive (chưa lưu)"); }
+  if (t.dataset?.add) { const h = t.dataset.add;
+    if (!channels.some((c) => c.handle.toLowerCase() === h.toLowerCase())) channels.push({ handle: h, group: "rising" });
+    t.disabled = true; t.textContent = "Đã theo dõi"; t.classList.add("secondary"); renderChannels(); toast(`Đã thêm @${h}. Lưu ở tab Danh sách kênh.`); }
+});
+document.addEventListener("change", (e) => { if (e.target.dataset?.g !== undefined) { channels[+e.target.dataset.g].group = e.target.value.trim().toLowerCase() || "other"; renderChannels(); } });
+$("addBtn").onclick = () => {
+  const h = $("newHandle").value.trim().replace(/^https?:\/\/(www\.)?youtube\.com\//, "").replace(/^@/, "").split(/[/?#]/)[0], g = $("newGroup").value.trim().toLowerCase() || "other";
+  if (!/^[A-Za-z0-9._-]{1,100}$/.test(h)) { toast("Handle không hợp lệ"); return; }
+  if (channels.some((c) => c.handle.toLowerCase() === h.toLowerCase())) { toast("Kênh đã có trong danh sách"); return; }
+  channels.push({ handle: h, group: g }); $("newHandle").value = ""; renderChannels(); toast(`Đã thêm @${h} (chưa lưu)`);
+};
+$("newHandle").addEventListener("keydown", (e) => { if (e.key === "Enter") $("addBtn").click(); });
+$("saveBtn").onclick = async () => {
+  try { await api("/api/channels", { channels }); savedChannels = JSON.stringify(channels); toast("Đã lưu vào tools/channels.json"); await loadStatus(); }
+  catch (err) { toast(err.message); }
+};
+window.addEventListener("beforeunload", (e) => { if (dirty()) { e.preventDefault(); e.returnValue = ""; } });
+
+/* ---------- báo cáo ---------- */
+async function loadReports() {
+  const { reports } = await api("/api/reports");
+  if (!reports.length) { $("repList").className = "empty"; $("repList").innerHTML = "<b>Chưa có báo cáo</b>Quét hoặc tìm kênh để tạo báo cáo đầu tiên."; return; }
+  $("repList").className = "";
+  $("repList").innerHTML = `<table><tr><th>Ngày</th><th>Loại</th><th>Tệp</th><th></th></tr>` + reports.map((n) => {
+    const m = n.match(/^(outliers|discover)-(\d{4}-\d{2}-\d{2})(-demo)?/);
+    return `<tr><td>${m[2]}</td><td>${m[1] === "outliers" ? "Quét đối thủ" : "Kênh đang lên"}${m[3] ? ' <span class="kind">mẫu</span>' : ""}</td>
+      <td class="hint">research/${esc(n)}</td><td><button class="mini secondary" data-open="${esc(n)}">Mở</button></td></tr>`; }).join("") + "</table>";
+}
+document.addEventListener("click", async (e) => {
+  const n = e.target.dataset?.open; if (!n) return;
+  const r = await api("/api/report/" + encodeURIComponent(n));
+  if (n.startsWith("discover")) { showDiscover(r); showTab("discover"); } else { showReport(r); showTab("scan"); }
+});
+
+/* ---------- khởi động ---------- */
+(async function init() {
+  loadForm();
+  showTab((location.hash || "#home").slice(1));
+  await loadStatus();
+  try { const { reports } = await api("/api/reports");
+    const last = reports.find((n) => n.startsWith("outliers") && !n.includes("demo")) || reports.find((n) => n.startsWith("outliers"));
+    if (last) showReport(await api("/api/report/" + encodeURIComponent(last)));
+    const lastD = reports.find((n) => n.startsWith("discover") && !n.includes("demo"));
+    if (lastD) showDiscover(await api("/api/report/" + encodeURIComponent(lastD)));
+  } catch {}
+})();
 </script>
 </body>
 </html>

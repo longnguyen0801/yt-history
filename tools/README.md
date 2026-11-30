@@ -23,6 +23,17 @@ Bạn tự làm các bước này. Không dán key vào chat hay vào bất kỳ
 python3 tools/competitors_web.py
 ```
 Rồi mở http://127.0.0.1:8765 trên trình duyệt. Trang này chỉ chạy trên máy bạn; API key đọc từ `.env` và không bao giờ gửi ra trình duyệt.
+
+Trang chia thành 6 tab:
+- **Tổng quan**: 3 việc làm nhanh (quét, video về Việt Nam đang nổi, tìm kênh đang lên) và top 5 video của lần quét gần nhất.
+- **Quét đối thủ**: form quét, mức hoạt động từng kênh, đặc điểm tiêu đề, bảng video có lọc và tải CSV.
+- **Kênh đang lên**: tìm kênh nhỏ có video được xem nhiều, bấm "Theo dõi" để thêm vào danh sách.
+- **Danh sách kênh**: thêm, bỏ, đổi nhóm, xem trạng thái từng kênh; nhớ bấm "Lưu danh sách".
+- **Báo cáo**: mở lại các lần quét và tìm kênh đã lưu.
+- **Hướng dẫn**: cách lấy key, ý nghĩa các chỉ số.
+
+Góc trên bên phải có thanh **hạn mức đã dùng hôm nay** (ước tính trên máy này, ghi ở `research/quota-<ngày>.json`).
+Trang nhớ các giá trị bạn nhập lần trước.
 - Chọn nhóm kênh hoặc gõ handle, số video, ngưỡng, từ khóa → bấm **Quét**. Ước tính hạn mức hiện ngay dưới form.
 - Chưa có key thì bấm **Thử dữ liệu mẫu** để xem giao diện.
 - Bảng kết quả: bấm tiêu đề cột để sắp xếp; lọc theo loại (video dài/Shorts), kênh, ngưỡng, chữ trong tiêu đề; **Tải CSV** theo bộ lọc.

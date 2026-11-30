@@ -24,7 +24,26 @@ CHANNELS = ROOT / "tools" / "channels.json"
 RESEARCH = ROOT / "research"
 HOST, PORT = "127.0.0.1", int(os.environ.get("PORT", "8765"))
 HANDLE_RE = re.compile(r"^@?[A-Za-z0-9._-]{1,100}$")
-REPORT_RE = re.compile(r"^outliers-\d{4}-\d{2}-\d{2}(-demo)?\.json$")
+REPORT_RE = re.compile(r"^(outliers|discover)-\d{4}-\d{2}-\d{2}(-demo)?\.json$")
+DAILY_QUOTA = 10_000
+
+
+def quota_file(day: dt.date) -> Path:
+    return RESEARCH / f"quota-{day.isoformat()}.json"
+
+
+def quota_today() -> int:
+    """Hạn mức đã dùng hôm nay (theo giờ máy). Ước tính cục bộ; Google tính theo giờ Thái Bình Dương."""
+    p = quota_file(dt.date.today())
+    try:
+        return int(json.loads(p.read_text(encoding="utf-8")).get("used", 0))
+    except Exception:
+        return 0
+
+
+def add_quota(units: int) -> None:
+    RESEARCH.mkdir(exist_ok=True)
+    quota_file(dt.date.today()).write_text(json.dumps({"used": quota_today() + units}), encoding="utf-8")
 
 
 def api_key() -> str | None:
@@ -97,10 +116,12 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/status":
             data = read_channels()
             return self._json(200, {"has_key": bool(api_key()), "channels": data["channels"],
-                                    "groups": sorted({ch.get("group", "") for ch in data["channels"]})})
+                                    "groups": sorted({ch.get("group", "") for ch in data["channels"]}),
+                                    "quota_today": quota_today(), "quota_daily": DAILY_QUOTA})
         if path == "/api/reports":
             RESEARCH.mkdir(exist_ok=True)
-            files = sorted([p.name for p in RESEARCH.iterdir() if REPORT_RE.match(p.name)], reverse=True)
+            files = sorted([p.name for p in RESEARCH.iterdir() if REPORT_RE.match(p.name)],
+                           key=lambda n: (n.split("-", 1)[1], n), reverse=True)
             return self._json(200, {"reports": files})
         if path.startswith("/api/report/"):
             name = path.rsplit("/", 1)[-1]
@@ -179,6 +200,8 @@ class Handler(BaseHTTPRequestHandler):
         try:
             days = max(7, min(int(body.get("days", 90)), 365))
             min_views = max(0, int(body.get("min_views", 50000)))
+            min_median = max(0, int(body.get("min_median", 10000)))
+            max_subs = max(1000, int(body.get("max_subs", 1000000)))
         except (TypeError, ValueError):
             return self._json(400, {"error": "Số ngày hoặc lượt xem tối thiểu không hợp lệ"})
         known = {ch["handle"] for ch in read_channels()["channels"]}
@@ -191,13 +214,21 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(400, {"error": "Chưa có YOUTUBE_API_KEY trong file .env (xem tools/README.md)."})
             fetch, today = None, dt.date.today()
         try:
-            cands, used = c.discover(queries, days, key, today, fetch=fetch, min_views=min_views, exclude=known)
+            cands, used = c.discover(queries, days, key, today, fetch=fetch, min_views=min_views, exclude=known,
+                                     long_only=body.get("long_only", True) is not False, min_median=min_median,
+                                     max_subs=max_subs)
         except SystemExit as e:
             return self._json(502, {"error": str(e)})
         if not demo:
             c.write_discover(cands, RESEARCH, today, days, queries, used)
-        return self._json(200, {"date": today.isoformat(), "demo": demo, "quota_used": used, "days": days,
-                                "queries": queries, "channels": cands})
+            add_quota(used)
+        report = {"type": "discover", "date": today.isoformat(), "demo": demo, "quota_used": used, "days": days,
+                  "queries": queries, "channels": cands}
+        RESEARCH.mkdir(exist_ok=True)
+        name = f"discover-{today.isoformat()}{'-demo' if demo else ''}.json"
+        (RESEARCH / name).write_text(json.dumps(report, ensure_ascii=False), encoding="utf-8")
+        report["saved_as"] = name
+        return self._json(200, report)
 
     @staticmethod
     def _videos(body: dict) -> int:
@@ -233,7 +264,9 @@ class Handler(BaseHTTPRequestHandler):
 
         csv_path, md_path = c.write_outputs(rows, RESEARCH, today, min_multiple, keywords, used, skipped, activity) \
             if not demo else (None, None)
-        report = {"date": today.isoformat(), "demo": demo, "quota_used": used, "skipped": skipped,
+        if not demo:
+            add_quota(used)
+        report = {"type": "scan", "date": today.isoformat(), "demo": demo, "quota_used": used, "skipped": skipped,
                   "summary": summarize(rows, min_multiple, keywords, activity),
                   "rows": [to_public(r) for r in rows],
                   "files": [str(p.relative_to(ROOT)) for p in (md_path, csv_path) if p]}

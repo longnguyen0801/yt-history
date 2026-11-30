@@ -220,7 +220,7 @@ def title_traits(rows: list[dict], top: list[dict]) -> list[tuple[str, float, fl
 
 def write_outputs(rows: list[dict], outdir: Path, today: dt.date, min_multiple: float,
                   keywords: list[str], quota_used: int, skipped: list[str],
-                  channels: list[dict] | None = None) -> tuple[Path, Path]:
+                  channels: list[dict] | None = None, max_age: int | None = 365) -> tuple[Path, Path]:
     outdir.mkdir(parents=True, exist_ok=True)
     stamp = today.isoformat()
     csv_path = outdir / f"outliers-{stamp}.csv"
@@ -236,13 +236,15 @@ def write_outputs(rows: list[dict], outdir: Path, today: dt.date, min_multiple: 
             w.writerow({**{k: r.get(k) for k in fields}, "duration": fmt_dur(r["seconds"]),
                         "url": f"https://www.youtube.com/watch?v={r['id']}"})
 
-    eligible = [r for r in rows if r["multiple"] is not None and r["age_days"] >= MIN_AGE_DAYS]
+    eligible = [r for r in rows if r["multiple"] is not None and r["age_days"] >= MIN_AGE_DAYS
+                and (max_age is None or r["age_days"] <= max_age)]
     longs = [r for r in eligible if r["kind"] == "long"]
     top_long = sorted([r for r in longs if r["multiple"] >= min_multiple], key=lambda r: -r["multiple"])
 
     L = [f"# Video vượt trội của kênh tham khảo ({stamp})", "",
          f"Độ vượt trội = lượt xem / trung vị lượt xem cùng loại của chính kênh đó (bỏ video dưới {MIN_AGE_DAYS} ngày tuổi).",
-         f"Ngưỡng: từ {min_multiple}x. Đã dùng khoảng {quota_used} đơn vị hạn mức API.", ""]
+         f"Ngưỡng: từ {min_multiple}x. Chỉ xếp hạng video {'trong ' + str(max_age) + ' ngày qua' if max_age else 'mọi tuổi'}"
+         f" (trung vị kênh vẫn tính trên mọi video). Đã dùng khoảng {quota_used} đơn vị hạn mức API.", ""]
     if skipped:
         L += ["Không tìm thấy kênh: " + ", ".join(skipped), ""]
 
@@ -340,11 +342,16 @@ def estimate_discover(n_queries: int, top: int) -> int:
 
 
 def discover(queries: list[str], days: int, key: str, today: dt.date, fetch=None,
-             per_query: int = 50, top: int = 25, min_views: int = 50_000, exclude: set[str] | None = None):
+             per_query: int = 50, top: int = 25, min_views: int = 50_000, exclude: set[str] | None = None,
+             long_only: bool = True, min_median: int = 10_000, max_subs: int = 1_000_000):
     """Tìm kênh có video nổi trong `days` ngày gần đây cho các từ khóa, rồi đo mức hoạt động của chúng.
 
-    Điểm "bứt phá" = lượt xem video tốt nhất / số người đăng ký: kênh nhỏ mà có video lớn sẽ đứng đầu.
-    Trả về (danh sách kênh, quota_used).
+    Điểm "bứt phá" = lượt xem video tốt nhất / số người đăng ký: kênh nhỏ mà có video lớn.
+    Điểm "đều đặn" = trung vị lượt xem 90 ngày / số người đăng ký: kênh nhỏ mà video nào cũng được xem.
+    long_only: bỏ Shorts (≤ 3 phút) khi gom kênh, để không bị các Short lan truyền một lần làm nhiễu.
+    min_median: chỉ giữ kênh có trung vị lượt xem 90 ngày từ mức này trở lên.
+    max_subs: bỏ kênh đã lớn (mặc định từ 1 triệu người đăng ký), vì mục đích là tìm kênh đang lên.
+    Kết quả xếp theo: active trước, rồi điểm đều đặn. Trả về (danh sách kênh, quota_used).
     """
     quota = Quota()
     exclude = {e.lower() for e in (exclude or set())}
@@ -362,6 +369,8 @@ def discover(queries: list[str], days: int, key: str, today: dt.date, fetch=None
         return [], quota.used
 
     vids = video_details(list(found), key, quota, fetch)
+    if long_only:
+        vids = [v for v in vids if v["seconds"] > SHORT_MAX_SECONDS]
     by_ch: dict[str, dict] = {}
     for v in vids:
         cid = found[v["id"]]["channel_id"]
@@ -384,7 +393,7 @@ def discover(queries: list[str], days: int, key: str, today: dt.date, fetch=None
             e["uploads"] = it["contentDetails"]["relatedPlaylists"]["uploads"]
 
     cands = [e for e in by_ch.values() if e.get("uploads") and e["best_views"] >= min_views
-             and e.get("handle", "").lower() not in exclude]
+             and e.get("handle", "").lower() not in exclude and e.get("subs", 0) <= max_subs]
     for e in cands:
         e["breakout"] = round(e["best_views"] / max(e["subs"], 1000), 2)
     cands.sort(key=lambda e: -e["breakout"])
@@ -392,10 +401,14 @@ def discover(queries: list[str], days: int, key: str, today: dt.date, fetch=None
 
     for e in cands:
         vids = score_channel(video_details(list_video_ids(e["uploads"], 50, key, quota, fetch), key, quota, fetch), today)
+        if long_only:
+            vids = [v for v in vids if v["kind"] == "long"] or vids
         e.update(channel_activity(vids))
+        e["consistency"] = round((e["median_views_90d"] or 0) / max(e["subs"], 1000), 2)
         e["queries"] = sorted(e["queries"])
         e.pop("uploads", None)
-    cands.sort(key=lambda e: (e["status"] != "active", -e["breakout"]))
+    cands = [e for e in cands if (e["median_views_90d"] or 0) >= min_median]
+    cands.sort(key=lambda e: (e["status"] != "active", -e["consistency"], -e["breakout"]))
     return cands, quota.used
 
 
@@ -404,13 +417,14 @@ def write_discover(cands: list[dict], outdir: Path, today: dt.date, days: int, q
     p = outdir / f"discover-{today.isoformat()}.md"
     L = [f"# Kênh đang lên ({today.isoformat()})", "",
          f"Từ khóa: {', '.join(queries)} · video đăng trong {days} ngày · đã dùng khoảng {used} đơn vị.",
-         "Điểm bứt phá = lượt xem video tốt nhất / số người đăng ký.", "",
-         "| Trạng thái | Kênh | Đăng ký | Video tốt nhất | Bứt phá | Video/90 ngày | Trung vị 90 ngày | Đăng gần nhất |",
-         "|---|---|---|---|---|---|---|---|"]
+         "Đều đặn = trung vị lượt xem 90 ngày / số người đăng ký. Bứt phá = lượt xem video tốt nhất / số người đăng ký.",
+         "Chỉ tính video dài (> 3 phút).", "",
+         "| Trạng thái | Kênh | Đăng ký | Video tốt nhất | Đều đặn | Bứt phá | Video/90 ngày | Trung vị 90 ngày | Đăng gần nhất |",
+         "|---|---|---|---|---|---|---|---|---|"]
     for e in cands:
         L.append(f"| {e['status']} | {e['channel']} (@{e['handle']}) | {fmt_num(e['subs'])} | "
                  f"[{e['best_title'].replace('|', '/')}](https://www.youtube.com/watch?v={e['best_id']}) {fmt_num(e['best_views'])} | "
-                 f"{e['breakout']}x | {e['uploads_90d']} | {fmt_num(e['median_views_90d'] or 0)} | {e['last_upload_days']} ngày |")
+                 f"{e['consistency']}x | {e['breakout']}x | {e['uploads_90d']} | {fmt_num(e['median_views_90d'] or 0)} | {e['last_upload_days']} ngày |")
     p.write_text("\n".join(L) + "\n", encoding="utf-8")
     return p
 
@@ -422,6 +436,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--videos", type=int, default=50, help="Số video gần nhất mỗi kênh (mặc định 50)")
     ap.add_argument("--min", type=float, default=1.8, help="Ngưỡng độ vượt trội cho bảng tóm tắt (mặc định 1.8)")
     ap.add_argument("--keyword", action="append", default=[], help="Lọc tiêu đề theo từ khóa (lặp lại được)")
+    ap.add_argument("--max-age", type=int, default=365,
+                    help="Chỉ xếp hạng video trong bao nhiêu ngày qua (mặc định 365; 0 = mọi tuổi)")
     ap.add_argument("--out", default=str(ROOT / "research"), help="Thư mục kết quả")
     ap.add_argument("--estimate", action="store_true", help="Chỉ in ước tính hạn mức rồi thoát")
     ap.add_argument("--discover", help="Tìm kênh đang lên theo từ khóa, cách nhau bằng dấu phẩy (100 đơn vị mỗi từ khóa)")
@@ -458,7 +474,8 @@ def main(argv: list[str] | None = None) -> int:
 
     today = dt.date.today()
     rows, skipped, used, channels = run(handles, a.videos, key, today)
-    csv_path, md_path = write_outputs(rows, Path(a.out), today, a.min, a.keyword, used, skipped, channels)
+    csv_path, md_path = write_outputs(rows, Path(a.out), today, a.min, a.keyword, used, skipped, channels,
+                                      a.max_age or None)
     print(f"Xong. Đã dùng khoảng {used} đơn vị.\n  {md_path}\n  {csv_path}", file=sys.stderr)
     return 0
 

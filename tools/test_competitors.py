@@ -101,6 +101,9 @@ class TestCompetitors(unittest.TestCase):
             self.assertIn("How Vietnam Out-Negotiated America", md)
             self.assertIn("5.0x", md)
             self.assertIn("Mức hoạt động của kênh", md)
+            # Lọc tuổi 50 ngày: v4 (60 ngày tuổi) không còn trong bảng top
+            _, md2 = c.write_outputs(rows, Path(d), TODAY, 1.8, [], used, skipped, chans, max_age=50)
+            self.assertNotIn("How Vietnam Out-Negotiated America](", md2.read_text(encoding="utf-8"))
             self.assertNotIn("Brand New Video](", md.split("## Đặc điểm")[0])  # dưới 7 ngày không vào bảng top
             lines = csv_path.read_text(encoding="utf-8").splitlines()
             self.assertEqual(len(lines), 1 + len(FAKE_VIDEOS))
@@ -116,13 +119,20 @@ class TestCompetitors(unittest.TestCase):
 
     def test_discover(self):
         cands, used = c.discover(["vietnam history"], 90, "k", TODAY, fetch=fake_fetch,
-                                 min_views=50_000, exclude={"KnownChannel"})
+                                 min_views=50_000, exclude={"KnownChannel"}, min_median=0)
         names = [e["channel"] for e in cands]
         self.assertNotIn("Known", names)                      # kênh đã theo dõi bị loại
         self.assertEqual(names[0], "Small Rising")            # kênh nhỏ có video 500K đứng đầu
         self.assertEqual(cands[0]["breakout"], 25.0)          # 500K / 20K
         self.assertEqual(cands[0]["handle"], "smallrising")
         self.assertEqual(cands[0]["status"], "active")
+        self.assertEqual(cands[0]["consistency"], 5.0)        # trung vị video dài 100K / 20K
+        # Lọc trung vị: ngưỡng cao hơn mọi kênh -> không còn kênh nào
+        none, _ = c.discover(["vietnam history"], 90, "k", TODAY, fetch=fake_fetch, min_median=10**9)
+        self.assertEqual(none, [])
+        # Ngưỡng đăng ký tối đa 50K: kênh 5 triệu bị loại
+        small, _ = c.discover(["vietnam history"], 90, "k", TODAY, fetch=fake_fetch, min_median=0, max_subs=50_000)
+        self.assertNotIn("Big Old", [e["channel"] for e in small])
         self.assertEqual(used, 100 + 1 + 1 + 2 * len(cands))  # search + videos + channels + 2 mỗi kênh
         with tempfile.TemporaryDirectory() as d:
             p = c.write_discover(cands, Path(d), TODAY, 90, ["vietnam history"], used)
