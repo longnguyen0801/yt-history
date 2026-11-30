@@ -16,7 +16,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import competitors as c  # noqa: E402
+import competitors as c
+import title_patterns as pk  # noqa: E402
 
 ROOT = c.ROOT
 WEB = Path(__file__).resolve().parent / "web"
@@ -26,6 +27,24 @@ HOST, PORT = "127.0.0.1", int(os.environ.get("PORT", "8765"))
 HANDLE_RE = re.compile(r"^@?[A-Za-z0-9._-]{1,100}$")
 REPORT_RE = re.compile(r"^(outliers|discover)-\d{4}-\d{2}-\d{2}(-demo)?\.json$")
 DAILY_QUOTA = 10_000
+
+
+def title_score(title: str, thumb: str) -> dict | None:
+    """Điểm của skill yt-package (title.py), nếu có trong repo."""
+    import importlib.util
+    tp = ROOT / ".claude" / "skills" / "yt-package" / "title.py"
+    if not tp.exists():
+        return None
+    spec = importlib.util.spec_from_file_location("yt_title", tp)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    r = mod.check(title, thumb or None)
+    return {"score": r["score"], "issues": [f"{k}: {v}" for k, v in r["issues"]], "good": r["good"]}
+
+
+def latest_packaging() -> Path | None:
+    files = sorted(p for p in RESEARCH.glob("packaging-*.json"))
+    return files[-1] if files else None
 
 
 def quota_file(day: dt.date) -> Path:
@@ -131,6 +150,11 @@ class Handler(BaseHTTPRequestHandler):
             if not p.exists():
                 return self._json(404, {"error": "không tìm thấy"})
             return self._send(200, p.read_bytes(), "application/json; charset=utf-8")
+        if path == "/api/packaging":
+            p = latest_packaging()
+            if not p:
+                return self._json(404, {"error": "Chưa có phân tích. Bấm Phân tích."})
+            return self._send(200, p.read_bytes(), "application/json; charset=utf-8")
         return self._json(404, {"error": "not found"})
 
     # ----- POST -----
@@ -150,6 +174,33 @@ class Handler(BaseHTTPRequestHandler):
 
         if path == "/api/run":
             return self._run(body)
+
+        if path == "/api/packaging/run":
+            try:
+                n = max(0, min(60, int(body.get("thumbs", 30))))
+            except (TypeError, ValueError):
+                return self._json(400, {"error": "số thumbnail không hợp lệ"})
+            try:
+                src = pk.latest_outliers()
+            except SystemExit as e:
+                return self._json(400, {"error": str(e)})
+            rows = json.loads(src.read_text(encoding="utf-8"))["rows"]
+            res = pk.analyse(rows, pk.channel_groups(), thumbs=n)
+            out = RESEARCH / src.name.replace("outliers-", "packaging-")
+            out.write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding="utf-8")
+            out.with_suffix(".md").write_text(pk.write_md(res, src.name), encoding="utf-8")
+            return self._json(200, res)
+
+        if path == "/api/packaging/check":
+            title = str(body.get("title", "")).strip()[:200]
+            thumb = str(body.get("thumb", "")).strip()[:80]
+            if not title:
+                return self._json(400, {"error": "Cần nhập tiêu đề"})
+            p = latest_packaging()
+            if not p:
+                return self._json(400, {"error": "Chưa có phân tích. Bấm Phân tích trước."})
+            res = json.loads(p.read_text(encoding="utf-8"))
+            return self._json(200, {"notes": pk.check_pair(title, thumb, res), "score": title_score(title, thumb)})
 
         if path == "/api/discover/estimate":
             qs = self._queries(body)

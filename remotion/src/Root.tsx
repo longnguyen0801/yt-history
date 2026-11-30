@@ -1,5 +1,7 @@
 import { Composition, Folder, Still } from "remotion";
 import { Ep01, calculateEp01Metadata } from "./episodes/ep01/Ep01";
+import { Ep01Thumbnail } from "./episodes/ep01/Thumbnail";
+import { ChannelAvatar, ChannelBanner } from "./channel/ChannelArt";
 import { StyleA } from "./style-tests/StyleA";
 import { StyleADF } from "./style-tests/StyleADF";
 import { StyleB } from "./style-tests/StyleB";
@@ -9,7 +11,10 @@ export const RemotionRoot: React.FC = () => {
   return (
     <>
       <Folder name="Episodes">
-        <Composition
+<Still id="Ep01Thumbnail" component={Ep01Thumbnail} width={1280} height={720} />
+        <Still id="ChannelAvatar" component={ChannelAvatar} width={800} height={800} />
+        <Still id="ChannelBanner" component={ChannelBanner} width={2560} height={1440} />
+                <Composition
           id="Ep01Part1"
           component={Ep01}
           durationInFrames={300}

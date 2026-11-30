@@ -144,7 +144,6 @@ export const EP01_SCENES: Record<number, React.ReactNode> = {
           shots={[
             shot("p05_salles_poulocondore_bagne_1895.jpg", "Côn Đảo (Poulo Condore): entrance to the French penal colony, 1895", BNF_SALLES, 0, { x: 0.5, y: 0.5, zoom: 1.0 }, { x: 0.35, y: 0.5, zoom: 1.15 }),
             shot("p06_maison_centrale_hanoi.jpg", "Hỏa Lò, the French central prison in Hanoi: memorial relief, photographed 2016", "Guerinf · Wikimedia Commons · CC BY-SA 4.0", at("Hanoi", 330) - 6),
-            shot("p07_sonla_prison.jpg", "Ruins of the French prison at Sơn La, photographed 2009", "Thái Nhi · Wikimedia Commons · public domain", at("Sun La", 420) - 6, { x: 0.5, y: 0.5, zoom: 1.0 }, { x: 0.55, y: 0.45, zoom: 1.12 }),
           ]}
         >
           <TextOverlay lines={["Côn Đảo · 1930 – 1936", "Hanoi to Sơn La · 1939 – 1944"]} lineAt={[at("Kon Dow", 60), at("again", 280)]} size={96} />
@@ -162,7 +161,7 @@ export const EP01_SCENES: Record<number, React.ReactNode> = {
   ),
   11: (
     <PhotoSequence
-      shots={[shot("v01_mnhv_le_duan_le_duc_tho_1949.jpg", "Party conference in the South, 24 January 1949. Museum caption names, left to right, Lê Duẩn and Lê Đức Thọ", "Vietnam National Museum of History (Bảo tàng Lịch sử Quốc gia) · public domain", 0, { x: 0.5, y: 0.5, zoom: 1.0 }, { x: 0.5, y: 0.5, zoom: 1.05 }, { fit: "contain" })]}
+      shots={[shot("v01_mnhv_le_duan_le_duc_tho_1949.jpg", "Communist Party regional committee in the South, 24 January 1949. Museum caption names, left to right, Lê Duẩn and Lê Đức Thọ (our translation)", "Vietnam National Museum of History (Bảo tàng Lịch sử Quốc gia) · public domain", 0, { x: 0.5, y: 0.5, zoom: 1.0 }, { x: 0.5, y: 0.5, zoom: 1.05 }, { fit: "contain" })]}
     >
     </PhotoSequence>
   ),
@@ -189,7 +188,7 @@ export const EP01_SCENES: Record<number, React.ReactNode> = {
     <Spoken>
       {(at) => (
         <PhotoSequence
-          shots={[shot("v01_mnhv_le_duan_le_duc_tho_1949.jpg", "Party conference in the South, 24 January 1949. Museum caption names, left to right, Lê Duẩn and Lê Đức Thọ", "Vietnam National Museum of History · public domain", 0, { x: 0.5, y: 0.5, zoom: 1.0 }, { x: 0.5, y: 0.5, zoom: 1.05 }, { fit: "contain" })]}
+          shots={[shot("v01_mnhv_le_duan_le_duc_tho_1949.jpg", "Communist Party regional committee in the South, 24 January 1949. Museum caption names, left to right, Lê Duẩn and Lê Đức Thọ (our translation)", "Vietnam National Museum of History · public domain", 0, { x: 0.5, y: 0.5, zoom: 1.0 }, { x: 0.5, y: 0.5, zoom: 1.05 }, { fit: "contain" })]}
         >
         </PhotoSequence>
       )}
@@ -210,8 +209,8 @@ export const EP01_SCENES: Record<number, React.ReactNode> = {
     </Spoken>
   ),
   15: (
-    <PhotoSequence shots={[SIGNING_1973(0, { x: 0.7, y: 0.4, zoom: 1.2 }, { x: 0.55, y: 0.45, zoom: 1.1 })]}>
-      <TextOverlay title="Xuân Thủy" sub="say “Swun Twee”" size={110} />
+    <PhotoSequence shots={[shot("p15_peninsula_ex_majestic_2014.jpg", "The former Hotel Majestic, Paris", "PPR 19 · Wikimedia Commons · CC BY-SA 4.0", 0, { x: 0.5, y: 0.55, zoom: 1.15 }, { x: 0.5, y: 0.5, zoom: 1.25 }, HIDE)]}>
+      <TextOverlay kicker="OFFICIALLY IN CHARGE · NOT PICTURED" title="Xuân Thủy" sub="say “Swun Twee”" size={110} />
     </PhotoSequence>
   ),
   16: (
@@ -349,7 +348,7 @@ export const EP01_SCENES: Record<number, React.ReactNode> = {
     <PhotoSequence
       shots={[shot("c07_leger_les_maisons_1922.jpg", "Fernand Léger, Les Maisons (1922)", "Fernand Léger · public domain", 0, { x: 0.5, y: 0.3, zoom: 1.0 }, { x: 0.5, y: 0.6, zoom: 1.1 }, { color: true })]}
     >
-      <TextOverlay kicker="ONCE THE HOUSE OF" title="Fernand Léger" sub="then owned by the French Communist Party" size={110} />
+      <TextOverlay kicker="ONCE THE HOUSE OF" title="Fernand Léger" sub="then owned by the French Communist Party, per U.S. records" size={110} />
     </PhotoSequence>
   ),
   29: (
@@ -377,8 +376,8 @@ export const EP01_SCENES: Record<number, React.ReactNode> = {
       {(at) => (
         <PhotoSequence
           shots={[
-            shot("d01a_anloc_rvn_mfa_1972_02.jpg", "“The Heroic Battle of An Loc”: a South Vietnamese government booklet on the 1972 offensive", "Ministry of Foreign Affairs, Republic of Vietnam, 1972 · public domain", 0, { x: 0.3, y: 0.4, zoom: 1.1 }, { x: 0.2, y: 0.5, zoom: 1.3 }),
-            shot("d01b_anloc_rvn_mfa_1972_05.jpg", "Captured weapons, from the same South Vietnamese government booklet, 1972", "Ministry of Foreign Affairs, Republic of Vietnam, 1972 · public domain", at("did not", 180) - 8, { x: 0.3, y: 0.5, zoom: 1.2 }, { x: 0.4, y: 0.5, zoom: 1.35 }),
+            shot("d01a_anloc_rvn_mfa_1972_02.jpg", "Publicity booklet issued by the Republic of Vietnam's Ministry of Foreign Affairs on the 1972 North Vietnamese offensive; title as published", "Ministry of Foreign Affairs, Republic of Vietnam, 1972 · public domain", 0, { x: 0.3, y: 0.4, zoom: 1.1 }, { x: 0.2, y: 0.5, zoom: 1.3 }),
+            shot("d01b_anloc_rvn_mfa_1972_05.jpg", "Captured weapons, as presented in the same booklet, 1972", "Ministry of Foreign Affairs, Republic of Vietnam, 1972 · public domain", at("did not", 180) - 8, { x: 0.3, y: 0.5, zoom: 1.2 }, { x: 0.4, y: 0.5, zoom: 1.35 }),
             shot("d02_nixon_zhou_toast_25feb1972.jpg", "Nixon and Premier Zhou Enlai, Beijing, 25 February 1972", "White House Photo · " + NARA_NIXON, at("Beijing", 300) - 8, { x: 0.5, y: 0.4, zoom: 1.0 }, { x: 0.55, y: 0.35, zoom: 1.1 }),
             shot("d03_nixon_brezhnev_abm_26may1972.jpg", "Nixon and Leonid Brezhnev sign the ABM Treaty, Moscow, 26 May 1972", NARA_NIXON, at("Moscow", 380) - 8, { x: 0.5, y: 0.55, zoom: 1.0 }, { x: 0.6, y: 0.6, zoom: 1.12 }),
           ]}
@@ -413,7 +412,7 @@ export const EP01_SCENES: Record<number, React.ReactNode> = {
   33: (
     <Spoken>
       {(at) => (
-        <PhotoSequence shots={[shot("c05_nixon_thieu_midway_8jun1969.jpg", "Nguyễn Văn Thiệu (left) with Nixon, Midway Island, 8 June 1969", NARA_NIXON, 0, { x: 0.3, y: 0.35, zoom: 1.15 }, { x: 0.25, y: 0.3, zoom: 1.3 })]}>
+        <PhotoSequence shots={[shot("c05_nixon_thieu_midway_8jun1969.jpg", "Nguyễn Văn Thiệu with Nixon, Midway Island, 8 June 1969", NARA_NIXON, 0, { x: 0.3, y: 0.35, zoom: 1.15 }, { x: 0.25, y: 0.3, zoom: 1.3 })]}>
           <AbsoluteFill>
             <Sequence durationInFrames={Math.max(30, at("This draft", 360))}>
               <TextOverlay title="Nguyễn Văn Thiệu" sub="say “Nwen Van Tyew” · President of South Vietnam" titleAt={at("Nwen", 200)} size={100} />
@@ -421,7 +420,7 @@ export const EP01_SCENES: Record<number, React.ReactNode> = {
             <Sequence from={Math.max(30, at("This draft", 360))}>
               <TextOverlay
                 position="center"
-                kicker="THE U.S. RECORD OF 8 OCTOBER 1972"
+                kicker="LÊ ĐỨC THỌ, IN THE U.S. RECORD OF 8 OCTOBER 1972"
                 lines={["“we do not demand the formation of a Government of National Concord before the ceasefire”"]}
                 lineAt={[4]}
                 source="FRUS 1969–1976, vol. XLII, document 21 (U.S. memorandum of conversation)"
@@ -437,7 +436,7 @@ export const EP01_SCENES: Record<number, React.ReactNode> = {
     <Spoken>
       {(at) => (
         <PhotoSequence shots={[shot("b01_gialam_hanoi_mar1973.jpg", "Hanoi, March 1973", "U.S. Air Force · NARA · public domain", 0, { x: 0.3, y: 0.5, zoom: 1.15 }, { x: 0.25, y: 0.45, zoom: 1.25 })]}>
-          <TextOverlay kicker="4 OCTOBER 1972 · THE POLITBURO TO THỌ" title="End the war before the U.S. election" titleAt={at("Four days", 120)} size={84} />
+          <TextOverlay kicker="4 OCTOBER 1972 · THE POLITBURO TO THỌ" title="“end the war before the US election”" titleAt={at("Four days", 120)} source="Lưu Văn Lợi & Nguyễn Anh Vũ, Le Duc Tho–Kissinger Negotiations in Paris (Hanoi, 1996), as cited in FRUS vol. XLII" size={84} />
         </PhotoSequence>
       )}
     </Spoken>
@@ -514,12 +513,12 @@ export const EP01_SCENES: Record<number, React.ReactNode> = {
   ),
   44: (
     <PhotoSequence shots={[shot("a05_state_dept_kissinger_portrait.jpg", "Henry Kissinger", "U.S. Department of State · public domain", 0, { x: 0.5, y: 0.3, zoom: 1.3 }, { x: 0.5, y: 0.3, zoom: 1.45 }, HIDE)]}>
-      <TextOverlay position="center" kicker="KISSINGER · 16 DECEMBER 1972" lines={["“The only thing that is lacking is one decision in Hanoi.”"]} lineAt={[6]} size={110} />
+      <TextOverlay position="center" kicker="KISSINGER · 16 DECEMBER 1972" lines={["“The only thing that is lacking is one decision in Hanoi.”"]} lineAt={[6]} source="Department of State Bulletin, 8 January 1973" size={110} />
     </PhotoSequence>
   ),
   45: (
     <PhotoSequence shots={[shot("b01_gialam_hanoi_mar1973.jpg", "Hanoi, March 1973", "U.S. Air Force · NARA · public domain", 0, { x: 0.7, y: 0.5, zoom: 1.2 }, { x: 0.75, y: 0.45, zoom: 1.3 }, HIDE)]}>
-      <TextOverlay kicker="THE POLITBURO TO THỌ" title="Washington has reversed itself" size={92} />
+      <TextOverlay kicker="THE POLITBURO TO THỌ · 22 NOVEMBER 1972" title="“the U.S has changed the content of the Agreement”" source="Vietnamese record (Major Events, vol. 4), as cited in FRUS vol. XLII" size={84} />
     </PhotoSequence>
   ),
   46: (
@@ -535,15 +534,15 @@ export const EP01_SCENES: Record<number, React.ReactNode> = {
     <Spoken>
       {(at) => (
         <TwoAccounts
-          left={{ label: "WASHINGTON", quote: "“to shock the North Vietnamese back to the negotiations”", source: "U.S. Department of State, Office of the Historian", src: IMG + "d05_b52d_andersen_15dec1972.jpg", credit: "B-52Ds, Guam, 15 December 1972 · U.S. Air Force · public domain", at: 6 }}
-          right={{ label: "HANOI", quote: "“Điện Biên Phủ in the air”", source: "An air-defence victory that forced the bombing to stop", src: IMG + "d06_b52_wreck_huutiep_2012.jpg", credit: "B-52 wreckage, Hữu Tiệp lake, Hanoi, photographed 2012 · calflier001 · CC BY-SA 2.0", at: at("In Hanoi", 260) }}
+          left={{ label: "WASHINGTON'S AIM · STATE DEPT. HISTORIANS", quote: "“to shock the North Vietnamese back to the negotiations”", source: "U.S. Department of State, Office of the Historian", src: IMG + "d05_b52d_andersen_15dec1972.jpg", credit: "B-52Ds, Guam, 15 December 1972 · U.S. Air Force · public domain", at: 6 }}
+          right={{ label: "HANOI", quote: "“Điện Biên Phủ in the air”", source: "How Hanoi remembers the 12-day campaign", src: IMG + "d06_b52_wreck_huutiep_2012.jpg", credit: "B-52 wreckage, Hữu Tiệp lake, Hanoi, photographed 2012 · calflier001 · CC BY-SA 2.0", at: at("In Hanoi", 260) }}
         />
       )}
     </Spoken>
   ),
   48: (
     <PhotoSequence shots={[TABLE_1973(0, { x: 0.5, y: 0.5, zoom: 1.0 }, { x: 0.55, y: 0.5, zoom: 1.1 }, HIDE)]}>
-      <TextOverlay kicker="8 – 13 JANUARY 1973 · GIF-SUR-YVETTE" title="The text is finished" size={100} />
+      <TextOverlay kicker="8 – 13 JANUARY 1973" title="The text is finished" size={100} />
     </PhotoSequence>
   ),
   49: (
@@ -551,7 +550,7 @@ export const EP01_SCENES: Record<number, React.ReactNode> = {
       {(at) => (
         <TwoAccounts
           left={{ label: "STATE DEPT. HISTORIAN", quote: "“remained remarkably similar” to the October draft", src: IMG + "p01_knudsen_signing_27jan1973.jpg", credit: "Paris, 27 January 1973 · Robert L. Knudsen · NARA · public domain", at: at("State Department", 60) }}
-          right={{ label: "HANOI'S ACCOUNTS", quote: "“did not differ much”", src: IMG + "d07_b52_museum_sam2_2025.jpg", credit: "B-52 Victory Museum, Hanoi, photographed 2025 · kitmasterbloke · CC BY 2.0", at: at("Hanoi's accounts", 500) }}
+          right={{ label: "HANOI'S ACCOUNTS", quote: "“did not differ much”", source: "Thời Đại (VUFO), 2023 · our translation", src: IMG + "c06_gif_place_eglise_2005.jpg", credit: "Gif-sur-Yvette, photographed 2005 · Thierry · CC BY-SA 3.0", at: at("Hanoi's accounts", 500) }}
         />
       )}
     </Spoken>
@@ -598,7 +597,7 @@ export const EP01_SCENES: Record<number, React.ReactNode> = {
       {(at) => (
         <PhotoSequence
           shots={[
-            shot("e04_binh_ceausescu_1971.jpg", "Nguyễn Thị Bình (left) received by Nicolae Ceaușescu, Bucharest, 1971", "Fototeca online a comunismului românesc · free use with attribution", 0, { x: 0.3, y: 0.4, zoom: 1.2 }, { x: 0.25, y: 0.35, zoom: 1.35 }),
+            shot("e04_binh_ceausescu_1971.jpg", "Nguyễn Thị Bình received by Nicolae Ceaușescu, Bucharest, 1971", "Fototeca online a comunismului românesc · free use with attribution", 0, { x: 0.3, y: 0.4, zoom: 1.2 }, { x: 0.25, y: 0.35, zoom: 1.35 }),
             shot("e05_signature_binh_1973.jpg", "Signature of Nguyễn Thị Bình on the agreement, 27 January 1973", "Wikimedia Commons · public domain", at("signed by", 170) - 6, { x: 0.5, y: 0.5, zoom: 1.0 }, { x: 0.5, y: 0.5, zoom: 1.1 }, { fit: "contain" }),
           ]}
         >
@@ -761,14 +760,14 @@ export const EP01_SCENES: Record<number, React.ReactNode> = {
   ),
   77: (
     <PhotoSequence shots={[shot("g03_nixon_press_conf_26oct1973.jpg", "President Nixon at a press conference, 26 October 1973", "Bob Moore · " + NARA_NIXON, 0, { x: 0.5, y: 0.45, zoom: 1.0 }, { x: 0.5, y: 0.4, zoom: 1.12 })]}>
-      <TextOverlay position="center" kicker="PRESIDENT NIXON" lines={["“the art of negotiation itself in the process of ending a war and laying the groundwork for peace”"]} lineAt={[30]} size={100} />
+      <TextOverlay position="center" kicker="PRESIDENT NIXON" lines={["“the art of negotiation itself in the process of ending a war and laying the groundwork for peace”"]} lineAt={[30]} source="Nixon, statement of 16 October 1973" size={100} />
     </PhotoSequence>
   ),
   78: (
     <Spoken>
       {(at) => (
         <PhotoSequence shots={[shot("p15_peninsula_ex_majestic_2014.jpg", "Paris, photographed 2014", "PPR 19 · Wikimedia Commons · CC BY-SA 4.0", 0, { x: 0.4, y: 0.5, zoom: 1.2 }, { x: 0.6, y: 0.5, zoom: 1.3 }, HIDE)]}>
-          <TextOverlay kicker="THE NEW YORK TIMES · AN EDITORIAL AGAINST" title="Le Monde: “masquerade”" titleAt={at("Le Monde", 120)} source="as reported by TIME magazine" size={100} />
+          <TextOverlay kicker="AS REPORTED BY TIME MAGAZINE" title="The press" lines={["The New York Times: an editorial against", "Le Monde: “masquerade”"]} lineAt={[10, at("Le Monde", 120)]} size={100} />
         </PhotoSequence>
       )}
     </Spoken>
@@ -780,7 +779,7 @@ export const EP01_SCENES: Record<number, React.ReactNode> = {
   ),
   80: (
     <PhotoSequence shots={[shot("b01_gialam_hanoi_mar1973.jpg", "Hanoi, March 1973", "U.S. Air Force · NARA · public domain", 0, { x: 0.25, y: 0.45, zoom: 1.3 }, { x: 0.22, y: 0.45, zoom: 1.4 }, HIDE)]}>
-      <TextOverlay kicker="HANOI" title="Silence" size={140} />
+      <TextOverlay kicker="HANOI" title="At first, silence" source="as reported by TIME magazine" size={120} />
     </PhotoSequence>
   ),
   81: (
@@ -818,7 +817,7 @@ export const EP01_SCENES: Record<number, React.ReactNode> = {
     </PhotoSequence>
   ),
   86: (
-    <PhotoSequence shots={[shot("v01_mnhv_le_duan_le_duc_tho_1949.jpg", "Party conference in the South, 24 January 1949. Museum caption names, left to right, Lê Duẩn and Lê Đức Thọ", "Vietnam National Museum of History · public domain", 0, { x: 0.5, y: 0.5, zoom: 1.0 }, { x: 0.5, y: 0.5, zoom: 1.05 }, { fit: "contain" })]}>
+    <PhotoSequence shots={[shot("v01_mnhv_le_duan_le_duc_tho_1949.jpg", "Communist Party regional committee in the South, 24 January 1949. Museum caption names, left to right, Lê Duẩn and Lê Đức Thọ (our translation)", "Vietnam National Museum of History · public domain", 0, { x: 0.5, y: 0.5, zoom: 1.0 }, { x: 0.5, y: 0.5, zoom: 1.05 }, { fit: "contain" })]}>
       <TextOverlay kicker="LÊ ĐỨC THỌ" title="The only person to turn down the Nobel Peace Prize" size={84} />
     </PhotoSequence>
   ),
@@ -840,7 +839,7 @@ export const EP01_SCENES: Record<number, React.ReactNode> = {
     </PhotoSequence>
   ),
   90: (
-    <PhotoSequence shots={[shot("h01_oslo_university_aula_2016.jpg", "The Aula, University of Oslo, photographed 2016", "Tore Sætre · Wikimedia Commons · CC BY-SA 4.0", 0, { x: 0.5, y: 0.5, zoom: 1.0 }, { x: 0.5, y: 0.45, zoom: 1.12 })]}>
+    <PhotoSequence shots={[shot("h01_oslo_university_aula_2016.jpg", "The Aula, University of Oslo, photographed 2016 (illustration; not a photo of the 1973 ceremony)", "Tore Sætre · Wikimedia Commons · CC BY-SA 4.0", 0, { x: 0.5, y: 0.5, zoom: 1.0 }, { x: 0.5, y: 0.45, zoom: 1.12 })]}>
       <TextOverlay kicker="OSLO · 10 DECEMBER 1973" title="Read for him by the U.S. ambassador" size={88} />
     </PhotoSequence>
   ),
@@ -867,7 +866,7 @@ export const EP01_SCENES: Record<number, React.ReactNode> = {
         >
           <TextOverlay
             kicker="NIXON'S ASSURANCE TO THIỆU"
-            lines={["Never acted on", "August 1973: Congress cuts off funds for U.S. combat", "August 1974: Nixon resigns"]}
+            lines={["Never acted on", "From 15 August 1973: no funds for U.S. combat in Indochina", "August 1974: Nixon resigns"]}
             lineAt={[30, at("Congress", 150), at("August 1974", 360)]}
             size={96}
           />
@@ -876,14 +875,13 @@ export const EP01_SCENES: Record<number, React.ReactNode> = {
     </Spoken>
   ),
   94: (
-    <PhotoSequence shots={[shot("f01_frequent_wind_29apr1975.jpg", "Saigon, 29 April 1975", "Cpl M.A. Abrham, U.S. Marine Corps · public domain", 0, { x: 0.7, y: 0.5, zoom: 1.2 }, { x: 0.75, y: 0.5, zoom: 1.3 })]}>
+    <PhotoSequence shots={[shot("f01_frequent_wind_29apr1975.jpg", "U.S. Marine aboard USS Hancock during the evacuation of Saigon, 29 April 1975", "Cpl M.A. Abrham, U.S. Marine Corps · public domain", 0, { x: 0.7, y: 0.5, zoom: 1.2 }, { x: 0.75, y: 0.5, zoom: 1.3 })]}>
       <TextOverlay keyword kicker="THE FINAL OFFENSIVE" title="March 1975" size={170} />
     </PhotoSequence>
   ),
   95: (
-    <PhotoSequence shots={[shot("v01_mnhv_le_duan_le_duc_tho_1949.jpg", "Party conference in the South, 1949 (museum caption names Lê Duẩn and Lê Đức Thọ)", "Vietnam National Museum of History · public domain", 0, { x: 0.5, y: 0.5, zoom: 1.0 }, { x: 0.5, y: 0.5, zoom: 1.05 }, { fit: "contain" })]}>
-      <TextOverlay kicker="1975" title="Thọ goes south" size={110} />
-    </PhotoSequence>
+    <PhotoSequence shots={[shot("v01_mnhv_le_duan_le_duc_tho_1949.jpg", "Photo: 1949. Communist Party regional committee in the South (museum caption names Lê Duẩn and Lê Đức Thọ)", "Vietnam National Museum of History · public domain", 0, { x: 0.5, y: 0.5, zoom: 1.0 }, { x: 0.5, y: 0.5, zoom: 1.05 }, { fit: "contain" })]}>
+          </PhotoSequence>
   ),
   96: (
     <PhotoSequence shots={[shot("p14_usmc_okinawa_helicopter_apr1975.jpg", "The evacuation of Saigon, April 1975", "U.S. Marine Corps · public domain", 0, { x: 0.5, y: 0.35, zoom: 1.0 }, { x: 0.5, y: 0.3, zoom: 1.1 }, HIDE)]}>
@@ -894,7 +892,7 @@ export const EP01_SCENES: Record<number, React.ReactNode> = {
     <Spoken>
       {(at) => (
         <TwoAccounts
-          left={{ label: "IN VIETNAM", quote: "Liberation Day · Reunification Day", src: IMG + "i03_reunification_palace_2013.jpg", credit: "Reunification Palace, Ho Chi Minh City, photographed 2013 · Diego Delso · CC BY-SA 3.0", at: 6 }}
+          left={{ label: "OFFICIAL NAME IN VIETNAM", quote: "Liberation Day · Reunification Day", src: IMG + "i03_reunification_palace_2013.jpg", credit: "Reunification Palace, Ho Chi Minh City, photographed 2013 · Diego Delso · CC BY-SA 3.0", at: 6 }}
           right={{ label: "MANY WHO LEFT", quote: "Black April", src: IMG + "i02_uss_blue_ridge_refugees_1may1975.jpg", credit: "USS Blue Ridge lowers a boat to help evacuate refugees, 1 May 1975 · U.S. Navy · public domain", at: at("Many", 200) }}
         />
       )}
@@ -929,14 +927,14 @@ export const EP01_SCENES: Record<number, React.ReactNode> = {
   ),
   101: (
     <TwoAccounts
-      left={{ label: "1973 · HANOI", quote: "The peace is not real", source: "Blames Washington and Saigon", src: IMG + "b01_gialam_hanoi_mar1973.jpg", credit: "Hanoi, March 1973 · U.S. Air Force · NARA · public domain", at: 6 }}
-      right={{ label: "1975 · KISSINGER", quote: "Overturned by force", src: IMG + "a05_state_dept_kissinger_portrait.jpg", credit: "Henry Kissinger · U.S. Department of State · public domain", at: 99999 }}
+      left={{ label: "1973 · HANOI", quote: "Peace has not been restored", source: "Thọ's cable, October 1973 (summary)", src: IMG + "b01_gialam_hanoi_mar1973.jpg", credit: "Hanoi, March 1973 · U.S. Air Force · NARA · public domain", at: 6 }}
+      right={{ label: "1975 · KISSINGER", quote: "“has been overturned by force”", source: "Kissinger's cable, 1 May 1975, via Reuters", src: IMG + "a05_state_dept_kissinger_portrait.jpg", credit: "Henry Kissinger · U.S. Department of State · public domain", at: 99999 }}
     />
   ),
   102: (
     <TwoAccounts
-      left={{ label: "1973 · HANOI", quote: "The peace is not real", source: "Blames Washington and Saigon", src: IMG + "b01_gialam_hanoi_mar1973.jpg", credit: "Hanoi, March 1973 · U.S. Air Force · NARA · public domain", at: -60 }}
-      right={{ label: "1975 · KISSINGER", quote: "Overturned by force", source: "After the North's offensive ended the war", src: IMG + "a05_state_dept_kissinger_portrait.jpg", credit: "Henry Kissinger · U.S. Department of State · public domain", at: 6 }}
+      left={{ label: "1973 · HANOI", quote: "Peace has not been restored", source: "Thọ's cable, October 1973 (summary)", src: IMG + "b01_gialam_hanoi_mar1973.jpg", credit: "Hanoi, March 1973 · U.S. Air Force · NARA · public domain", at: -60 }}
+      right={{ label: "1975 · KISSINGER", quote: "“has been overturned by force”", source: "Kissinger's cable, 1 May 1975, via Reuters", src: IMG + "a05_state_dept_kissinger_portrait.jpg", credit: "Henry Kissinger · U.S. Department of State · public domain", at: 6 }}
     />
   ),
   103: (
@@ -945,7 +943,7 @@ export const EP01_SCENES: Record<number, React.ReactNode> = {
     </PhotoSequence>
   ),
   104: (
-    <PhotoSequence shots={[shot("f01_frequent_wind_29apr1975.jpg", "Saigon, 29 April 1975", "Cpl M.A. Abrham, U.S. Marine Corps · public domain", 0, { x: 0.7, y: 0.5, zoom: 1.3 }, { x: 0.7, y: 0.5, zoom: 1.4 }, HIDE)]}>
+    <PhotoSequence shots={[shot("f01_frequent_wind_29apr1975.jpg", "U.S. Marine aboard USS Hancock during the evacuation of Saigon, 29 April 1975", "Cpl M.A. Abrham, U.S. Marine Corps · public domain", 0, { x: 0.7, y: 0.5, zoom: 1.3 }, { x: 0.7, y: 0.5, zoom: 1.4 }, HIDE)]}>
       <TextOverlay keyword title="27 months" lines={["after the signing. Not at a negotiating table."]} lineAt={[60]} size={140} />
     </PhotoSequence>
   ),
@@ -959,5 +957,5 @@ export const EP01_SCENES: Record<number, React.ReactNode> = {
       <TextOverlay position="center" kicker="YOUR TURN" lines={["Would you have given the prize at all?"]} lineAt={[90]} size={120} />
     </PhotoSequence>
   ),
-  107: <ChapterCard kicker="NEXT TIME" title="The only woman at the table" />,
+  107: <ChapterCard kicker="NEXT TIME" title="Nguyễn Thị Bình" />,
 };

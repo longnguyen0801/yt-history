@@ -87,6 +87,12 @@
   code { background: #fff; border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; font-size: 13px; }
   dl.gloss dt { font-weight: 700; margin-top: 10px; } dl.gloss dd { margin: 2px 0 0; color: var(--muted); }
   .chanTable input, .chanTable select { padding: 5px 8px; }
+
+  .pkGallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+  .pkGallery figure { margin: 0; }
+  .pkGallery img { width: 100%; aspect-ratio: 16/9; object-fit: cover; border-radius: 6px; display: block; }
+  .pkGallery figcaption { font-size: 12px; line-height: 1.35; margin-top: 4px; }
+  .pkGallery .ocr { color: var(--gold); font-weight: 600; }
 </style>
 </head>
 <body>
@@ -104,6 +110,7 @@
     <button data-tab="scan">Quét đối thủ</button>
     <button data-tab="discover">Kênh đang lên</button>
     <button data-tab="channels">Danh sách kênh <span class="count" id="chanCount">0</span></button>
+    <button data-tab="packaging">Tiêu đề &amp; thumbnail</button>
     <button data-tab="reports">Báo cáo</button>
     <button data-tab="help">Hướng dẫn</button>
   </nav>
@@ -235,6 +242,36 @@
     </div>
   </section>
 
+  <!-- ============ TIÊU ĐỀ & THUMBNAIL ============ -->
+  <section class="tab" id="tab-packaging">
+    <div class="grid">
+      <div class="card">
+        <h2>Soát tiêu đề &amp; chữ thumbnail của mình</h2>
+        <div class="filters">
+          <div style="flex:2"><label>Tiêu đề</label><input id="pkTitle" placeholder="vd. The 1973 Nobel Peace Prize for a War That Didn't End"></div>
+          <div style="flex:1"><label>Chữ trên thumbnail</label><input id="pkThumb" placeholder="vd. HE SAID NO"></div>
+          <div><label>&nbsp;</label><button id="pkCheckBtn">Soát</button></div>
+        </div>
+        <div id="pkCheck" class="hint"></div>
+      </div>
+      <div class="card">
+        <h2>Phân tích đối thủ</h2>
+        <div class="filters">
+          <div><label>Đọc chữ thumbnail (mỗi nhóm)</label><input id="pkThumbs" type="number" min="0" max="60" value="30"></div>
+          <div><label>&nbsp;</label><button class="secondary" id="pkRunBtn">Phân tích lại</button></div>
+        </div>
+        <div class="busy" id="pkBusy"><span class="spin"></span><span>Đang phân tích…</span></div>
+        <div class="note">Dùng báo cáo quét mới nhất (tab Quét đối thủ), không tốn hạn mức API. Video "nổi" = gấp 2 lần trung vị view của chính kênh. Chữ thumbnail đọc bằng bộ nhận dạng chữ của macOS, chỉ lấy chữ đủ to để đọc ở cỡ feed. Đây là tương quan, không phải nguyên nhân: dùng để gợi ý, không phải công thức.</div>
+        <div id="pkSummary"></div>
+      </div>
+    </div>
+    <div class="grid">
+      <div class="card"><h2>Đặc điểm tiêu đề: video nổi so với video thường</h2><div class="tablewrap" style="max-height:none"><table id="pkFeat"></table></div></div>
+      <div class="card"><h2>Từ, cụm từ đặc trưng của video nổi</h2><div id="pkTerms"></div><h2 style="margin-top:16px">Chữ trên thumbnail</h2><div id="pkThumbStats"></div></div>
+    </div>
+    <div class="card"><h2>Thumbnail các video nổi nhất</h2><div id="pkGallery" class="pkGallery"></div></div>
+  </section>
+
   <!-- ============ BÁO CÁO ============ -->
   <section class="tab" id="tab-reports">
     <div class="card">
@@ -299,19 +336,56 @@ function busy(id, on, text) {
 }
 
 /* ---------- tabs ---------- */
-const TABS = ["home", "scan", "discover", "channels", "reports", "help"];
+const TABS = ["home", "scan", "discover", "channels", "packaging", "reports", "help"];
 function showTab(name) {
   if (!TABS.includes(name)) name = "home";
   document.querySelectorAll("nav.tabs button").forEach((b) => b.classList.toggle("on", b.dataset.tab === name));
   document.querySelectorAll("section.tab").forEach((s) => s.classList.toggle("on", s.id === "tab-" + name));
   if (location.hash !== "#" + name) history.replaceState(null, "", "#" + name);
   if (name === "reports") loadReports();
+  if (name === "packaging" && !pkData) loadPackaging();
 }
 $("tabs").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) showTab(b.dataset.tab); });
 document.addEventListener("click", (e) => { const a = e.target.closest('a[href^="#"]'); if (a && TABS.includes(a.getAttribute("href").slice(1))) { e.preventDefault(); showTab(a.getAttribute("href").slice(1)); } });
 
+
+/* ---------- tiêu đề & thumbnail ---------- */
+let pkData = null;
+const pct = (x) => x == null ? "—" : Math.round(x * 100) + "%";
+function showPackaging(r) {
+  pkData = r;
+  $("pkSummary").innerHTML = `<div class="stat"><b>${r.n_hot}</b><span>video nổi</span></div> <div class="stat"><b>${r.n_rest}</b><span>video thường</span></div>
+    <p class="hint">Độ dài tiêu đề (trung vị): nổi ${r.length.hot.chars_median} ký tự · ${r.length.hot.words_median} từ; thường ${r.length.rest.chars_median} · ${r.length.rest.words_median}.</p>`;
+  $("pkFeat").innerHTML = `<thead><tr><th>Đặc điểm</th><th>Nổi</th><th>Thường</th><th>Gấp</th><th>Số video có</th></tr></thead><tbody>` +
+    r.features.map((f) => `<tr><td>${esc(f.label)}</td><td>${pct(f.hot_share)}</td><td>${pct(f.rest_share)}</td><td style="color:${(f.lift || 0) >= 1.3 ? "var(--gold)" : (f.lift || 0) <= 0.8 ? "var(--red)" : "inherit"}">${f.lift ?? "—"}</td><td>${f.n_with}</td></tr>`).join("") + "</tbody>";
+  $("pkTerms").innerHTML = r.terms.slice(0, 18).map((t) => `<div class="hint"><b>${esc(t.term)}</b> (${t.hot} nổi / ${t.rest} thường) · <i>${esc(t.examples[0] || "")}</i></div>`).join("");
+  const th = r.thumbs;
+  $("pkThumbStats").innerHTML = th ? `<table><tr><th></th><th>Nổi</th><th>Thường</th></tr>
+    <tr><td>Có chữ</td><td>${pct(th.hot.has_text)}</td><td>${pct(th.rest.has_text)}</td></tr>
+    <tr><td>Số từ (trung vị)</td><td>${th.hot.words_median}</td><td>${th.rest.words_median}</td></tr>
+    <tr><td>Tối đa 3 từ</td><td>${pct(th.hot.max_3_words)}</td><td>${pct(th.rest.max_3_words)}</td></tr>
+    <tr><td>Có chữ số</td><td>${pct(th.hot.has_number)}</td><td>${pct(th.rest.has_number)}</td></tr></table>` : `<div class="hint">Chưa đọc chữ thumbnail. Đặt số ở ô "Đọc chữ thumbnail" rồi Phân tích lại.</div>`;
+  $("pkGallery").innerHTML = r.top_hot.slice(0, 24).map((v) => `<figure><a href="${yt(v.id)}" target="_blank" rel="noopener"><img loading="lazy" src="https://i.ytimg.com/vi/${encodeURIComponent(v.id)}/mqdefault.jpg" alt=""></a>
+    <figcaption><b>${v.multiple}x</b> · ${esc(v.channel)}<br>${esc(v.title)}${v.thumb_text ? `<br><span class="ocr">“${esc(v.thumb_text)}”</span>` : ""}</figcaption></figure>`).join("");
+}
+async function loadPackaging() {
+  try { showPackaging(await api("/api/packaging")); } catch (e) { $("pkSummary").innerHTML = `<div class="empty"><b>${esc(e.message)}</b></div>`; }
+}
+$("pkRunBtn").addEventListener("click", async () => {
+  busy("pkBusy", true, "Đang phân tích…"); $("pkRunBtn").disabled = true;
+  try { showPackaging(await api("/api/packaging/run", { thumbs: +$("pkThumbs").value || 0 })); toast("Đã phân tích xong"); }
+  catch (e) { toast(e.message); } finally { busy("pkBusy", false); $("pkRunBtn").disabled = false; }
+});
+$("pkCheckBtn").addEventListener("click", async () => {
+  try {
+    const r = await api("/api/packaging/check", { title: $("pkTitle").value, thumb: $("pkThumb").value });
+    const sc = r.score ? `<p><b>Điểm yt-package: ${r.score.score}/100</b>${r.score.issues.length ? " · " + r.score.issues.map(esc).join(" · ") : ""}</p>` : "";
+    $("pkCheck").innerHTML = sc + "<ul>" + r.notes.map((n) => `<li>${esc(n)}</li>`).join("") + "</ul>";
+  } catch (e) { toast(e.message); }
+});
+
 /* ---------- lưu form ---------- */
-const PERSIST = ["group", "handles", "videos", "min", "keywords", "dQueries", "dDays", "dMin", "dMedian", "dMaxSubs", "dLong"];
+const PERSIST = ["pkTitle", "pkThumb", "pkThumbs", "group", "handles", "videos", "min", "keywords", "dQueries", "dDays", "dMin", "dMedian", "dMaxSubs", "dLong"];
 function saveForm() { const o = {}; PERSIST.forEach((id) => o[id] = $(id).type === "checkbox" ? $(id).checked : $(id).value); localStorage.setItem("twh-form", JSON.stringify(o)); }
 function loadForm() { try { const o = JSON.parse(localStorage.getItem("twh-form") || "{}"); PERSIST.forEach((id) => { if (id in o) { if ($(id).type === "checkbox") $(id).checked = o[id]; else $(id).value = o[id]; } }); } catch {} }
 PERSIST.forEach((id) => $(id).addEventListener("change", saveForm));

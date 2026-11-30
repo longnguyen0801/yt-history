@@ -1,7 +1,7 @@
 # Quy ước kênh — đọc trước khi làm bất cứ việc gì
 
 ## Kênh này là gì
-- **Tên kênh: The Weaker Hand** (chốt 30/11/2026). Handle dự kiến: **@TheWeakerHand**; tên miền dự kiến: theweakerhand.com.
+- **Tên kênh: The Weaker Hand** (chốt 30/11/2026). Kênh đã tạo 30/11/2026 trên Gmail riêng của kênh (không ghi địa chỉ vào repo công khai), handle **@WeakerHand** (@TheWeakerHand đã có người dùng), youtube.com/@WeakerHand. Tên miền dự kiến: theweakerhand.com.
   Câu giới thiệu: *"How small nations negotiate with superpowers, and sometimes win."*
   Viết đúng hoa thường "The Weaker Hand"; không dịch tên kênh sang tiếng Việt trong video.
 - Kênh YouTube lịch sử, **video bằng tiếng Anh**, khán giả mục tiêu: Mỹ, Anh, Úc, Canada.
