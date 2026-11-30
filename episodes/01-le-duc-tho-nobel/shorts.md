@@ -16,7 +16,22 @@ Short 7: lời đọc **mới** (kịch bản `episodes/01s-two-records/`), đã
   Ảnh bàn đàm phán 23/1/1973 luôn hiện **nguyên khung theo chiều ngang** (nền là bản mờ của chính ảnh đó), zoom tối đa 1,12.
   Ảnh 1949 luôn hiện nguyên khung, chú thích bảo tàng ngay dưới ảnh.
 
-## Lịch đăng gợi ý
+## Lịch đăng đã chốt (30/11/2026)
+
+Chủ kênh chọn chỉ đăng **3 Short hay nhất**, xen với các tập mới (mỗi ngày một video dài lúc 0:00 giờ VN).
+Short đăng **19:00 giờ VN = 7:00 sáng ET**, lệch giờ với video dài.
+
+| Giờ VN | Short |
+|---|---|
+| 19:00 thứ Tư 2/12/2026 | 7 · Paris, 21 August 1968: two records of one day · **đã hẹn giờ** (https://youtube.com/shorts/zJ91d7IW8Ao) |
+| tạm hoãn | 1 · The only person to refuse the Nobel Peace Prize, 1973 |
+| tạm hoãn | 5 · One bombing, two names: Hanoi, December 1972 |
+
+Chưa gắn "Related video": YouTube yêu cầu xác minh tính năng nâng cao của kênh (chủ kênh tự làm). Link video dài đã có trong mô tả.
+
+Short 2, 3, 4, 6 để dành (có thể đăng sau, khi kênh cần lấp ngày trống).
+
+## Lịch đăng gợi ý ban đầu (không dùng)
 
 Mỗi ngày một Short, 12:00 giờ miền Đông Mỹ (EST, UTC−5) = **0:00 hôm sau giờ Việt Nam**.
 Short mạnh nhất đi trước, sau đó theo thứ tự thời gian của câu chuyện.
@@ -211,7 +226,7 @@ Bỏ đoạn 9 ("The full story of Lê Đức Thọ is in our full video."): khu
 Hai file vẫn nằm ở `assets/audio/01s-two-records/` nếu muốn dùng lại.
 Vẫn còn 63,6 s nên lời đọc được **tăng tốc 6%** (ffmpeg `atempo=1.06`, giữ cao độ; không thu lại):
 `narration-1-6,8-x106.mp3` + `timeline-1-6,8-x106.json` (mốc thời gian chia 1,06). Khung cuối 2,2 s. Tổng 59,9 s.
-Ảnh: Harriman (ghi "photo: 1952"), tòa nhà Majestic cũ (2014). Không có ảnh nào chỉ mặt Xuân Thủy hay Lê Đức Thọ.
+Ảnh: Harriman (ghi "photo: The Hague, 1965", ảnh Anefo CC0, thay ảnh 1952 nguồn Bettmann ngày 30/11), tòa nhà Majestic cũ (2014). Không có ảnh nào chỉ mặt Xuân Thủy hay Lê Đức Thọ.
 Không có ảnh trang báo Tiền Phong (có bản quyền): chỉ chữ trích, kèm nguyên văn tiếng Việt và "our translation".
 
 **Tiêu đề:** Paris, 21 August 1968: two records of one day
@@ -229,7 +244,7 @@ U.S. record: Foreign Relations of the United States, 1964–1968, vol. VI, doc. 
 IMAGE SOURCES
 Creative Commons:
 • The former Hotel Majestic, Avenue Kléber, Paris (photographed 2014): PPR 19, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), via https://commons.wikimedia.org/wiki/File%3AThe_Peninsula_Paris%2C_23_June_2014.jpg
-Public domain: W. Averell Harriman, 1952 (via Wikimedia Commons).
+• W. Averell Harriman, The Hague, 1965: Joost Evers / Anefo, Nationaal Archief, CC0 (https://creativecommons.org/publicdomain/zero/1.0/), via https://commons.wikimedia.org/wiki/File:Minister_Luns_,_Averill_Hariman_(Links)_op_zijn_departement_ontvangen,_Bestanddeelnr_918-1379.jpg
 Dates and places of photos are given on screen when they differ from the moment being narrated.
 
 #history #vietnam #parispeacetalks
@@ -251,4 +266,4 @@ Dates and places of photos are given on screen when they differ from the moment 
 7. Short 2 và Short 6 lặp câu Kissinger "overturned by force". Lịch trên đã đặt cách nhau. Nếu chỉ muốn 5 Short thì bỏ Short 6.
 8. Nhạc nền vẫn là bản tạm tự tổng hợp như video dài. Nếu video dài đổi sang nhạc YouTube Audio Library thì render lại Shorts với cùng nhạc.
 9. **Short 7 đọc nhanh hơn 6%** để xuống 59,9 s. Nên nghe lại một lần xem giọng còn điềm tĩnh không; bản tốc độ gốc (63,6 s) dựng lại được bằng `timeline-1-6,8.json`.
-10. Ảnh Harriman (o04): assets.csv ghi "tác giả gốc chưa rõ", giấy phép theo nhãn Commons. Nên truy nguồn gốc trước khi đăng.
+10. ~~Ảnh Harriman (o04)~~ Đã xử lý 30/11: nguồn gốc o04 là kho Bettmann (Getty), public domain chỉ theo căn cứ không gia hạn ở Mỹ. Short 7 đổi sang o06 (Anefo 1965, CC0). Video dài vẫn dùng o04 (đã đăng).

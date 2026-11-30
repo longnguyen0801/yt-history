@@ -332,7 +332,7 @@ const SHORT6: Record<number, React.ReactNode> = {
 const MAJESTIC = (at = 0, from?: V, to?: V, extra: Partial<VShot> = {}) =>
   shot("p15_peninsula_ex_majestic_2014.jpg", "The former Hotel Majestic, Avenue Kléber, Paris, where the official talks were held (photographed 2014)", "PPR 19 · Wikimedia Commons · CC BY-SA 4.0", at, from, to, extra);
 const HARRIMAN = (at = 0, extra: Partial<VShot> = {}) =>
-  shot("o04_harriman_1952.jpg", "W. Averell Harriman (photo: 1952)", "Public domain · Wikimedia Commons", at, { x: 0.5, y: 0.3, zoom: 1.0 }, { x: 0.5, y: 0.28, zoom: 1.08 }, extra);
+  shot("o06_harriman_1965_anefo.jpg", "W. Averell Harriman (photo: The Hague, 1965)", "Joost Evers / Anefo · Nationaal Archief · CC0", at, { x: 0.5, y: 0.3, zoom: 1.0 }, { x: 0.5, y: 0.26, zoom: 1.08 }, extra);
 const TP_SOURCE = "Tiền Phong (Vietnam), Xuân Ba, 25 January 2013 · our translation";
 
 const SHORT7: Record<number, React.ReactNode> = {
