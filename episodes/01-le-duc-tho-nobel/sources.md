@@ -207,6 +207,10 @@ người trong cuộc). Nhiều bài báo chép lại cùng một chuyện chỉ
   phải nói đây là lời kể phía Việt Nam và hồ sơ Mỹ cho ngày đó không ghi lại.
 - Nguồn thêm: https://history.state.gov/historicaldocuments/frus1964-68v07/d54 · https://history.state.gov/historicaldocuments/frus1964-68v07/d58
 
+**Đã dùng trong Short 7 "One day, two records" (30/11/2026, `episodes/01s-two-records/`, chủ kênh đồng ý):** sự việc vẫn `[CHƯA KIỂM CHỨNG]`, chỉ dùng như lời kể có nêu nguồn; trên màn hình luôn có nhãn "Unverified account" cạnh lời kể.
+Short chỉ khẳng định "Tiền Phong đã đăng lời kể này" (mức V), mỗi câu có lời dẫn nguồn, đặt ngay cạnh biên bản Mỹ (FRUS VI d334).
+Đã đối chiếu nguyên văn: bài kể theo lời phiên dịch Nguyễn Đình Phương, không dẫn tài liệu.
+
 Nơi đối chiếu:
 - **FRUS** (Foreign Relations of the United States, Bộ Ngoại giao Mỹ): biên bản giải mật các cuộc gặp
   Kissinger–Lê Đức Thọ, gần như nguyên văn. history.state.gov

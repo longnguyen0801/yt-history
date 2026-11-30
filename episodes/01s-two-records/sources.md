@@ -1,0 +1,13 @@
+# Nguồn — Short "One meeting, two records" (21/8/1968)
+
+Truy nguồn chi tiết: `episodes/01-le-duc-tho-nobel/sources.md`, mục "Giai thoại cần truy nguồn", G1 và hai ghi chú (30/11/2026).
+
+| # | Dữ kiện | Mức | Nguồn | Sơ/thứ cấp, bên nào | Ghi chú |
+|---|---|---|---|---|---|
+| 1 | Lời kể: ngày 21/8/1968 Harriman dọa bom sẽ lại rơi; Xuân Thủy: "Ông dọa đấy à? Ném bom trở lại à? Chúng tôi sẵn sàng đánh lại!"; Lê Đức Thọ: "Ông dọa bằng chiến tranh không được đâu! Chúng ta đã đánh nhau nhiều năm rồi còn lạ gì nhau..."; Harriman: "Tôi rút cái câu nói bom lại rơi trên đầu các ông..." | C (câu trích, một nguồn → nói rõ nguồn trong lời) | Xuân Ba, "Trích đoạn chuyện đánh - đàm Ba Lê (Kỳ cuối)", Tiền Phong, 25/01/2013 https://tienphong.vn/xa-hoi/phong-su/611577/Trich-doan-chuyen-danh---dam-Ba-Le-Ky-cuoi-tpp.html | Thứ cấp (phóng sự báo), phía Việt Nam | Đã đối chiếu nguyên văn 30/11/2026 (đủ cả câu của Thọ, có "…" cuối). Bài kể theo lời phiên dịch chính **Nguyễn Đình Phương** ("đang tâm sự với tôi"); **không dẫn tài liệu nào** cho đoạn này. Fact-checker: không sai, bản dịch trung thành. Bản dịch tiếng Anh: của kênh ("our translation"). Lời đọc cắt bớt: bỏ "Ném bom trở lại à?" và "còn lạ gì nhau..."; trên màn hình đánh dấu "…" |
+| 2 | FRUS ghi ngày 21/8/1968 là buổi giải lao trà: "Today's tea break, although short, was one of the most interesting we have had"; Harriman mời Thọ và Thủy gặp riêng; không có lời dọa ném bom | V (văn kiện gốc); câu trích lấy từ chính văn bản → 1 nguồn | FRUS 1964–68 tập VI, văn kiện 334 (điện Harriman–Vance, Paris, 21/8/1968) https://history.state.gov/historicaldocuments/frus1964-68v06/d334 | Sơ cấp, phía Mỹ | |
+| 3 | Chức danh 1968: Harriman trưởng đoàn Mỹ; Xuân Thủy trưởng đoàn VNDCCH; Lê Đức Thọ cố vấn đặc biệt | V | FRUS 1964–68 tập VI, danh sách nhân vật https://history.state.gov/historicaldocuments/frus1964-68v06/persons ; hồi ức Hà Văn Lâu, baoquocte.vn 31/1/2013 (tập 01 sources.md dữ kiện 29) | Sơ cấp/biên tập Mỹ + hồi ức VNDCCH | |
+| 4 | Các biên bản Mỹ khác đã đọc không có lời dọa và câu đáp như lời kể | V (phạm vi giới hạn, nói "we checked") | FRUS 1964–68 tập VII, văn kiện 7 (7/9/1968), 54 (9/10/1968), 58 (11/10/1968) https://history.state.gov/historicaldocuments/frus1964-68v07/d7 · /d54 · /d58 | Sơ cấp, phía Mỹ | **Chưa đọc** tập VII văn kiện 76, 84, 113, 128, 152, 158 và các buổi giải lao tháng 8–9/1968 khác: không được nói "never happened" |
+
+**Cách dùng (chủ kênh đã đồng ý 30/11/2026, kèm nhãn "Unverified account" trên màn hình):** điều Short khẳng định là "Tiền Phong đã đăng lời kể này" (mức V, 1 nguồn), không khẳng định
+"Harriman đã dọa". Mọi câu về lời kể đều có lời dẫn nguồn, ngay sau là biên bản Mỹ. Sự việc vẫn `[CHƯA KIỂM CHỨNG]` (G1, tập 01).

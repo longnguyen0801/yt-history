@@ -1,6 +1,7 @@
 import { Composition, Folder, Still } from "remotion";
 import { Ep01, calculateEp01Metadata } from "./episodes/ep01/Ep01";
 import { Ep01Thumbnail } from "./episodes/ep01/Thumbnail";
+import { Ep01Short, calculateEp01ShortMetadata } from "./episodes/ep01/Shorts";
 import { ChannelAvatar, ChannelBanner } from "./channel/ChannelArt";
 import { StyleA } from "./style-tests/StyleA";
 import { StyleADF } from "./style-tests/StyleADF";
@@ -94,6 +95,22 @@ export const RemotionRoot: React.FC = () => {
           defaultProps={{ timelineFile: "episodes/01-le-duc-tho-nobel/timeline-1-107.json" }}
           calculateMetadata={calculateEp01Metadata}
         />
+      </Folder>
+      {/* Vertical Shorts cut from episode 01 (see episodes/01-le-duc-tho-nobel/shorts.md). */}
+      <Folder name="Shorts">
+        {[1, 2, 3, 4, 5, 6, 7].map((n) => (
+          <Composition
+            key={n}
+            id={`Ep01Short${n}`}
+            component={Ep01Short}
+            durationInFrames={300}
+            fps={30}
+            width={1080}
+            height={1920}
+            defaultProps={{ short: n, musicLevel: 0.45, musicOpen: 0.9 }}
+            calculateMetadata={calculateEp01ShortMetadata}
+          />
+        ))}
       </Folder>
       {/* Style comparison stills — "Paris, 1972: the secret channel". Not for publication. */}
       <Folder name="StyleTests">
