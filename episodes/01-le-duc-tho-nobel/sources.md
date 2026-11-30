@@ -234,6 +234,26 @@ Nơi đối chiếu:
 - Bài The Guardian 11/1/2023 về hồ sơ đề cử.
 - Phản ứng của Thiệu/VNCH và CPCMLT về giải Nobel 1973: chưa tìm được gì.
 
+## Bổ sung lần 7 (30/11/2026): nguồn do fact-checker tìm khi soát bản nháp 4
+Đã mở trực tiếp trừ khi ghi khác. Chưa tick cột "Đã kiểm".
+
+| # | Dữ kiện | Nguồn 1 (loại, bên) | Nguồn 2 (loại, bên) | Các bên kể khác nhau? | Trạng thái | Đã kiểm |
+|---|---|---|---|---|---|---|
+| 58 | Cam kết riêng của Nixon với Thiệu về trả đũa không được thực hiện | history.state.gov milestones, "Ending the Vietnam War": "In the end, these commitments were not upheld" (lý do: Quốc hội ngại, kinh tế, Watergate) (TC, Mỹ; đã mở, chủ kênh tự kiểm 30/11) https://history.state.gov/milestones/1969-1976/ending-vietnam | FRUS IX, lời tựa: "unequivocal commitments… the United States would apply massive airpower to counter Communist violations" (SC/biên tập, Mỹ) https://history.state.gov/historicaldocuments/frus1969-76v09/preface | Cùng phía Mỹ; cần nguồn VNCH (diễn văn Thiệu 21/4/1975, The Palace File) | Đủ 2 nguồn cho ý "không được thực hiện"; câu trích "swift and severe" vẫn theo dữ kiện 18 | [ ] |
+| 59 | Trong điện gửi Lê Đức Thọ, Bộ Chính trị nói Mỹ đã thay đổi nội dung và lật lại các điểm đã thỏa thuận (22/11 và 1/12/1972) | FRUS XLII, chương 5 (SC/biên tập, Mỹ, trích sách VN *Major Events*, Đoàn Đức và cộng sự, tập 4): điện 22/11/1972, tr. 349: "the U.S has changed the content of the Agreement and has reversed its position"; điện 1/12/1972, tr. 352: "the U.S. double-crossed us and refused to sign the Agreement to which both sides had already agreed" https://history.state.gov/historicaldocuments/frus1969-76v42/ch5 | VUFO/*Thời Đại* 2023 (TC, CHXHCN VN): Mỹ "đòi sửa 69 điểm trong văn bản đã thỏa thuận ngày 20/10/1972" | Đây là điện **nội bộ**, không phải tuyên bố công khai; kịch bản ghi "in its own messages to Thọ" | Đủ 2 nguồn | [ ] |
+| 60 | Lê Đức Thọ làm Trưởng ban Tổ chức Trung ương từ cuối 1956 (1956–1973 và 1976–1982) | VietnamPlus, Trương Thị Mai, 09/10/2021 (TC, CHXHCN VN; đã mở): "Cuối năm 1956, ông được giao nhiệm vụ Trưởng ban Tổ chức Trung ương" https://www.vietnamplus.vn/le-duc-tho--nha-lanh-dao-tai-nang-cua-cach-mang-viet-nam/745695.vnp | Chưa có nguồn độc lập. CIA Reading Room (theo kết quả tìm kiếm) gọi ông là "chief of the party's powerful Organization Department", nhưng mở ra không thấy nội dung | Không thấy lệch | `[CHƯA KIỂM CHỨNG]` | [ ] |
+| 61 | Năm 1975 Lê Đức Thọ vào miền Nam cùng Phạm Hùng và Văn Tiến Dũng, tham gia chỉ đạo chiến dịch cuối | VietNamNet, 29/4/2015, "Toàn văn công điện 'trận quyết chiến cuối cùng'" (SC qua báo, VNDCCH): điện Lê Duẩn sau phiên họp 31/3/1975, "anh Sáu và anh Tuấn vào…"; chú thích của báo: anh Sáu là Lê Đức Thọ https://vietnamnet.vn/toan-van-cong-dien-tran-quyet-chien-cuoi-cung-234850.html | Wilson Center Digital Archive, điện số 62 Lê Đức Thọ gửi Văn Tiến Dũng 20/3/1975 (theo kết quả tìm kiếm, **chưa mở được**) https://digitalarchive.wilsoncenter.org/document/175985 | nobelprize.org dùng chữ "masterminded", không dùng | `[CHƯA KIỂM CHỨNG]` cho tới khi mở được nguồn 2 hoặc có hồi ký Văn Tiến Dũng | [ ] |
+
+**Bổ sung cho dữ kiện 34:** chỉ thị 4/10/1972 còn viết "hold the initiative in solving the content of the agreement, the timing, the conduct of
+negotiations and the tactics at the meetings of October 8, 9, 10" (FRUS XLII văn kiện 21, chú thích 1). Xác nhận thêm qua FRUS VIII văn kiện 284
+(theo Đoàn Huyên, tr. 141). "Four days earlier" đúng (4/10 → 8/10).
+
+**Sửa dữ kiện 39:** trang milestones không nhắc chuyến đi Sài Gòn; ngày đến 19/10 hiện chỉ có FRUS IX chương 1 (kịch bản không còn đọc ngày này).
+
+**Sửa dữ kiện 47:** FRUS XLII văn kiện 43 **không** cho thấy phía Mỹ nói đã "cải thiện" văn bản; câu chữ lời tựa FRUS IX đầy đủ là
+"the accords included a number of minor compromises… In its essentials, however, it remained remarkably similar…". VUFO chỉ viết
+"không khác nhiều", không nhắc ném bom. Đã bỏ câu "Washington argued… / Hanoi said the bombing had changed little" khỏi kịch bản.
+
 ## Tài liệu đọc thêm
 - https://www.nobelprize.org/prizes/peace/1973/tho/facts/
 - https://www.nobelprize.org/prizes/peace/1973/summary/
