@@ -27,6 +27,12 @@ Rồi mở http://127.0.0.1:8765 trên trình duyệt. Trang này chỉ chạy t
 - Chưa có key thì bấm **Thử dữ liệu mẫu** để xem giao diện.
 - Bảng kết quả: bấm tiêu đề cột để sắp xếp; lọc theo loại (video dài/Shorts), kênh, ngưỡng, chữ trong tiêu đề; **Tải CSV** theo bộ lọc.
 - Sửa danh sách kênh ngay trên trang (Thêm, ×, **Lưu danh sách** ghi vào `tools/channels.json`).
+- Mỗi lần quét có bảng **mức hoạt động**: active (đăng trong 30 ngày, ít nhất 2 video/90 ngày), slow (còn đăng nhưng thưa),
+  inactive (quá 90 ngày không đăng), kèm trung vị lượt xem 90 ngày. Nút "Bỏ kênh inactive" để dọn danh sách.
+- Mục **Tìm kênh đang lên**: nhập từ khóa, chọn khoảng thời gian (30 ngày, 90 ngày, 1 năm) → công cụ tìm video nổi gần đây,
+  gom theo kênh, xếp theo **điểm bứt phá** (lượt xem video tốt nhất / số người đăng ký), rồi đo mức hoạt động từng kênh.
+  Bấm "Thêm" để đưa kênh vào danh sách theo dõi. Mỗi từ khóa tốn **100 đơn vị** (lệnh tìm kiếm của API đắt), nên 3–5 từ khóa
+  mỗi lần là vừa.
 - Báo cáo đã lưu nằm trong `research/` (không đưa lên GitHub).
 
 ### Chạy bằng dòng lệnh
@@ -35,14 +41,15 @@ python3 tools/competitors.py --estimate                  # xem tốn bao nhiêu 
 python3 tools/competitors.py                             # quét mọi kênh trong tools/channels.json
 python3 tools/competitors.py --group history --videos 100
 python3 tools/competitors.py --keyword vietnam --keyword treaty --keyword negotiat
+python3 tools/competitors.py --discover "vietnam war history,cold war history" --days 90   # tìm kênh đang lên
 ```
 Kết quả nằm ở `research/`:
 - `outliers-<ngày>.md`: bản tóm tắt để đọc (top video dài vượt trội, đặc điểm tiêu đề, lọc từ khóa, top từng kênh).
 - `outliers-<ngày>.csv`: toàn bộ video, mở bằng Excel hoặc Google Sheets.
 
 ### Hạn mức
-Mặc định 10.000 đơn vị mỗi ngày. Script chỉ dùng các lệnh 1 đơn vị (`channels`, `playlistItems`, `videos`) và **không** dùng
-tìm kiếm theo từ khóa (100 đơn vị mỗi lần). Quét 16 kênh × 50 video tốn khoảng 48 đơn vị.
+Mặc định 10.000 đơn vị mỗi ngày. Phần quét chỉ dùng các lệnh 1 đơn vị (`channels`, `playlistItems`, `videos`): quét 21 kênh × 50 video tốn khoảng 63 đơn vị.
+Phần tìm kênh đang lên dùng lệnh tìm kiếm, 100 đơn vị mỗi từ khóa, cộng khoảng 2 đơn vị mỗi kênh tìm được.
 
 ### Sửa danh sách kênh
 `tools/channels.json`: mỗi dòng một handle (không cần @) và một nhóm. Muốn quét kênh tạm thời thì dùng

@@ -55,6 +55,9 @@
   .traits td { font-size: 13px; }
   .traits { display: block; overflow-x: auto; }
   .empty { color: var(--muted); padding: 30px; text-align: center; }
+  .st { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; text-transform: uppercase; letter-spacing: .5px; }
+  .st.active { background: #DCEFE3; color: var(--ok); } .st.slow { background: #F5EBD3; color: #8A6A1F; } .st.inactive { background: #EFE3E1; color: var(--red); }
+  button.mini { padding: 3px 9px; font-size: 12px; }
   .note { font-size: 12px; color: var(--muted); border-left: 3px solid var(--gold); padding-left: 10px; margin-top: 10px; }
 </style>
 </head>
@@ -89,6 +92,23 @@
     </div>
 
     <div class="card">
+      <h2>Tìm kênh đang lên</h2>
+      <label>Từ khóa (mỗi từ khóa tốn 100 đơn vị)</label>
+      <textarea id="dQueries">vietnam war history, cold war history, history documentary animated</textarea>
+      <div class="row">
+        <div><label>Video đăng trong</label>
+          <select id="dDays"><option value="30">30 ngày</option><option value="90" selected>90 ngày</option><option value="365">1 năm</option></select></div>
+        <div><label>Lượt xem tối thiểu</label><input id="dMin" type="number" value="50000" step="10000"></div>
+      </div>
+      <div class="hint" id="dEstimate">…</div>
+      <div class="row" style="margin-top:12px">
+        <button id="dBtn">Tìm</button>
+        <button id="dDemoBtn" class="secondary">Thử dữ liệu mẫu</button>
+      </div>
+      <div class="err" id="dErr"></div>
+    </div>
+
+    <div class="card">
       <h2>Danh sách kênh</h2>
       <div class="chips" id="chips"></div>
       <div class="row" style="margin-top:10px">
@@ -110,6 +130,15 @@
   </section>
 
   <section>
+    <div class="card" id="discoverCard" hidden>
+      <h2>Kênh đang lên</h2>
+      <div id="dInfo" class="hint"></div>
+      <div class="tablewrap" style="max-height:50vh;margin-top:8px"><table id="dTbl"></table></div>
+      <div class="note">Bứt phá = lượt xem video tốt nhất / số người đăng ký: kênh nhỏ có video lớn đứng đầu.
+        active: đăng trong 30 ngày, ít nhất 2 video/90 ngày · slow: còn đăng nhưng thưa · inactive: quá 90 ngày.
+        Bấm "Thêm" rồi "Lưu danh sách" để đưa kênh vào lần quét sau.</div>
+    </div>
+
     <div class="card" id="summaryCard">
       <h2>Kết quả</h2>
       <div id="summary" class="empty">Chưa có kết quả. Bấm "Quét", hoặc "Thử dữ liệu mẫu" nếu chưa có API key.</div>
@@ -151,7 +180,7 @@ async function loadStatus() {
   const s = await api("/api/status");
   $("keyBadge").textContent = s.has_key ? "Đã có API key" : "Chưa có API key";
   $("keyBadge").className = "badge " + (s.has_key ? "ok" : "no");
-  $("runBtn").disabled = !s.has_key;
+  $("runBtn").disabled = !s.has_key; $("dBtn").disabled = !s.has_key;
   $("runBtn").title = s.has_key ? "" : "Thêm YOUTUBE_API_KEY vào .env (xem tools/README.md), rồi tải lại trang";
   channels = s.channels;
   $("group").innerHTML = `<option value="">Mọi kênh trong danh sách (${channels.length})</option>` +
@@ -230,6 +259,7 @@ function showReport(r) {
     </div>
     ${r.skipped?.length ? `<div class="err">Không tìm thấy: ${r.skipped.map(esc).join(", ")}</div>` : ""}
     ${r.files?.length ? `<div class="hint">Đã ghi: ${r.files.map(esc).join(" · ")}</div>` : ""}
+    ${activityTable(s.channels)}
     ${traits}`;
   $("fChannel").innerHTML = '<option value="">Tất cả</option>' + s.channels.map((c) => `<option>${esc(c.channel)}</option>`).join("");
   $("fMin").value = Math.min(s.min, 10); $("fMinVal").textContent = (+$("fMin").value).toFixed(1);
@@ -237,6 +267,71 @@ function showReport(r) {
   $("tableCard").hidden = false;
   renderTable();
 }
+
+const ORDER = { active: 0, slow: 1, inactive: 2 };
+function activityTable(chs) {
+  const rows = chs.filter((c) => c.status);
+  if (!rows.length) return "";
+  rows.sort((a, b) => (ORDER[a.status] - ORDER[b.status]) || ((b.median_views_90d || 0) - (a.median_views_90d || 0)));
+  const inactive = rows.filter((c) => c.status === "inactive" && c.handle);
+  return `<h2 style="margin-top:18px">Mức hoạt động của kênh</h2>
+    <div class="tablewrap" style="max-height:40vh"><table>
+    <tr><th>Trạng thái</th><th>Kênh</th><th>Đăng ký</th><th>Đăng gần nhất</th><th>Video/90 ngày</th><th>Trung vị 90 ngày</th></tr>
+    ${rows.map((c) => `<tr><td><span class="st ${c.status}">${c.status}</span></td><td>${esc(c.channel)}</td>
+      <td class="num">${fmt(c.subs)}</td><td class="num">${c.last_upload_days ?? "—"} ngày</td>
+      <td class="num">${c.uploads_90d}</td><td class="num">${fmt(c.median_views_90d)}</td></tr>`).join("")}
+    </table></div>
+    ${inactive.length ? `<div class="row" style="margin-top:8px"><button class="secondary" id="dropInactive">Bỏ ${inactive.length} kênh inactive khỏi danh sách</button><span></span></div>` : ""}`;
+}
+
+document.addEventListener("click", (ev) => {
+  if (ev.target.id === "dropInactive") {
+    const drop = new Set(report.summary.channels.filter((c) => c.status === "inactive" && c.handle).map((c) => c.handle.toLowerCase()));
+    channels = channels.filter((c) => !drop.has(c.handle.toLowerCase()));
+    renderChips(); $("chanMsg").textContent = `Đã bỏ ${drop.size} kênh. Bấm "Lưu danh sách" để ghi.`;
+    ev.target.disabled = true;
+  }
+  if (ev.target.dataset && ev.target.dataset.add) {
+    const h = ev.target.dataset.add;
+    if (!channels.some((c) => c.handle.toLowerCase() === h.toLowerCase())) channels.push({ handle: h, group: "rising" });
+    renderChips(); $("chanMsg").textContent = `Đã thêm ${h}. Bấm "Lưu danh sách" để ghi.`;
+    ev.target.disabled = true; ev.target.textContent = "Đã thêm";
+  }
+});
+
+let dTimer;
+function dEstimate() {
+  clearTimeout(dTimer);
+  dTimer = setTimeout(async () => {
+    try { const e = await api("/api/discover/estimate", { queries: $("dQueries").value });
+      $("dEstimate").textContent = `${e.queries} từ khóa · khoảng ${e.units} đơn vị hạn mức`; }
+    catch (err) { $("dEstimate").textContent = err.message; }
+  }, 250);
+}
+$("dQueries").addEventListener("input", dEstimate);
+
+async function discover(demo) {
+  $("dErr").textContent = ""; $("dBtn").disabled = $("dDemoBtn").disabled = true;
+  try {
+    const r = await api("/api/discover", { queries: $("dQueries").value, days: +$("dDays").value, min_views: +$("dMin").value, demo });
+    $("discoverCard").hidden = false;
+    $("dInfo").textContent = `${r.channels.length} kênh${r.demo ? " (dữ liệu mẫu)" : ""} · video trong ${r.days} ngày · ${r.queries.join(", ")} · ${r.quota_used} đơn vị · ${r.date}`;
+    const known = new Set(channels.map((c) => c.handle.toLowerCase()));
+    $("dTbl").innerHTML = `<tr><th>Trạng thái</th><th>Kênh</th><th>Đăng ký</th><th>Video tốt nhất</th><th>Bứt phá</th><th>Video/90 ngày</th><th>Trung vị 90 ngày</th><th>Đăng gần nhất</th><th></th></tr>` +
+      (r.channels.map((c) => `<tr>
+        <td><span class="st ${c.status}">${c.status}</span></td>
+        <td><a href="https://www.youtube.com/@${encodeURIComponent(c.handle)}" target="_blank" rel="noopener">${esc(c.channel)}</a></td>
+        <td class="num">${fmt(c.subs)}</td>
+        <td class="title"><a href="https://www.youtube.com/watch?v=${encodeURIComponent(c.best_id)}" target="_blank" rel="noopener">${esc(c.best_title)}</a> · ${fmt(c.best_views)}</td>
+        <td class="num mult ${c.breakout >= 5 ? "hot" : ""}">${c.breakout}x</td>
+        <td class="num">${c.uploads_90d}</td><td class="num">${fmt(c.median_views_90d)}</td><td class="num">${c.last_upload_days ?? "—"} ngày</td>
+        <td>${c.handle ? `<button class="mini secondary" data-add="${esc(c.handle)}" ${known.has(c.handle.toLowerCase()) ? "disabled" : ""}>${known.has(c.handle.toLowerCase()) ? "Đã có" : "Thêm"}</button>` : ""}</td></tr>`).join("")
+       || `<tr><td colspan="9" class="empty">Không tìm thấy kênh nào khớp</td></tr>`);
+  } catch (err) { $("dErr").textContent = err.message; }
+  finally { $("dDemoBtn").disabled = false; $("dBtn").disabled = $("runBtn").disabled; }
+}
+$("dBtn").onclick = () => discover(false);
+$("dDemoBtn").onclick = () => discover(true);
 
 const COLS = [
   { key: "thumb", label: "", sort: false },
@@ -295,7 +390,7 @@ $("csvBtn").onclick = () => {
   a.download = `outliers-${report.date}.csv`; a.click();
 };
 
-loadStatus(); loadReports();
+loadStatus(); loadReports(); dEstimate();
 </script>
 </body>
 </html>

@@ -37,6 +37,18 @@ FAKE_VIDEOS = [
 
 
 def fake_fetch(endpoint, params):
+    if endpoint == "search":
+        # Hai kênh: một kênh nhỏ có video lớn (bứt phá), một kênh lớn video vừa; một kênh đã có trong danh sách
+        return {"items": [{"id": {"videoId": "v4"}, "snippet": {"channelId": "UCsmall"}},
+                          {"id": {"videoId": "v2"}, "snippet": {"channelId": "UCbig"}},
+                          {"id": {"videoId": "v1"}, "snippet": {"channelId": "UCknown"}}]}
+    if endpoint == "channels" and "id" in params:
+        meta = {"UCsmall": ("Small Rising", "@smallrising", "20000"), "UCbig": ("Big Old", "@bigold", "5000000"),
+                "UCknown": ("Known", "@KnownChannel", "100000")}
+        return {"items": [{"id": cid, "snippet": {"title": meta[cid][0], "customUrl": meta[cid][1]},
+                           "statistics": {"subscriberCount": meta[cid][2]},
+                           "contentDetails": {"relatedPlaylists": {"uploads": "UU1"}}}
+                          for cid in params["id"].split(",")]}
     if endpoint == "channels":
         if params["forHandle"] == "@missing":
             return {"items": []}
@@ -63,7 +75,7 @@ class TestCompetitors(unittest.TestCase):
         self.assertEqual(c.parse_duration(""), 0)
 
     def test_run_scores_long_and_short_separately(self):
-        rows, skipped, used = c.run(["fake", "missing"], 50, "k", TODAY, fetch=fake_fetch)
+        rows, skipped, used, chans = c.run(["fake", "missing"], 50, "k", TODAY, fetch=fake_fetch)
         self.assertEqual(skipped, ["missing"])
         by = {r["id"]: r for r in rows}
         # Trung vị video dài (8 video >= 7 ngày): 100_000 -> v4 gấp 5
@@ -77,18 +89,44 @@ class TestCompetitors(unittest.TestCase):
         self.assertEqual(by["new"]["age_days"], 2)
         # Hạn mức: kênh 1 (channels+playlist+videos) + kênh 2 (channels) = 4
         self.assertEqual(used, 4)
+        # Hoạt động: video mới nhất 2 ngày, 13 video trong 90 ngày -> active
+        self.assertEqual(chans[0]["status"], "active")
+        self.assertEqual(chans[0]["last_upload_days"], 2)
 
     def test_outputs(self):
-        rows, skipped, used = c.run(["fake"], 50, "k", TODAY, fetch=fake_fetch)
+        rows, skipped, used, chans = c.run(["fake"], 50, "k", TODAY, fetch=fake_fetch)
         with tempfile.TemporaryDirectory() as d:
-            csv_path, md_path = c.write_outputs(rows, Path(d), TODAY, 1.8, ["vietnam"], used, skipped)
+            csv_path, md_path = c.write_outputs(rows, Path(d), TODAY, 1.8, ["vietnam"], used, skipped, chans)
             md = md_path.read_text(encoding="utf-8")
             self.assertIn("How Vietnam Out-Negotiated America", md)
             self.assertIn("5.0x", md)
+            self.assertIn("Mức hoạt động của kênh", md)
             self.assertNotIn("Brand New Video](", md.split("## Đặc điểm")[0])  # dưới 7 ngày không vào bảng top
             lines = csv_path.read_text(encoding="utf-8").splitlines()
             self.assertEqual(len(lines), 1 + len(FAKE_VIDEOS))
             self.assertIn("Fact 4", lines[1])  # xếp hạng: Short gấp ~8.5 đứng đầu
+
+    def test_activity_status(self):
+        mk = lambda ages: [{"age_days": a, "kind": "long", "views": 1000} for a in ages]
+        self.assertEqual(c.channel_activity(mk([5, 20, 40]))["status"], "active")
+        self.assertEqual(c.channel_activity(mk([45, 80]))["status"], "slow")       # còn đăng nhưng > 30 ngày
+        self.assertEqual(c.channel_activity(mk([10]))["status"], "slow")           # chỉ 1 video/90 ngày
+        self.assertEqual(c.channel_activity(mk([120, 400]))["status"], "inactive")
+        self.assertEqual(c.channel_activity([])["status"], "inactive")
+
+    def test_discover(self):
+        cands, used = c.discover(["vietnam history"], 90, "k", TODAY, fetch=fake_fetch,
+                                 min_views=50_000, exclude={"KnownChannel"})
+        names = [e["channel"] for e in cands]
+        self.assertNotIn("Known", names)                      # kênh đã theo dõi bị loại
+        self.assertEqual(names[0], "Small Rising")            # kênh nhỏ có video 500K đứng đầu
+        self.assertEqual(cands[0]["breakout"], 25.0)          # 500K / 20K
+        self.assertEqual(cands[0]["handle"], "smallrising")
+        self.assertEqual(cands[0]["status"], "active")
+        self.assertEqual(used, 100 + 1 + 1 + 2 * len(cands))  # search + videos + channels + 2 mỗi kênh
+        with tempfile.TemporaryDirectory() as d:
+            p = c.write_discover(cands, Path(d), TODAY, 90, ["vietnam history"], used)
+            self.assertIn("Small Rising (@smallrising)", p.read_text(encoding="utf-8"))
 
     def test_estimate(self):
         self.assertEqual(c.estimate(16, 50), 16 * 3)

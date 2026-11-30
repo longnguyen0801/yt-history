@@ -41,7 +41,7 @@ def demo_fetch():
     return t.fake_fetch, t.TODAY
 
 
-def summarize(rows: list[dict], min_multiple: float, keywords: list[str]) -> dict:
+def summarize(rows: list[dict], min_multiple: float, keywords: list[str], activity: list[dict] | None = None) -> dict:
     eligible = [r for r in rows if r.get("multiple") is not None and r["age_days"] >= c.MIN_AGE_DAYS]
     longs = [r for r in eligible if r["kind"] == "long"]
     top = [r for r in longs if r["multiple"] >= min_multiple]
@@ -52,6 +52,10 @@ def summarize(rows: list[dict], min_multiple: float, keywords: list[str]) -> dic
         ch["videos"] += 1
         if r.get("median"):
             ch["median_long" if r["kind"] == "long" else "median_short"] = r["median"]
+    for a in activity or []:
+        if a["channel"] in channels:
+            channels[a["channel"]].update({k: a[k] for k in ("handle", "subs", "last_upload_days", "uploads_90d",
+                                                              "median_views_90d", "status")})
     return {"traits": traits, "channels": sorted(channels.values(), key=lambda x: x["channel"]),
             "keywords": keywords, "min": min_multiple}
 
@@ -126,6 +130,13 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/run":
             return self._run(body)
 
+        if path == "/api/discover/estimate":
+            qs = self._queries(body)
+            return self._json(200, {"units": c.estimate_discover(len(qs), 25), "queries": len(qs)})
+
+        if path == "/api/discover":
+            return self._discover(body)
+
         if path == "/api/channels":
             chans = body.get("channels")
             if not isinstance(chans, list) or len(chans) > 200:
@@ -157,6 +168,38 @@ class Handler(BaseHTTPRequestHandler):
         return hs
 
     @staticmethod
+    def _queries(body: dict) -> list[str]:
+        return [q.strip()[:80] for q in str(body.get("queries", "")).replace("\n", ",").split(",") if q.strip()][:10]
+
+    def _discover(self, body: dict):
+        demo = bool(body.get("demo"))
+        queries = self._queries(body)
+        if not queries:
+            return self._json(400, {"error": "Nhập ít nhất một từ khóa"})
+        try:
+            days = max(7, min(int(body.get("days", 90)), 365))
+            min_views = max(0, int(body.get("min_views", 50000)))
+        except (TypeError, ValueError):
+            return self._json(400, {"error": "Số ngày hoặc lượt xem tối thiểu không hợp lệ"})
+        known = {ch["handle"] for ch in read_channels()["channels"]}
+        if demo:
+            fetch, today = demo_fetch()
+            key = "demo"
+        else:
+            key = api_key()
+            if not key:
+                return self._json(400, {"error": "Chưa có YOUTUBE_API_KEY trong file .env (xem tools/README.md)."})
+            fetch, today = None, dt.date.today()
+        try:
+            cands, used = c.discover(queries, days, key, today, fetch=fetch, min_views=min_views, exclude=known)
+        except SystemExit as e:
+            return self._json(502, {"error": str(e)})
+        if not demo:
+            c.write_discover(cands, RESEARCH, today, days, queries, used)
+        return self._json(200, {"date": today.isoformat(), "demo": demo, "quota_used": used, "days": days,
+                                "queries": queries, "channels": cands})
+
+    @staticmethod
     def _videos(body: dict) -> int:
         try:
             return max(5, min(int(body.get("videos", 50)), 500))
@@ -184,14 +227,14 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(400, {"error": "Chưa có YOUTUBE_API_KEY trong file .env (xem tools/README.md)."})
             fetch, today = None, dt.date.today()
         try:
-            rows, skipped, used = c.run(handles, videos, key, today, fetch=fetch)
+            rows, skipped, used, activity = c.run(handles, videos, key, today, fetch=fetch)
         except SystemExit as e:  # lỗi API được competitors.py báo bằng SystemExit
             return self._json(502, {"error": str(e)})
 
-        csv_path, md_path = c.write_outputs(rows, RESEARCH, today, min_multiple, keywords, used, skipped) \
+        csv_path, md_path = c.write_outputs(rows, RESEARCH, today, min_multiple, keywords, used, skipped, activity) \
             if not demo else (None, None)
         report = {"date": today.isoformat(), "demo": demo, "quota_used": used, "skipped": skipped,
-                  "summary": summarize(rows, min_multiple, keywords),
+                  "summary": summarize(rows, min_multiple, keywords, activity),
                   "rows": [to_public(r) for r in rows],
                   "files": [str(p.relative_to(ROOT)) for p in (md_path, csv_path) if p]}
         RESEARCH.mkdir(exist_ok=True)

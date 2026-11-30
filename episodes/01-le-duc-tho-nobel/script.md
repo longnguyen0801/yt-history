@@ -2,7 +2,8 @@
 
 - **Target length:** 8–10 minutes (~1,200–1,500 words)
 - **Core question:** Why did Lê Đức Thọ turn down the Nobel Peace Prize, and what does that say about how the war actually ended?
-- **Status:** **draft 2.1** (30/11/2026). Draft 2 plus sources from the second researcher pass (facts 25–37). Not recorded.
+- **Status:** **draft 3** (30/11/2026). Expanded toward ~12 minutes with three new sections (before 1968; the secret houses;
+  October–December 1972) and a first PRG voice, using facts 38–57. Not fact-checked, not recorded.
 - **Structure for this episode:** two telegrams as bookends. It opens on Thọ's refusal (October 1973) and ends on Kissinger's
   attempt to return the prize (May 1975). Between them: the ceasefire the prize was given for, and how each side saw it.
 
@@ -31,13 +32,25 @@ One prize. Two telegrams. This is the story between them.
 
 {ON SCREEN: title card, lacquer style. "THE MAN WHO REFUSED THE NOBEL".}
 
-## Part 1 · The man at the table (0:20–2:00)
+## Part 1 · The man at the table (0:20–2:30)
 
 His name was Lê Đức Thọ. In English, roughly "Lay Dook Taw". [1]
 
 He was born in 1911, in Nam Định province in northern Vietnam, when the country was under French rule. [1] [30] [31]
 
-By the late 1960s he was a member of the Politburo, the ruling body of North Vietnam, officially the Democratic Republic of Vietnam. [20]
+His birth name was Phan Đình Khải. "Lê Đức Thọ" was the name he took in the revolutionary movement. [48]
+
+He joined that movement in 1928, at seventeen. [48]
+
+The French colonial authorities imprisoned him twice. From 1930 to 1936, on Côn Đảo, "Con Dao", the prison island off the southern coast. And again from 1939 to 1944, in jails from Hanoi to Sơn La in the northern mountains. [49]
+
+{ON SCREEN: map B, Vietnam: Côn Đảo and Sơn La pinned; typewriter labels "1930–1936" and "1939–1944". Archive photo slot for a prison photo only if a licensed one exists.}
+
+That is eleven years in prison before he turned thirty-four. [49]
+
+During the war against France, he was a senior Party leader in the South. [50]
+
+In 1955 he joined the Politburo, the ruling body of North Vietnam, officially the Democratic Republic of Vietnam. [51] [20]
 
 In June 1968, he arrived in Paris for talks with the United States. [5]
 
@@ -60,7 +73,84 @@ In February 1970, Lê Đức Thọ joined those meetings for the first time. [20
 
 For the next three years, the real negotiation happened there.
 
-## Part 2 · The ceasefire (2:00–4:15)
+## Part 2 · The houses outside Paris (2:30–3:45)
+
+"There" was not one place.
+
+The first meeting between Kissinger and Thọ took place at 11 rue Darthé, in Choisy-le-Roi, a suburb south of Paris. It was one of the North Vietnamese delegation's residences. [52]
+
+{ON SCREEN: map B zooms from Paris to Choisy-le-Roi. Declassified-page style card: "11 RUE DARTHÉ · 21 FEB 1970".}
+
+Later rounds moved. In the autumn of 1972, the two sides met in a house in Gif-sur-Yvette, southwest of Paris. [53]
+
+According to the American records, it had belonged to the painter Fernand Léger. [53] [CHƯA KIỂM CHỨNG: chi tiết Léger và địa chỉ mới có FRUS]
+
+And getting Kissinger there without anyone noticing was its own operation.
+
+Kissinger later wrote that he flew from Washington to a French air force base, and that the American military attaché in Paris, General Vernon Walters, arranged the rest. Once, when his plane broke down, President Pompidou of France lent him his own. [55]
+
+{ON SCREEN: map B: dashed route Washington → Avord (central France) → Paris suburbs. Label "KISSINGER, WHITE HOUSE YEARS (1979)".}
+
+By the State Department's count, the secret channel ran to sixty-eight meetings, in twenty-seven rounds. [56] [CHƯA KIỂM CHỨNG: mới có lời tựa FRUS]
+
+## Part 3 · October to December 1972 (3:45–6:15)
+
+The breakthrough came on 8 October 1972, in that house in Gif-sur-Yvette. [38]
+
+Lê Đức Thọ put a new draft on the table. A ceasefire as soon as the agreement was signed. All American troops out within sixty days. Prisoners released at the same time. And a council in the South of three equal segments. [38]
+
+What it no longer demanded mattered most. Hanoi had insisted for years that Thiệu's government had to go first. The new draft did not ask for that. [38] [15]
+
+{ON SCREEN: FRUS volume XLII, document 21, 8 October 1972: "we do not demand the formation of a Government of National Concord before the ceasefire" highlighted.}
+
+> Ghi chú: câu trích trên màn hình là dữ kiện 15 (FRUS, một phía). Chỉ để trên màn hình kèm nguồn, không đọc thành lời cho tới khi có nguồn VN.
+
+Kissinger flew to Saigon to present it. He arrived on 19 October. [39]
+
+South Vietnam's president, Nguyễn Văn Thiệu, "Nwen Van Tyew", would not accept it as it stood. [17]
+
+According to American diplomatic cables, he had two main objections. The draft let North Vietnamese troops stay in the South. He called that a "Trojan Horse". And it set up the council of three equal segments: his government, the communist side, and neutralists. [17]
+
+{ON SCREEN: FRUS volume IX, document 42, the "Trojan Horse" line, with citation.}
+
+On 26 October, Hanoi went public. Its radio broadcast the outline of the deal and accused Washington of backing away. [40]
+
+The same day, at the White House, Kissinger told reporters: "We believe that peace is at hand." [41]
+
+{ON SCREEN: archive slot for a licensed photo of the 26 October 1972 briefing; otherwise a quote card with source line "Department of State Bulletin, 13 Nov 1972".}
+
+It was not.
+
+To win Thiệu over, Nixon wrote to him in private:
+"You have my absolute assurance that if Hanoi fails to abide by the terms of this agreement it is my intention to take swift and severe retaliatory action." [18] [CHƯA KIỂM CHỨNG: cần nguồn độc lập, vd. The Palace File]
+
+{ON SCREEN: FRUS volume IX, document 107, the sentence highlighted.}
+
+On 20 November, back in Gif-sur-Yvette, Kissinger presented sixty-nine changes to the text. They were the changes Saigon wanted. [42]
+
+> Ghi chú: báo VN thường viết "Mỹ đòi sửa 69 điểm"; FRUS ghi đó là yêu cầu của Sài Gòn do Kissinger trình theo lệnh Nixon (dữ kiện 42). Câu trên theo FRUS; nếu muốn, thêm "Hanoi saw them as American demands."
+
+By 13 December, the talks had broken down. [43]
+
+On 18 December, the United States began the heaviest bombing campaign of the war against Hanoi and Haiphong. The Americans called it Linebacker II. It lasted until 29 December. [35] [44]
+
+{ON SCREEN: TwoAccountsCard. Left "WASHINGTON", right "HANOI", same size.}
+
+The two sides remember those twelve days very differently.
+
+The State Department's historians describe the aim as political: "to shock the North Vietnamese back to the negotiations." [44]
+
+In Vietnam, the campaign is remembered as a victory of air defence, "Điện Biên Phủ in the air". [44]
+
+Even the losses are disputed. The US Air Force counts fifteen B-52 bombers lost. Vietnam counts thirty-four. [45]
+
+> Ghi chú: không đưa số thương vong dân thường (dữ kiện 46: các nguồn VN lệch nhau, không ghi cơ quan thống kê).
+
+On 8 January 1973, the talks resumed in Gif-sur-Yvette. By 13 January, the text was finished. [47]
+
+How much had changed since October? The State Department's own editor wrote that, in its essentials, the final agreement "remained remarkably similar" to the October draft. Vietnamese accounts make the same point. [47]
+
+## Part 4 · The ceasefire (6:15–8:00)
 
 In January 1973, Kissinger and Thọ initialled the final text. [2]
 
@@ -86,11 +176,17 @@ Because Saigon would not sign a document that named the Provisional Revolutionar
 
 > Ghi chú: lý do có hai văn bản theo FRUS IX văn kiện 340 (dữ kiện 28). Nếu fact-checker thấy câu lý do chưa đủ nguồn, bỏ vế "Because...".
 
-Madame Bình's own story is our next episode.
+Two days before the signing, Madame Bình set out her government's position. In a statement published by the Provisional Revolutionary Government, she said it would "scrupulously respect" the agreement, and expected the other parties to do the same. [57] [CHƯA KIỂM CHỨNG: nguồn sơ cấp của CPCMLT, mới một nguồn]
+
+As she read it, the agreement recognised that the South now had "two administrations, two armies, two zones of control and three political forces." [57] [CHƯA KIỂM CHỨNG]
+
+{ON SCREEN: QuoteCard, label "our translation from the French", source "Bulletin d'information du GRP, no. 4–5". Do not show the CVCE scan without permission.}
+
+Her own story is our next episode.
 
 For Washington, the agreement delivered what it had sought for years: the last American troops left within sixty days, and American prisoners of war came home. [25]
 
-For Saigon, it left North Vietnamese troops inside the South. More on that later. [17]
+For Saigon, the old objection remained: North Vietnamese troops stayed in the South. [17]
 
 The agreement called for a ceasefire.
 
@@ -110,7 +206,7 @@ In May and June 1973, Kissinger and Thọ met again, to reaffirm the agreement. 
 
 On the ground, the war went on.
 
-## Part 3 · Oslo, October 1973 (4:15–6:30)
+## Part 5 · Oslo, October 1973 (8:00–10:15)
 
 On 16 October 1973, the Norwegian Nobel Committee announced the Peace Prize. [8]
 
@@ -152,7 +248,7 @@ We are not quoting his exact words. The versions that circulate differ in wordin
 
 He is still the only person to have turned down the Nobel Peace Prize. [19]
 
-## Part 4 · The other winner (6:30–7:15)
+## Part 6 · The other winner (10:15–11:00)
 
 Kissinger accepted. [9]
 
@@ -170,24 +266,7 @@ In that letter, quoted at the ceremony, Kissinger wrote that the world shared th
 
 He gave his share of the prize money, around 65,000 dollars, to a scholarship fund for the children of American servicemen killed or missing in Indochina. [10]
 
-## Part 5 · The view from Saigon (7:15–8:15)
-
-One of the four signatories had objected from the start: the government in Saigon.
-
-In October 1972, when Kissinger brought the draft to Saigon, South Vietnam's president, Nguyễn Văn Thiệu, "Nwen Van Tyew", would not accept it as it stood. [17]
-
-According to American diplomatic cables, he had two main objections. The agreement let North Vietnamese troops stay in the South. He called that a "Trojan Horse". And it proposed a national council of three equal segments: his government, the communist side, and neutralists. [17]
-
-{ON SCREEN: FRUS volume IX, document 42, the "Trojan Horse" line, with citation.}
-
-To win him over, Nixon wrote to Thiệu in private:
-"You have my absolute assurance that if Hanoi fails to abide by the terms of this agreement it is my intention to take swift and severe retaliatory action." [18] [CHƯA KIỂM CHỨNG: cần nguồn độc lập, vd. The Palace File]
-
-{ON SCREEN: FRUS volume IX, document 107, the sentence highlighted.}
-
-> Ghi chú: phần này mới có lời Thiệu qua điện tín Mỹ. [CẦN NGUỒN] văn bản của chính VNCH (diễn văn 12/12/1972).
-
-## Ending · The second telegram (8:15–9:30)
+## Ending · The second telegram (11:00–12:30)
 
 That retaliation never came. From August 1973, Congress had cut off funding for American combat in Indochina. And in August 1974, Nixon resigned. [26]
 
@@ -224,10 +303,12 @@ Next time: Nguyễn Thị Bình, the woman who signed for the Provisional Revolu
 ---
 
 ## Việc cần làm trước khi thu âm
-1. **[CHƯA KIỂM CHỨNG] còn lại:** "masquerade" (Le Monde), phát ngôn viên Sài Gòn, "Hanoi at first said nothing" (đều mới có TIME, dữ kiện 24);
-   thư Nixon gửi Thiệu (cần *The Palace File*); câu "overturned by force" (mới có Reuters, dữ kiện 11).
-2. **Tiếng nói còn thiếu:** CPCMLT bằng nguồn của chính họ (hồi ký Nguyễn Thị Bình; Trương Như Tảng, *A Vietcong Memoir*, ghi rõ ông viết
-   sau khi rời Việt Nam và phê phán Hà Nội); văn bản của chính VNCH (diễn văn Thiệu 12/12/1972); nguồn tự công bố phía VNDCCH (Nhân Dân 10/1973).
-3. Cân nhắc thêm một câu về ném bom 18–29/12/1972 (Linebacker II, dữ kiện 35, đã đủ nguồn cho ngày và tên gọi). Không đưa số thương vong
-   (dữ kiện 35, 36 còn chưa kiểm chứng).
-4. Chạy lại fact-checker trên bản nháp này.
+1. **[CHƯA KIỂM CHỨNG] còn lại:** chi tiết nhà Léger ở Gif [53]; "68 meetings in 27 rounds" [56]; tuyên bố của bà Bình 25/1/1973 [57]
+   (cần nguồn thứ hai, vd. Le Monde 26/1/1973); "masquerade", phát ngôn viên Sài Gòn, "Hanoi at first said nothing" [24];
+   thư Nixon (The Palace File) [18]; "overturned by force" [11].
+2. **Câu trích chỉ có nguồn một phía (Mỹ), đã ghi rõ trong lời:** "peace is at hand" [41], "to shock the North Vietnamese back
+   to the negotiations" [44], "remarkably similar" [47]. Chấp nhận được vì là lời của chính phía Mỹ.
+3. **Tiếng nói còn thiếu:** văn bản của chính VNCH (diễn văn Thiệu 12/12/1972); tài liệu VNDCCH tự công bố đọc trực tiếp
+   (tuyên bố 26/10/1972, báo Nhân Dân); sách Lưu Văn Lợi – Nguyễn Anh Vũ cho phần tháng 10–12/1972.
+4. Cập nhật shots.md cho 3 phần mới (agent shot-planner).
+5. Chạy lại fact-checker và balance-reviewer trên bản nháp 3.

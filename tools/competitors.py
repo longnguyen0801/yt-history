@@ -77,8 +77,11 @@ def fmt_dur(sec: int) -> str:
 
 # ---------- gọi API ----------
 
+COST = {"search": 100}  # các lệnh khác dùng ở đây tốn 1 đơn vị mỗi lần gọi
+
+
 class Quota:
-    """Đếm đơn vị hạn mức đã dùng (mọi lệnh dùng ở đây tốn 1 đơn vị mỗi lần gọi)."""
+    """Đếm đơn vị hạn mức đã dùng."""
 
     def __init__(self) -> None:
         self.used = 0
@@ -86,7 +89,7 @@ class Quota:
 
 def api_get(endpoint: str, params: dict, key: str, quota: Quota, fetch=None) -> dict:
     """Gọi một endpoint. `fetch` cho phép test thay bằng dữ liệu giả."""
-    quota.used += 1
+    quota.used += COST.get(endpoint, 1)
     if fetch is not None:
         return fetch(endpoint, params)
     q = urllib.parse.urlencode({**params, "key": key})
@@ -172,6 +175,30 @@ def score_channel(videos: list[dict], today: dt.date) -> list[dict]:
     return videos
 
 
+ACTIVE_MAX_DAYS = 30   # đăng video gần nhất trong 30 ngày
+INACTIVE_DAYS = 90     # quá 90 ngày không đăng
+
+
+def channel_activity(videos: list[dict]) -> dict:
+    """Mức hoạt động gần đây: ngày đăng gần nhất, số video và trung vị lượt xem trong 90 ngày.
+
+    Trạng thái: active (đăng trong 30 ngày và ít nhất 2 video/90 ngày), slow (còn đăng nhưng thưa), inactive (quá 90 ngày).
+    """
+    if not videos:
+        return {"last_upload_days": None, "uploads_90d": 0, "median_views_90d": None, "status": "inactive"}
+    last = min(v["age_days"] for v in videos)
+    recent = [v for v in videos if v["age_days"] <= 90]
+    recent_long = [v["views"] for v in recent if v["kind"] == "long"] or [v["views"] for v in recent]
+    med = int(statistics.median(recent_long)) if recent_long else None
+    if last > INACTIVE_DAYS:
+        status = "inactive"
+    elif last <= ACTIVE_MAX_DAYS and len(recent) >= 2:
+        status = "active"
+    else:
+        status = "slow"
+    return {"last_upload_days": last, "uploads_90d": len(recent), "median_views_90d": med, "status": status}
+
+
 TITLE_TRAITS = {
     "question (?)": lambda t: t.strip().endswith("?"),
     "starts Why/How/What": lambda t: bool(re.match(r"\s*(why|how|what)\b", t, re.I)),
@@ -192,7 +219,8 @@ def title_traits(rows: list[dict], top: list[dict]) -> list[tuple[str, float, fl
 
 
 def write_outputs(rows: list[dict], outdir: Path, today: dt.date, min_multiple: float,
-                  keywords: list[str], quota_used: int, skipped: list[str]) -> tuple[Path, Path]:
+                  keywords: list[str], quota_used: int, skipped: list[str],
+                  channels: list[dict] | None = None) -> tuple[Path, Path]:
     outdir.mkdir(parents=True, exist_ok=True)
     stamp = today.isoformat()
     csv_path = outdir / f"outliers-{stamp}.csv"
@@ -217,6 +245,15 @@ def write_outputs(rows: list[dict], outdir: Path, today: dt.date, min_multiple: 
          f"Ngưỡng: từ {min_multiple}x. Đã dùng khoảng {quota_used} đơn vị hạn mức API.", ""]
     if skipped:
         L += ["Không tìm thấy kênh: " + ", ".join(skipped), ""]
+
+    if channels:
+        L += ["## Mức hoạt động của kênh", "",
+              "active: đăng trong 30 ngày, ít nhất 2 video/90 ngày · slow: còn đăng nhưng thưa · inactive: quá 90 ngày không đăng.", "",
+              "| Trạng thái | Kênh | Đăng ký | Đăng gần nhất | Video/90 ngày | Trung vị lượt xem 90 ngày |", "|---|---|---|---|---|---|"]
+        for ch in sorted(channels, key=lambda x: (["active", "slow", "inactive"].index(x["status"]), -(x["median_views_90d"] or 0))):
+            L.append(f"| {ch['status']} | {ch['channel']} | {fmt_num(ch['subs'])} | {ch['last_upload_days']} ngày | "
+                     f"{ch['uploads_90d']} | {fmt_num(ch['median_views_90d'] or 0)} |")
+        L.append("")
 
     L += ["## Video dài vượt trội nhất (mọi kênh)", "",
           "| Gấp | Lượt xem | Kênh | Tiêu đề | Dài | Tuổi (ngày) |", "|---|---|---|---|---|---|"]
@@ -275,9 +312,11 @@ def estimate(n_channels: int, videos: int) -> int:
 
 
 def run(handles: list[str], videos_per_channel: int, key: str, today: dt.date, fetch=None):
+    """Quét các kênh. Trả về (rows, skipped, quota_used, channels) với channels là thông tin hoạt động từng kênh."""
     quota = Quota()
     rows: list[dict] = []
     skipped: list[str] = []
+    channels: list[dict] = []
     for h in handles:
         ch = resolve_channel(h, key, quota, fetch)
         if not ch:
@@ -288,8 +327,92 @@ def run(handles: list[str], videos_per_channel: int, key: str, today: dt.date, f
         for v in vids:
             v["channel"] = ch["title"]
         rows += vids
+        channels.append({"handle": h, "channel": ch["title"], "subs": ch["subs"], **channel_activity(vids)})
         print(f"  {ch['title']}: {len(vids)} video", file=sys.stderr)
-    return rows, skipped, quota.used
+    return rows, skipped, quota.used, channels
+
+
+# ---------- tìm kênh đang lên ----------
+
+def estimate_discover(n_queries: int, top: int) -> int:
+    """search.list tốn 100 đơn vị mỗi lần; phần còn lại 1 đơn vị mỗi lần gọi."""
+    return n_queries * 100 + 4 + top * 2
+
+
+def discover(queries: list[str], days: int, key: str, today: dt.date, fetch=None,
+             per_query: int = 50, top: int = 25, min_views: int = 50_000, exclude: set[str] | None = None):
+    """Tìm kênh có video nổi trong `days` ngày gần đây cho các từ khóa, rồi đo mức hoạt động của chúng.
+
+    Điểm "bứt phá" = lượt xem video tốt nhất / số người đăng ký: kênh nhỏ mà có video lớn sẽ đứng đầu.
+    Trả về (danh sách kênh, quota_used).
+    """
+    quota = Quota()
+    exclude = {e.lower() for e in (exclude or set())}
+    after = (dt.datetime.combine(today, dt.time()) - dt.timedelta(days=days)).strftime("%Y-%m-%dT00:00:00Z")
+    found: dict[str, dict] = {}  # videoId -> channelId, query
+    for q in queries:
+        data = api_get("search", {"part": "snippet", "type": "video", "q": q, "order": "viewCount",
+                                  "publishedAfter": after, "maxResults": per_query, "relevanceLanguage": "en"},
+                       key, quota, fetch)
+        for it in data.get("items", []):
+            vid = it.get("id", {}).get("videoId")
+            if vid:
+                found.setdefault(vid, {"channel_id": it["snippet"]["channelId"], "queries": set()})["queries"].add(q)
+    if not found:
+        return [], quota.used
+
+    vids = video_details(list(found), key, quota, fetch)
+    by_ch: dict[str, dict] = {}
+    for v in vids:
+        cid = found[v["id"]]["channel_id"]
+        e = by_ch.setdefault(cid, {"channel_id": cid, "hits": 0, "best_views": 0, "best_title": "", "best_id": "",
+                                   "queries": set()})
+        e["hits"] += 1
+        e["queries"] |= found[v["id"]]["queries"]
+        if v["views"] > e["best_views"]:
+            e.update(best_views=v["views"], best_title=v["title"], best_id=v["id"])
+
+    ids = list(by_ch)
+    for i in range(0, len(ids), 50):
+        data = api_get("channels", {"part": "snippet,statistics,contentDetails", "id": ",".join(ids[i:i + 50])},
+                       key, quota, fetch)
+        for it in data.get("items", []):
+            e = by_ch[it["id"]]
+            e["channel"] = it["snippet"]["title"]
+            e["handle"] = (it["snippet"].get("customUrl") or "").lstrip("@")
+            e["subs"] = int(it.get("statistics", {}).get("subscriberCount", 0) or 0)
+            e["uploads"] = it["contentDetails"]["relatedPlaylists"]["uploads"]
+
+    cands = [e for e in by_ch.values() if e.get("uploads") and e["best_views"] >= min_views
+             and e.get("handle", "").lower() not in exclude]
+    for e in cands:
+        e["breakout"] = round(e["best_views"] / max(e["subs"], 1000), 2)
+    cands.sort(key=lambda e: -e["breakout"])
+    cands = cands[:top]
+
+    for e in cands:
+        vids = score_channel(video_details(list_video_ids(e["uploads"], 50, key, quota, fetch), key, quota, fetch), today)
+        e.update(channel_activity(vids))
+        e["queries"] = sorted(e["queries"])
+        e.pop("uploads", None)
+    cands.sort(key=lambda e: (e["status"] != "active", -e["breakout"]))
+    return cands, quota.used
+
+
+def write_discover(cands: list[dict], outdir: Path, today: dt.date, days: int, queries: list[str], used: int) -> Path:
+    outdir.mkdir(parents=True, exist_ok=True)
+    p = outdir / f"discover-{today.isoformat()}.md"
+    L = [f"# Kênh đang lên ({today.isoformat()})", "",
+         f"Từ khóa: {', '.join(queries)} · video đăng trong {days} ngày · đã dùng khoảng {used} đơn vị.",
+         "Điểm bứt phá = lượt xem video tốt nhất / số người đăng ký.", "",
+         "| Trạng thái | Kênh | Đăng ký | Video tốt nhất | Bứt phá | Video/90 ngày | Trung vị 90 ngày | Đăng gần nhất |",
+         "|---|---|---|---|---|---|---|---|"]
+    for e in cands:
+        L.append(f"| {e['status']} | {e['channel']} (@{e['handle']}) | {fmt_num(e['subs'])} | "
+                 f"[{e['best_title'].replace('|', '/')}](https://www.youtube.com/watch?v={e['best_id']}) {fmt_num(e['best_views'])} | "
+                 f"{e['breakout']}x | {e['uploads_90d']} | {fmt_num(e['median_views_90d'] or 0)} | {e['last_upload_days']} ngày |")
+    p.write_text("\n".join(L) + "\n", encoding="utf-8")
+    return p
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -301,7 +424,24 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--keyword", action="append", default=[], help="Lọc tiêu đề theo từ khóa (lặp lại được)")
     ap.add_argument("--out", default=str(ROOT / "research"), help="Thư mục kết quả")
     ap.add_argument("--estimate", action="store_true", help="Chỉ in ước tính hạn mức rồi thoát")
+    ap.add_argument("--discover", help="Tìm kênh đang lên theo từ khóa, cách nhau bằng dấu phẩy (100 đơn vị mỗi từ khóa)")
+    ap.add_argument("--days", type=int, default=90, help="Với --discover: video đăng trong bao nhiêu ngày (mặc định 90)")
     a = ap.parse_args(argv)
+
+    if a.discover:
+        queries = [q.strip() for q in a.discover.split(",") if q.strip()][:10]
+        print(f"{len(queries)} từ khóa: khoảng {estimate_discover(len(queries), 25)} đơn vị hạn mức.", file=sys.stderr)
+        if a.estimate:
+            return 0
+        key = os.environ.get("YOUTUBE_API_KEY") or load_env(ROOT / ".env").get("YOUTUBE_API_KEY")
+        if not key:
+            print("Chưa có YOUTUBE_API_KEY trong .env (xem tools/README.md).", file=sys.stderr)
+            return 2
+        known = {c["handle"] for c in json.loads((ROOT / "tools" / "channels.json").read_text(encoding="utf-8"))["channels"]}
+        cands, used = discover(queries, a.days, key, dt.date.today(), exclude=known)
+        p = write_discover(cands, Path(a.out), dt.date.today(), a.days, queries, used)
+        print(f"Xong. {len(cands)} kênh, khoảng {used} đơn vị.\n  {p}", file=sys.stderr)
+        return 0
 
     handles = load_channels(ROOT / "tools" / "channels.json", a.group,
                             a.channels.split(",") if a.channels else None)
@@ -317,8 +457,8 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     today = dt.date.today()
-    rows, skipped, used = run(handles, a.videos, key, today)
-    csv_path, md_path = write_outputs(rows, Path(a.out), today, a.min, a.keyword, used, skipped)
+    rows, skipped, used, channels = run(handles, a.videos, key, today)
+    csv_path, md_path = write_outputs(rows, Path(a.out), today, a.min, a.keyword, used, skipped, channels)
     print(f"Xong. Đã dùng khoảng {used} đơn vị.\n  {md_path}\n  {csv_path}", file=sys.stderr)
     return 0
 
