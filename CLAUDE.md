@@ -1,6 +1,9 @@
 # Quy ước kênh — đọc trước khi làm bất cứ việc gì
 
 ## Kênh này là gì
+- **Tên kênh: The Weaker Hand** (chốt 30/11/2026). Handle dự kiến: **@TheWeakerHand**; tên miền dự kiến: theweakerhand.com.
+  Câu giới thiệu: *"How small nations negotiate with superpowers, and sometimes win."*
+  Viết đúng hoa thường "The Weaker Hand"; không dịch tên kênh sang tiếng Việt trong video.
 - Kênh YouTube lịch sử, **video bằng tiếng Anh**, khán giả mục tiêu: Mỹ, Anh, Úc, Canada.
 - Chủ đề: lịch sử Việt Nam và thế giới, kể qua các cuộc đàm phán.
 - Góc nhìn xuyên suốt: "How a small nation out-negotiated superpowers".

@@ -93,7 +93,7 @@ nói lên góc nhìn "nước nhỏ đàm phán với siêu cường".
 | **Underdog Diplomacy** | Dễ hiểu, nhưng chữ "underdog" hơi mang tính đánh giá. | @UnderdogDiplomacy: trống |
 | ~~Table of Giants~~, ~~The Back Channel~~, ~~The Long Game~~ | | Đã có người dùng |
 
-**Đề xuất: The Weaker Hand.** Câu giới thiệu kênh: *"How small nations negotiate with superpowers, and sometimes win."*
+**Đã chốt (30/11/2026): The Weaker Hand.** theweakerhand.com và weakerhand.com chưa ai đăng ký (kiểm tra RDAP 30/11/2026); thenegotiatingtable.com và thebambootable.com đã có người đăng ký. Câu giới thiệu kênh: *"How small nations negotiate with superpowers, and sometimes win."*
 Tên này dùng được cho cả Việt Nam, lịch sử thế giới và thời sự, và nghe như tên một chương trình tài liệu.
 
 "Trống" nghĩa là trang `youtube.com/@tên` trả về 404 lúc kiểm tra, không đảm bảo vẫn đăng ký được. Trước khi chốt, kiểm tra

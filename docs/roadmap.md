@@ -9,7 +9,9 @@
 | Tháng 5–6 | Xem analytics, giữ dạng video giữ chân tốt; thêm series lịch sử thế giới | Hướng tới 1.000 sub + 4.000 giờ xem | [ ] |
 
 ## Việc tuần 1
-- [ ] Chốt tên kênh
+- [x] Chốt tên kênh: **The Weaker Hand** (30/11/2026)
+- [ ] Giữ chỗ: Gmail, kênh YouTube (Brand Account, @TheWeakerHand), tên miền theweakerhand.com, TikTok/Instagram/X
+- [ ] Tra nhãn hiệu "The Weaker Hand" (USPTO)
 - [x] Chốt phong cách hình, ghi vào `CLAUDE.md` (30/11/2026)
 - [ ] Chọn 1 giọng đọc ElevenLabs cố định (cần gói trả phí để có quyền thương mại)
 - [x] Cài Remotion + skill chính thức (xem `remotion/README.md`)
