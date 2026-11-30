@@ -14,6 +14,7 @@ export type Shot = {
   from?: { x: number; y: number; zoom: number };
   to?: { x: number; y: number; zoom: number };
   invert?: boolean; // glass-plate negatives
+  color?: boolean; // keep colour (artworks); archive photos are shown in monochrome
   fit?: "cover" | "contain";
   // Show caption + credit on screen? Only when needed: the photo's date/place differs from what is being
   // narrated, it is a primary document shown as evidence, or it identifies who is who. Otherwise the credit
@@ -52,7 +53,7 @@ export const PhotoSequence: React.FC<{ shots: Shot[]; children?: React.ReactNode
                 objectPosition: `${x * 100}% ${y * 100}%`,
                 transform: `scale(${z})`,
                 transformOrigin: `${x * 100}% ${y * 100}%`,
-                filter: `${s.invert ? "invert(1) " : ""}grayscale(1) contrast(1.1) sepia(0.15)`,
+                filter: s.color ? "contrast(1.02)" : `${s.invert ? "invert(1) " : ""}grayscale(1) contrast(1.1) sepia(0.15)`,
               }}
             />
             <AbsoluteFill style={{ background: "radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0) 55%, rgba(20,17,15,0.55) 100%)" }} />

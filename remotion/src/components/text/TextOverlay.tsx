@@ -37,7 +37,7 @@ export const TextOverlay: React.FC<{
         style={{
           background:
             position === "center"
-              ? keyword ? "rgba(14,12,10,0.35)" : "rgba(14,12,10,0.68)"
+              ? keyword ? "rgba(14,12,10,0.5)" : "rgba(14,12,10,0.68)"
               : position === "bottom"
                 ? "linear-gradient(0deg, rgba(14,12,10,0.8) 0%, rgba(14,12,10,0.0) 55%)"
                 : "linear-gradient(90deg, rgba(14,12,10,0.82) 0%, rgba(14,12,10,0.45) 45%, rgba(14,12,10,0) 75%)",

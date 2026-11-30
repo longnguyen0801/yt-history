@@ -110,5 +110,22 @@ class TestTTS(unittest.TestCase):
                 self.assertEqual([c["text"] for c in calls], ["One prize, two men."])
 
 
+
+class QuoteAfterNameTest(unittest.TestCase):
+    def test_quote_after_name_keeps_name(self):
+        names = {"Lê Đức Thọ": "Lay Dook Taw"}
+        src = 'It went jointly to Henry Kissinger and Lê Đức Thọ, "for jointly having negotiated a cease fire in Vietnam in 1973."'
+        out = tts.to_speech(src, names)
+        self.assertIn("Lay Dook Taw", out)
+        self.assertIn("for jointly having negotiated", out)
+
+
+class PronAfterPhraseTest(unittest.TestCase):
+    def test_pron_after_phrase_not_repeated(self):
+        names = {"Điện Biên Phủ": "Dee-en Bee-en Foo"}
+        src = 'remembered as "Điện Biên Phủ in the air", "Dee-en Bee-en Foo", after the 1954 battle'
+        out = tts.to_speech(src, names)
+        self.assertEqual(out, 'remembered as "Dee-en Bee-en Foo in the air", after the 1954 battle')
+
 if __name__ == "__main__":
     unittest.main()

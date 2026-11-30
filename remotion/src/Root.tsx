@@ -19,6 +19,76 @@ export const RemotionRoot: React.FC = () => {
           defaultProps={{ timelineFile: "episodes/01-le-duc-tho-nobel/timeline-1-22.json" }}
           calculateMetadata={calculateEp01Metadata}
         />
+        <Composition
+          id="Ep01Part2"
+          component={Ep01}
+          durationInFrames={300}
+          fps={30}
+          width={1920}
+          height={1080}
+          defaultProps={{ timelineFile: "episodes/01-le-duc-tho-nobel/timeline-23-29.json" }}
+          calculateMetadata={calculateEp01Metadata}
+        />
+        <Composition
+          id="Ep01Part3"
+          component={Ep01}
+          durationInFrames={300}
+          fps={30}
+          width={1920}
+          height={1080}
+          defaultProps={{ timelineFile: "episodes/01-le-duc-tho-nobel/timeline-30-49.json" }}
+          calculateMetadata={calculateEp01Metadata}
+        />
+        <Composition
+          id="Ep01Part4"
+          component={Ep01}
+          durationInFrames={300}
+          fps={30}
+          width={1920}
+          height={1080}
+          defaultProps={{ timelineFile: "episodes/01-le-duc-tho-nobel/timeline-50-70.json" }}
+          calculateMetadata={calculateEp01Metadata}
+        />
+        <Composition
+          id="Ep01Part5"
+          component={Ep01}
+          durationInFrames={300}
+          fps={30}
+          width={1920}
+          height={1080}
+          defaultProps={{ timelineFile: "episodes/01-le-duc-tho-nobel/timeline-71-86.json" }}
+          calculateMetadata={calculateEp01Metadata}
+        />
+        <Composition
+          id="Ep01Part6"
+          component={Ep01}
+          durationInFrames={300}
+          fps={30}
+          width={1920}
+          height={1080}
+          defaultProps={{ timelineFile: "episodes/01-le-duc-tho-nobel/timeline-87-92.json" }}
+          calculateMetadata={calculateEp01Metadata}
+        />
+        <Composition
+          id="Ep01Ending"
+          component={Ep01}
+          durationInFrames={300}
+          fps={30}
+          width={1920}
+          height={1080}
+          defaultProps={{ timelineFile: "episodes/01-le-duc-tho-nobel/timeline-93-107.json" }}
+          calculateMetadata={calculateEp01Metadata}
+        />
+        <Composition
+          id="Ep01Full"
+          component={Ep01}
+          durationInFrames={300}
+          fps={30}
+          width={1920}
+          height={1080}
+          defaultProps={{ timelineFile: "episodes/01-le-duc-tho-nobel/timeline-1-107.json" }}
+          calculateMetadata={calculateEp01Metadata}
+        />
       </Folder>
       {/* Style comparison stills — "Paris, 1972: the secret channel". Not for publication. */}
       <Folder name="StyleTests">

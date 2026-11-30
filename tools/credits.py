@@ -49,6 +49,11 @@ def shots_in_order(scenes: str):
     for m in re.finditer(r'shot\(\s*' + STR + r',\s*' + STR + r',\s*((?:' + STR + r'|[A-Z0-9_]+)(?:\s*\+\s*(?:' + STR + r'|[A-Z0-9_]+))*)', scenes):
         file, caption, credit = m.group(1), m.group(2), resolve(m.group(3), consts)
         seen.setdefault(file, (caption, credit))
+    # Ảnh trong TwoAccounts: src: IMG + "file", credit: "caption · tác giả · giấy phép"
+    for m in re.finditer(r'src:\s*IMG\s*\+\s*' + STR + r',\s*credit:\s*' + STR, scenes):
+        file, full = m.group(1), m.group(2)
+        caption, _, credit = full.partition(" · ")
+        seen.setdefault(file, (caption, credit))
     return seen
 
 
@@ -76,7 +81,7 @@ def main(episode: str, scenes_path: str):
     missing = [f for f in shots if f not in rows]
     # Bản đầy đủ: mỗi ảnh một dòng (cho trang nguồn của kênh, và để kháng nghị khi bị khiếu nại)
     full = ["IMAGE SOURCES (full)", ""]
-    cc, pd = [], {}
+    cc, pd, attrib = [], {}, []
     for file, (caption, credit) in shots.items():
         url = (rows.get(file, {}).get("source_url") or "").split(" ; ")[0].strip()
         lic = next((k for k in CC_LINKS if k in credit), None)
@@ -90,6 +95,9 @@ def main(episode: str, scenes_path: str):
         if lic:
             # CC: bắt buộc ghi tác giả, nguồn, giấy phép
             cc.append(f"• {caption}: {holder[0]}, {lic} ({CC_LINKS[lic]}), via {url or 'Wikimedia Commons'}")
+        elif "attribution" in credit.lower():
+            # không phải public domain: giấy phép riêng của kho, bắt buộc ghi nguồn
+            attrib.append(f"• {caption}: {holder[0]}, via {url or 'Wikimedia Commons'}")
         else:
             key = archive_of(credit)
             pd.setdefault(key, 0)
@@ -97,6 +105,8 @@ def main(episode: str, scenes_path: str):
     short = ["IMAGE SOURCES", ""]
     if cc:
         short += ["Creative Commons:"] + cc + [""]
+    if attrib:
+        short += ["Used with attribution:"] + attrib + [""]
     short += ["Public domain: " + "; ".join(pd) + "."]
     short += ["", "Dates and places of photos are given on screen when they differ from the moment being narrated."]
     out = ep / "description-credits.md"

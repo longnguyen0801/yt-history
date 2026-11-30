@@ -91,7 +91,10 @@ def has_accent(s: str) -> bool:
 
 
 NAME_TOKEN = r"[A-ZÀ-ỸĐ][^\s,.\"“”]*"
-PAREN_PRON = re.compile(rf"((?:{NAME_TOKEN}\s?){{1,4}}),(?: roughly)? \"([^\"]+)\"(,?)")
+# Cách đọc ghi kèm: chỉ gồm các từ viết hoa chữ đầu ("Lay Dook Taw", "Dee-en Bee-en Foo"). Không bắt câu trích
+# đứng sau tên ("Lê Đức Thọ, "for jointly having negotiated...""), nếu không sẽ xoá mất tên.
+PRON_WORDS = r"[A-Z][A-Za-z'-]*(?: [A-Z][A-Za-z'-]*){0,5}"
+PAREN_PRON = re.compile(rf"((?:{NAME_TOKEN}\s?){{1,4}}),(?: roughly)? \"({PRON_WORDS})\"(,?)")
 INTRO_PRON = re.compile(rf"((?:{NAME_TOKEN}\s?){{1,4}})\. In English, roughly \"([^\"]+)\"\.")
 
 
@@ -111,6 +114,10 @@ def to_speech(text: str, names: dict[str, str]) -> str:
         text = text.replace(k, names[k])
     text = strip_accents(text)  # tên chưa có trong từ điển: bỏ dấu
     text = text.replace("“", '"').replace("”", '"').replace("’", "'")
+    # Cách đọc ghi kèm sau một cụm có chứa tên ("Điện Biên Phủ in the air", "Dee-en Bee-en Foo",): sau khi đổi tên,
+    # cụm đã chứa cách đọc rồi, nên bỏ phần ghi kèm để máy không đọc lặp hai lần.
+    for v in set(names.values()):
+        text = re.sub(r'("[^"]*' + re.escape(v) + r'[^"]*")\s*,\s*"' + re.escape(v) + r'"(,?)', r"\1\2", text)
     return re.sub(r"\s{2,}", " ", text).strip()
 
 
