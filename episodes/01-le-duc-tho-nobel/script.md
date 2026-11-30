@@ -2,7 +2,7 @@
 
 - **Target length:** 8–10 minutes (~1,200–1,500 words)
 - **Core question:** Why did Lê Đức Thọ turn down the Nobel Peace Prize, and what does that say about how the war actually ended?
-- **Status:** **draft 2** (30/11/2026). Revised after fact-checker and balance-reviewer reports. Not recorded.
+- **Status:** **draft 2.1** (30/11/2026). Draft 2 plus sources from the second researcher pass (facts 25–37). Not recorded.
 - **Structure for this episode:** two telegrams as bookends. It opens on Thọ's refusal (October 1973) and ends on Kissinger's
   attempt to return the prize (May 1975). Between them: the ceasefire the prize was given for, and how each side saw it.
 
@@ -35,7 +35,7 @@ One prize. Two telegrams. This is the story between them.
 
 His name was Lê Đức Thọ. In English, roughly "Lay Dook Taw". [1]
 
-He was born in 1911, in what is now Nam Hà province in northern Vietnam, when the country was under French rule. [1] [CẦN NGUỒN: "under French rule" và nguồn thứ hai cho nơi sinh]
+He was born in 1911, in Nam Định province in northern Vietnam, when the country was under French rule. [1] [30] [31]
 
 By the late 1960s he was a member of the Politburo, the ruling body of North Vietnam, officially the Democratic Republic of Vietnam. [20]
 
@@ -49,9 +49,9 @@ In the American record of the talks, he appears as "Special Advisor to and de fa
 
 {ON SCREEN: scan of the FRUS volume XLII list of persons, that line highlighted, with citation.}
 
-He negotiated on instructions from the Politburo in Hanoi. [CẦN NGUỒN: FRUS XLII, chú thích về điện Bộ Chính trị–Lê Đức Thọ]
+He negotiated on instructions from the Politburo in Hanoi. [34]
 
-The first Americans across the table were Averell Harriman and Cyrus Vance. [5] [CHƯA KIỂM CHỨNG: tên Harriman, Vance mới có ở FRUS 1964–68 tập VII, văn kiện 7; cần ghi thành dữ kiện riêng]
+The first Americans across the table were Averell Harriman and Cyrus Vance. [29]
 
 Then, in August 1969, a second channel opened. Secret. Away from the official talks.
 Henry Kissinger, President Nixon's National Security Adviser, began meeting Xuân Thủy in private. [20] [21]
@@ -78,15 +78,17 @@ North Vietnam, the Democratic Republic of Vietnam, signed by its foreign ministe
 
 South Vietnam, the Republic of Vietnam, signed by its foreign minister, Trần Văn Lắm, "Chun Van Lum".
 
-And the Provisional Revolutionary Government of the Republic of South Vietnam, signed by Nguyễn Thị Bình, "Nwen Tee Bing". [2] [CHƯA KIỂM CHỨNG: tên bốn người ký mới có baochinhphu.vn; cần văn bản Hiệp định (UN Treaty Series)]
+And the Provisional Revolutionary Government of the Republic of South Vietnam, signed by Nguyễn Thị Bình, "Nwen Tee Bing". [2] [28]
 
-The Provisional Revolutionary Government was formed in 1969 by the National Liberation Front, the movement Americans called the Viet Cong. Hanoi recognised it as a government. Washington and Saigon did not. [27] [CẦN NGUỒN]
+The Provisional Revolutionary Government was formed in 1969 by the National Liberation Front, the movement Americans called the Viet Cong, and allied groups. Hanoi recognised it as a government. Washington and Saigon did not. [27]
 
-> Ghi chú: Hiệp định có hai bản (bốn bên và hai bên). Nếu giữ đoạn bốn người ký, nói thêm một câu cho rõ, khi đã có nguồn.
+Because Saigon would not sign a document that named the Provisional Revolutionary Government, there was also a second, two-party version. Only Rogers and Nguyễn Duy Trinh signed it. [28]
+
+> Ghi chú: lý do có hai văn bản theo FRUS IX văn kiện 340 (dữ kiện 28). Nếu fact-checker thấy câu lý do chưa đủ nguồn, bỏ vế "Because...".
 
 Madame Bình's own story is our next episode.
 
-For Washington, the agreement delivered what it had sought for years: the last American combat troops left within sixty days, and American prisoners of war came home. [25] [CẦN NGUỒN]
+For Washington, the agreement delivered what it had sought for years: the last American troops left within sixty days, and American prisoners of war came home. [25]
 
 For Saigon, it left North Vietnamese troops inside the South. More on that later. [17]
 
@@ -126,9 +128,9 @@ Two of its five members, Helge Rognlien and Einar Hovdhaugen, resigned in protes
 
 Outside the committee, the reaction split.
 
-In Washington, President Nixon said the award recognised "the art of negotiation itself in the process of ending a war and laying the groundwork for peace." [24] [CHƯA KIỂM CHỨNG]
+In Washington, President Nixon said the award recognised "the art of negotiation itself in the process of ending a war and laying the groundwork for peace." [24]
 
-The New York Times called it the "Nobel war prize". Le Monde, in Paris, called it a "masquerade". [24] [CHƯA KIỂM CHỨNG]
+The New York Times criticised the choice in an editorial. [24] Le Monde, in Paris, called it a "masquerade". [24] [CHƯA KIỂM CHỨNG: chữ "masquerade" mới có TIME]
 
 In Saigon, a government spokesman welcomed the award to Kissinger, but, according to TIME magazine, mocked the choice of Lê Đức Thọ. [24] [CHƯA KIỂM CHỨNG]
 
@@ -158,7 +160,9 @@ By then he was also Secretary of State. [21]
 
 He did not go to Oslo. In a letter to the committee, he said the pressure of his work kept him away. [9]
 
-On 10 December 1973, at the ceremony, the American ambassador to Norway, Thomas Byrne, read Kissinger's remarks for him. [8] [9] [CHƯA KIỂM CHỨNG: tên Byrne mới có nobelprize.org]
+On 10 December 1973, at the ceremony, the American ambassador to Norway read Kissinger's remarks for him. [8] [9] [37]
+
+> Ghi chú: bỏ tên Thomas Byrne cho tới khi có nguồn thứ hai cho việc ông đọc lời cảm ơn (dữ kiện 37).
 
 In that letter, quoted at the ceremony, Kissinger wrote that the world shared the committee's hope that all parties would feel "morally responsible for turning the ceasefire in Vietnam into a lasting peace." [23]
 
@@ -185,13 +189,13 @@ To win him over, Nixon wrote to Thiệu in private:
 
 ## Ending · The second telegram (8:15–9:30)
 
-That retaliation never came. Nixon resigned in August 1974. And Congress had already barred new American military action in Indochina. [26] [CẦN NGUỒN]
+That retaliation never came. From August 1973, Congress had cut off funding for American combat in Indochina. And in August 1974, Nixon resigned. [26]
 
-In the spring of 1975, North Vietnamese forces launched a final offensive. [CẦN NGUỒN]
+In March 1975, North Vietnamese forces launched a final offensive. [32]
 
 On 30 April 1975, they entered Saigon, and the Republic of Vietnam surrendered. [22]
 
-In Hanoi, the day is remembered as Liberation Day. Many Vietnamese who left the country afterwards call it Black April. [22] [CẦN NGUỒN: cách gọi]
+In Vietnam, the day is marked as Liberation Day, or Reunification Day. Many Vietnamese who left the country afterwards call it Black April. [33]
 
 The next day, 1 May, Kissinger sent a telegram to the Nobel Committee, asking to return the prize. According to Reuters, which saw the cable in the committee's archive, he wrote that the peace sought through negotiation "has been overturned by force." [11] [CHƯA KIỂM CHỨNG: câu trích mới có Reuters]
 
@@ -220,11 +224,10 @@ Next time: Nguyễn Thị Bình, the woman who signed for the Provisional Revolu
 ---
 
 ## Việc cần làm trước khi thu âm
-1. **[CẦN NGUỒN]**: "under French rule"; chỉ thị của Bộ Chính trị; CPCMLT thành lập 1969 và ai công nhận [27]; quân Mỹ rút trong 60 ngày
-   và tù binh về nước [25]; Nixon từ chức, Case–Church [26]; chiến dịch mùa xuân 1975; cách gọi ngày 30/4.
-2. **[CHƯA KIỂM CHỨNG]**: tên bốn người ký (cần văn bản Hiệp định); Harriman, Vance; phản ứng tháng 10/1973 theo TIME [24]; tên Byrne;
-   thư Nixon (cần The Palace File); câu "overturned by force" (cần Guardian 2023 hoặc ảnh bản điện).
-3. **Tiếng nói còn thiếu:** CPCMLT bằng nguồn của chính họ (hồi ký Nguyễn Thị Bình); văn bản của chính VNCH; nguồn tự công bố phía VNDCCH
-   (Nhân Dân, TTXVN 10/1973).
-4. Cân nhắc thêm một câu có nguồn cho mỗi điểm: ném bom tháng 12/1972 (Linebacker II); thương vong dân thường sau ngừng bắn.
-5. Chạy lại fact-checker trên bản nháp 2 sau khi bổ sung nguồn.
+1. **[CHƯA KIỂM CHỨNG] còn lại:** "masquerade" (Le Monde), phát ngôn viên Sài Gòn, "Hanoi at first said nothing" (đều mới có TIME, dữ kiện 24);
+   thư Nixon gửi Thiệu (cần *The Palace File*); câu "overturned by force" (mới có Reuters, dữ kiện 11).
+2. **Tiếng nói còn thiếu:** CPCMLT bằng nguồn của chính họ (hồi ký Nguyễn Thị Bình; Trương Như Tảng, *A Vietcong Memoir*, ghi rõ ông viết
+   sau khi rời Việt Nam và phê phán Hà Nội); văn bản của chính VNCH (diễn văn Thiệu 12/12/1972); nguồn tự công bố phía VNDCCH (Nhân Dân 10/1973).
+3. Cân nhắc thêm một câu về ném bom 18–29/12/1972 (Linebacker II, dữ kiện 35, đã đủ nguồn cho ngày và tên gọi). Không đưa số thương vong
+   (dữ kiện 35, 36 còn chưa kiểm chứng).
+4. Chạy lại fact-checker trên bản nháp này.
