@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Đối thủ: video vượt trội</title>
+<style>
+  :root {
+    --paper: #F2E8D5; --card: #FBF7EE; --ink: #1E1B18; --muted: #6B645B; --line: #DDD2BC;
+    --red: #B3261E; --slate: #3E5C76; --gold: #C9A45C; --ok: #2F6B4A;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.45 -apple-system, "Inter", "Segoe UI", sans-serif; }
+  header { display: flex; align-items: center; gap: 16px; padding: 14px 24px; background: var(--ink); color: var(--paper); }
+  header h1 { margin: 0; font: 700 20px Georgia, "Playfair Display", serif; letter-spacing: .3px; }
+  .badge { font-size: 12px; padding: 3px 10px; border-radius: 999px; border: 1px solid currentColor; }
+  .badge.ok { color: #9FD3B4; } .badge.no { color: #F2B8B3; }
+  main { display: grid; grid-template-columns: 340px 1fr; gap: 20px; padding: 20px 24px; align-items: start; }
+  @media (max-width: 1000px) { main { grid-template-columns: 1fr; } }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px; margin-bottom: 16px; }
+  .card h2 { margin: 0 0 12px; font: 700 15px Georgia, serif; text-transform: uppercase; letter-spacing: 1.5px; color: var(--slate); }
+  label { display: block; font-size: 13px; color: var(--muted); margin: 10px 0 4px; }
+  input, select, textarea { width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: #fff; font: inherit; color: var(--ink); }
+  textarea { min-height: 60px; resize: vertical; }
+  .row { display: flex; gap: 10px; } .row > * { flex: 1; }
+  button { font: 600 14px inherit; padding: 9px 14px; border-radius: 6px; border: 1px solid var(--ink); background: var(--ink); color: var(--paper); cursor: pointer; }
+  button.secondary { background: transparent; color: var(--ink); }
+  button:disabled { opacity: .5; cursor: wait; }
+  .hint { font-size: 12px; color: var(--muted); margin-top: 6px; }
+  .err { color: var(--red); font-size: 13px; margin-top: 8px; white-space: pre-wrap; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; max-height: 220px; overflow: auto; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 4px 3px 10px; border: 1px solid var(--line); border-radius: 999px; background: #fff; font-size: 13px; }
+  .chip small { color: var(--muted); }
+  .chip button { padding: 0 7px; border: none; background: transparent; color: var(--muted); font-size: 15px; line-height: 1; }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .stat { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 10px; }
+  .stat b { display: block; font: 700 22px Georgia, serif; }
+  .stat span { font-size: 12px; color: var(--muted); }
+  .filters { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; margin-bottom: 10px; }
+  .filters > div { min-width: 140px; }
+  table { width: 100%; border-collapse: collapse; background: #fff; }
+  th, td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; font-size: 13.5px; }
+  th { position: sticky; top: 0; background: var(--card); cursor: pointer; user-select: none; white-space: nowrap; font-size: 12px; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); }
+  th.sorted { color: var(--ink); }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .mult { font-weight: 700; }
+  .mult.hot { color: var(--red); }
+  .thumb { width: 96px; height: 54px; object-fit: cover; border-radius: 4px; display: block; background: var(--line); }
+  td.title { min-width: 260px; }
+  .title a { color: var(--ink); text-decoration: none; } .title a:hover { text-decoration: underline; }
+  .kind { font-size: 11px; padding: 1px 6px; border-radius: 4px; border: 1px solid var(--line); color: var(--muted); }
+  .tablewrap { max-height: 70vh; overflow: auto; border: 1px solid var(--line); border-radius: 8px; }
+  .bar { height: 8px; background: var(--line); border-radius: 4px; position: relative; }
+  .bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; }
+  .traits td { font-size: 13px; }
+  .traits { display: block; overflow-x: auto; }
+  .empty { color: var(--muted); padding: 30px; text-align: center; }
+  .note { font-size: 12px; color: var(--muted); border-left: 3px solid var(--gold); padding-left: 10px; margin-top: 10px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Video vượt trội của kênh đối thủ</h1>
+  <span id="keyBadge" class="badge">…</span>
+  <span style="flex:1"></span>
+  <span class="hint" style="color:#C9BFAE">Chạy trên máy bạn · dữ liệu công khai qua YouTube Data API</span>
+</header>
+
+<main>
+  <section>
+    <div class="card">
+      <h2>Quét</h2>
+      <label>Kênh</label>
+      <select id="group"></select>
+      <label>Hoặc nhập handle (cách nhau bằng dấu phẩy)</label>
+      <textarea id="handles" placeholder="OverSimplified, HistoryMatters"></textarea>
+      <div class="row">
+        <div><label>Số video mỗi kênh</label><input id="videos" type="number" min="5" max="500" value="50"></div>
+        <div><label>Ngưỡng vượt trội</label><input id="min" type="number" step="0.1" min="1" value="1.8"></div>
+      </div>
+      <label>Từ khóa trong tiêu đề (tùy chọn)</label>
+      <input id="keywords" placeholder="vietnam, treaty, negotiat">
+      <div class="hint" id="estimate">…</div>
+      <div class="row" style="margin-top:12px">
+        <button id="runBtn">Quét</button>
+        <button id="demoBtn" class="secondary" title="Dữ liệu giả, không cần API key">Thử dữ liệu mẫu</button>
+      </div>
+      <div class="err" id="runErr"></div>
+    </div>
+
+    <div class="card">
+      <h2>Danh sách kênh</h2>
+      <div class="chips" id="chips"></div>
+      <div class="row" style="margin-top:10px">
+        <input id="newHandle" placeholder="handle, vd. HistoryHit">
+        <input id="newGroup" placeholder="nhóm" style="max-width:110px">
+      </div>
+      <div class="row" style="margin-top:8px">
+        <button class="secondary" id="addBtn">Thêm</button>
+        <button id="saveBtn">Lưu danh sách</button>
+      </div>
+      <div class="hint" id="chanMsg"></div>
+    </div>
+
+    <div class="card">
+      <h2>Báo cáo đã lưu</h2>
+      <select id="reports"></select>
+      <div class="hint">Chính sách YouTube giới hạn việc lưu lâu dữ liệu API. Nên quét lại thay vì dùng báo cáo cũ.</div>
+    </div>
+  </section>
+
+  <section>
+    <div class="card" id="summaryCard">
+      <h2>Kết quả</h2>
+      <div id="summary" class="empty">Chưa có kết quả. Bấm "Quét", hoặc "Thử dữ liệu mẫu" nếu chưa có API key.</div>
+    </div>
+
+    <div class="card" id="tableCard" hidden>
+      <div class="filters">
+        <div><label>Loại</label>
+          <select id="fKind"><option value="long">Video dài</option><option value="short">Shorts</option><option value="all">Tất cả</option></select></div>
+        <div><label>Kênh</label><select id="fChannel"><option value="">Tất cả</option></select></div>
+        <div><label>Vượt trội tối thiểu: <b id="fMinVal">1.0</b>x</label><input id="fMin" type="range" min="0" max="10" step="0.1" value="1"></div>
+        <div style="flex:1"><label>Tìm trong tiêu đề</label><input id="fText" placeholder="gõ để lọc…"></div>
+        <div id="fKwBox" hidden><label>&nbsp;</label><label style="margin:0;color:var(--ink)"><input type="checkbox" id="fKw" checked style="width:auto"> Chỉ video có từ khóa</label></div>
+        <div><label>&nbsp;</label><button class="secondary" id="csvBtn">Tải CSV</button></div>
+      </div>
+      <div class="tablewrap"><table id="tbl"><thead></thead><tbody></tbody></table></div>
+      <div class="note">Học mẫu hình (chủ đề, cách đặt câu hỏi, độ dài), không chép kịch bản hay cấu trúc từng video.
+        Video dưới 7 ngày tuổi không được tính vào trung vị.</div>
+    </div>
+  </section>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+const fmt = (n) => n == null ? "—" : n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n >= 1e3 ? Math.round(n / 1e3) + "K" : String(n);
+const dur = (s) => { const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return h ? `${h}:${String(m).padStart(2, "0")}:${String(x).padStart(2, "0")}` : `${m}:${String(x).padStart(2, "0")}`; };
+
+let channels = [], report = null, sort = { key: "multiple", dir: -1 };
+
+async function api(path, body) {
+  const r = await fetch(path, body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {});
+  const j = await r.json().catch(() => ({ error: "Phản hồi không hợp lệ" }));
+  if (!r.ok) throw new Error(j.error || r.statusText);
+  return j;
+}
+
+async function loadStatus() {
+  const s = await api("/api/status");
+  $("keyBadge").textContent = s.has_key ? "Đã có API key" : "Chưa có API key";
+  $("keyBadge").className = "badge " + (s.has_key ? "ok" : "no");
+  $("runBtn").disabled = !s.has_key;
+  $("runBtn").title = s.has_key ? "" : "Thêm YOUTUBE_API_KEY vào .env (xem tools/README.md), rồi tải lại trang";
+  channels = s.channels;
+  $("group").innerHTML = `<option value="">Mọi kênh trong danh sách (${channels.length})</option>` +
+    s.groups.map((g) => `<option value="${esc(g)}">Nhóm: ${esc(g)} (${channels.filter((c) => c.group === g).length})</option>`).join("");
+  renderChips(); estimate();
+}
+
+function renderChips() {
+  $("chips").innerHTML = channels.map((c, i) =>
+    `<span class="chip">${esc(c.handle)} <small>${esc(c.group)}</small><button data-i="${i}" title="Bỏ">×</button></span>`).join("")
+    || '<span class="hint">Danh sách trống</span>';
+  $("chips").querySelectorAll("button").forEach((b) => b.onclick = () => { channels.splice(+b.dataset.i, 1); renderChips(); $("chanMsg").textContent = "Chưa lưu"; });
+}
+
+function form() {
+  return { group: $("group").value, handles: $("handles").value.trim(), videos: +$("videos").value,
+           min: +$("min").value, keywords: $("keywords").value };
+}
+
+let estTimer;
+function estimate() {
+  clearTimeout(estTimer);
+  estTimer = setTimeout(async () => {
+    try { const e = await api("/api/estimate", form()); $("estimate").textContent = `${e.channels} kênh · khoảng ${e.units} đơn vị hạn mức (miễn phí 10.000/ngày)`; }
+    catch (err) { $("estimate").textContent = err.message; }
+  }, 250);
+}
+["group", "handles", "videos"].forEach((id) => $(id).addEventListener("input", estimate));
+
+async function run(demo) {
+  $("runErr").textContent = ""; $("runBtn").disabled = $("demoBtn").disabled = true;
+  $("summary").className = "empty"; $("summary").textContent = demo ? "Đang tạo dữ liệu mẫu…" : "Đang quét… (mỗi kênh vài giây)";
+  try { showReport(await api("/api/run", { ...form(), demo })); loadReports(); }
+  catch (err) { $("runErr").textContent = err.message; $("summary").textContent = "Không chạy được."; }
+  finally { $("demoBtn").disabled = false; loadStatus(); }
+}
+$("runBtn").onclick = () => run(false);
+$("demoBtn").onclick = () => run(true);
+
+$("addBtn").onclick = () => {
+  const h = $("newHandle").value.trim().replace(/^@/, ""), g = $("newGroup").value.trim().toLowerCase() || "other";
+  if (!/^[A-Za-z0-9._-]{1,100}$/.test(h)) { $("chanMsg").textContent = "Handle không hợp lệ"; return; }
+  if (channels.some((c) => c.handle.toLowerCase() === h.toLowerCase())) { $("chanMsg").textContent = "Đã có trong danh sách"; return; }
+  channels.push({ handle: h, group: g }); $("newHandle").value = ""; renderChips(); $("chanMsg").textContent = "Chưa lưu";
+};
+$("saveBtn").onclick = async () => {
+  try { await api("/api/channels", { channels }); $("chanMsg").textContent = "Đã lưu vào tools/channels.json"; loadStatus(); }
+  catch (err) { $("chanMsg").textContent = err.message; }
+};
+
+async function loadReports() {
+  const { reports } = await api("/api/reports");
+  $("reports").innerHTML = '<option value="">— chọn báo cáo —</option>' + reports.map((r) => `<option>${esc(r)}</option>`).join("");
+}
+$("reports").onchange = async () => { if ($("reports").value) showReport(await api("/api/report/" + encodeURIComponent($("reports").value))); };
+
+function showReport(r) {
+  report = r;
+  const s = r.summary, rows = r.rows;
+  const longs = rows.filter((x) => x.kind === "long" && x.multiple != null && x.age_days >= 7);
+  const hot = longs.filter((x) => x.multiple >= s.min);
+  const traits = s.traits.length ? `
+    <h2 style="margin-top:18px">Đặc điểm tiêu đề: nhóm vượt trội so với toàn bộ video dài</h2>
+    <table class="traits"><tr><th>Đặc điểm</th><th>Nhóm vượt trội</th><th>Toàn bộ</th></tr>
+    ${s.traits.map((t) => `<tr><td>${esc(t.name)}</td>
+      <td><div class="bar"><i style="width:${t.top * 100}%;background:var(--red)"></i></div> ${Math.round(t.top * 100)}%</td>
+      <td><div class="bar"><i style="width:${t.all * 100}%;background:var(--slate)"></i></div> ${Math.round(t.all * 100)}%</td></tr>`).join("")}
+    </table><div class="note">Chỉ mô tả chữ trên tiêu đề, không phải lý do video nổi.</div>` : "";
+  $("summary").className = "";
+  $("summary").innerHTML = `
+    <div class="stats">
+      <div class="stat"><b>${s.channels.length}</b><span>kênh${r.demo ? " (dữ liệu mẫu)" : ""}</span></div>
+      <div class="stat"><b>${rows.length}</b><span>video</span></div>
+      <div class="stat"><b>${hot.length}</b><span>video dài từ ${s.min}x</span></div>
+      <div class="stat"><b>${r.quota_used}</b><span>đơn vị hạn mức · ${esc(r.date)}</span></div>
+    </div>
+    ${r.skipped?.length ? `<div class="err">Không tìm thấy: ${r.skipped.map(esc).join(", ")}</div>` : ""}
+    ${r.files?.length ? `<div class="hint">Đã ghi: ${r.files.map(esc).join(" · ")}</div>` : ""}
+    ${traits}`;
+  $("fChannel").innerHTML = '<option value="">Tất cả</option>' + s.channels.map((c) => `<option>${esc(c.channel)}</option>`).join("");
+  $("fMin").value = Math.min(s.min, 10); $("fMinVal").textContent = (+$("fMin").value).toFixed(1);
+  $("fKwBox").hidden = !(s.keywords && s.keywords.length);
+  $("tableCard").hidden = false;
+  renderTable();
+}
+
+const COLS = [
+  { key: "thumb", label: "", sort: false },
+  { key: "multiple", label: "Gấp", num: true },
+  { key: "views", label: "Lượt xem", num: true },
+  { key: "median", label: "Trung vị kênh", num: true },
+  { key: "title", label: "Tiêu đề" },
+  { key: "channel", label: "Kênh" },
+  { key: "seconds", label: "Dài", num: true },
+  { key: "age_days", label: "Tuổi (ngày)", num: true },
+  { key: "views_per_day", label: "Xem/ngày", num: true },
+];
+
+function filtered() {
+  const kind = $("fKind").value, ch = $("fChannel").value, min = +$("fMin").value, q = $("fText").value.trim().toLowerCase();
+  const kw = (report.summary.keywords || []).map((k) => k.toLowerCase());
+  return report.rows.filter((r) =>
+    (kind === "all" || r.kind === kind) && (!ch || r.channel === ch) &&
+    (r.multiple ?? 0) >= min && (!q || r.title.toLowerCase().includes(q)) &&
+    (!kw.length || !$("fKw").checked || kw.some((k) => r.title.toLowerCase().includes(k))));
+}
+
+function renderTable() {
+  const rows = filtered().sort((a, b) => {
+    const x = a[sort.key], y = b[sort.key];
+    if (x == null) return 1; if (y == null) return -1;
+    return (typeof x === "string" ? x.localeCompare(y) : x - y) * sort.dir;
+  });
+  $("tbl").querySelector("thead").innerHTML = "<tr>" + COLS.map((c) =>
+    `<th data-k="${c.key}" class="${sort.key === c.key ? "sorted" : ""}">${c.label}${sort.key === c.key ? (sort.dir < 0 ? " ↓" : " ↑") : ""}</th>`).join("") + "</tr>";
+  $("tbl").querySelectorAll("th").forEach((th) => {
+    const col = COLS.find((c) => c.key === th.dataset.k);
+    if (col.sort === false) return;
+    th.onclick = () => { sort = { key: col.key, dir: sort.key === col.key ? -sort.dir : (col.num ? -1 : 1) }; renderTable(); };
+  });
+  const min = report.summary.min;
+  $("tbl").querySelector("tbody").innerHTML = rows.slice(0, 500).map((r) => {
+    const url = "https://www.youtube.com/watch?v=" + encodeURIComponent(r.id);
+    return `<tr>
+      <td><a href="${url}" target="_blank" rel="noopener"><img class="thumb" loading="lazy" alt="" src="https://i.ytimg.com/vi/${encodeURIComponent(r.id)}/mqdefault.jpg" onerror="this.style.visibility='hidden'"></a></td>
+      <td class="num mult ${r.multiple >= min ? "hot" : ""}">${r.multiple == null ? "—" : r.multiple.toFixed(1) + "x"}</td>
+      <td class="num">${fmt(r.views)}</td><td class="num">${fmt(r.median)}</td>
+      <td class="title"><a href="${url}" target="_blank" rel="noopener">${esc(r.title)}</a> <span class="kind">${r.kind === "short" ? "Short" : "dài"}</span></td>
+      <td>${esc(r.channel)}</td><td class="num">${dur(r.seconds)}</td><td class="num">${r.age_days}</td><td class="num">${fmt(r.views_per_day)}</td></tr>`;
+  }).join("") || `<tr><td colspan="${COLS.length}" class="empty">Không có video khớp bộ lọc</td></tr>`;
+}
+["fKind", "fChannel", "fText", "fKw"].forEach((id) => $(id).addEventListener("input", renderTable));
+$("fMin").addEventListener("input", () => { $("fMinVal").textContent = (+$("fMin").value).toFixed(1); renderTable(); });
+
+$("csvBtn").onclick = () => {
+  const cols = ["channel", "title", "kind", "multiple", "views", "median", "views_per_day", "age_days", "seconds", "published", "id"];
+  const q = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  const csv = [cols.join(","), ...filtered().map((r) => cols.map((c) => q(c === "id" ? "https://www.youtube.com/watch?v=" + r.id : r[c])).join(","))].join("\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob(["﻿" + csv], { type: "text/csv" }));
+  a.download = `outliers-${report.date}.csv`; a.click();
+};
+
+loadStatus(); loadReports();
+</script>
+</body>
+</html>

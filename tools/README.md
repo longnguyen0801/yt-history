@@ -1,0 +1,63 @@
+# tools/
+
+Script nhỏ cho các bước máy móc trong `docs/pipeline-plan.md`. Chỉ dùng thư viện chuẩn của Python 3, không cần cài gì thêm.
+
+## competitors.py — tìm video vượt trội của kênh đối thủ (bước 1)
+
+**Độ vượt trội** = lượt xem của video / trung vị lượt xem các video cùng loại của **chính kênh đó**. Nhờ vậy so được kênh
+nhỏ với kênh lớn. Video dài và Shorts (≤ 3 phút) tính riêng. Video dưới 7 ngày tuổi không đưa vào trung vị.
+
+### Lấy API key (một lần, miễn phí)
+1. Vào Google Cloud Console, tạo một dự án.
+2. Mục "APIs & Services" → "Library" → bật **YouTube Data API v3**.
+3. "Credentials" → "Create credentials" → "API key". Nên giới hạn key chỉ dùng cho YouTube Data API v3.
+4. Thêm vào file `.env` ở gốc repo (file này không bao giờ được commit):
+   ```
+   YOUTUBE_API_KEY=key-của-bạn
+   ```
+
+Bạn tự làm các bước này. Không dán key vào chat hay vào bất kỳ file nào khác.
+
+### Chạy bằng giao diện web (dễ nhất)
+```bash
+python3 tools/competitors_web.py
+```
+Rồi mở http://127.0.0.1:8765 trên trình duyệt. Trang này chỉ chạy trên máy bạn; API key đọc từ `.env` và không bao giờ gửi ra trình duyệt.
+- Chọn nhóm kênh hoặc gõ handle, số video, ngưỡng, từ khóa → bấm **Quét**. Ước tính hạn mức hiện ngay dưới form.
+- Chưa có key thì bấm **Thử dữ liệu mẫu** để xem giao diện.
+- Bảng kết quả: bấm tiêu đề cột để sắp xếp; lọc theo loại (video dài/Shorts), kênh, ngưỡng, chữ trong tiêu đề; **Tải CSV** theo bộ lọc.
+- Sửa danh sách kênh ngay trên trang (Thêm, ×, **Lưu danh sách** ghi vào `tools/channels.json`).
+- Báo cáo đã lưu nằm trong `research/` (không đưa lên GitHub).
+
+### Chạy bằng dòng lệnh
+```bash
+python3 tools/competitors.py --estimate                  # xem tốn bao nhiêu hạn mức, chưa gọi API
+python3 tools/competitors.py                             # quét mọi kênh trong tools/channels.json
+python3 tools/competitors.py --group history --videos 100
+python3 tools/competitors.py --keyword vietnam --keyword treaty --keyword negotiat
+```
+Kết quả nằm ở `research/`:
+- `outliers-<ngày>.md`: bản tóm tắt để đọc (top video dài vượt trội, đặc điểm tiêu đề, lọc từ khóa, top từng kênh).
+- `outliers-<ngày>.csv`: toàn bộ video, mở bằng Excel hoặc Google Sheets.
+
+### Hạn mức
+Mặc định 10.000 đơn vị mỗi ngày. Script chỉ dùng các lệnh 1 đơn vị (`channels`, `playlistItems`, `videos`) và **không** dùng
+tìm kiếm theo từ khóa (100 đơn vị mỗi lần). Quét 16 kênh × 50 video tốn khoảng 48 đơn vị.
+
+### Sửa danh sách kênh
+`tools/channels.json`: mỗi dòng một handle (không cần @) và một nhóm. Muốn quét kênh tạm thời thì dùng
+`--channels TenKenh1,TenKenh2`.
+
+### Lưu ý
+- Chỉ đọc dữ liệu công khai, không đăng nhập, không ghi gì lên YouTube.
+- Chính sách dành cho nhà phát triển của YouTube có giới hạn việc lưu dữ liệu lấy từ API lâu dài (theo hiểu biết hiện tại:
+  phải làm mới hoặc xóa sau một thời gian, khoảng 30 ngày). Đọc lại chính sách trước khi lưu kết quả lâu; cách an toàn là
+  chạy lại khi cần thay vì giữ file cũ.
+- Bảng "đặc điểm tiêu đề" chỉ mô tả chữ trên tiêu đề, không giải thích vì sao video nổi.
+- Học mẫu hình, không chép kịch bản (CLAUDE.md).
+
+### Test
+```bash
+python3 -m unittest tools/test_competitors.py
+```
+Test dùng dữ liệu giả, không cần API key.

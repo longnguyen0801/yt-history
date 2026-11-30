@@ -9,6 +9,8 @@ assets/audio/
 assets/video/
 out/
 renders/
+# Kết quả quét YouTube API: không lưu lâu trên GitHub (chính sách dữ liệu API)
+research/
 *.mp4
 *.mov
 *.wav
@@ -26,3 +28,4 @@ build/
 Thumbs.db
 .idea/
 .vscode/
+__pycache__/

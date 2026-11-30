@@ -1,0 +1,21 @@
+{
+  "_note": "Danh sách kênh tham khảo. Thêm hoặc bớt handle (không cần @). 'group' để lọc khi chạy: --group history",
+  "channels": [
+    {"handle": "KingsandGenerals", "group": "history"},
+    {"handle": "OverSimplified", "group": "history"},
+    {"handle": "TheArmchairHistorian", "group": "history"},
+    {"handle": "SimpleHistory", "group": "history"},
+    {"handle": "EpicHistoryTV", "group": "history"},
+    {"handle": "HistoriaCivilis", "group": "history"},
+    {"handle": "HistoryMatters", "group": "history"},
+    {"handle": "FeatureHistory", "group": "history"},
+    {"handle": "BazBattles", "group": "history"},
+    {"handle": "RealLifeLore", "group": "geopolitics"},
+    {"handle": "CaspianReport", "group": "geopolitics"},
+    {"handle": "johnnyharris", "group": "geopolitics"},
+    {"handle": "PolyMatter", "group": "geopolitics"},
+    {"handle": "TLDRnewsGLOBAL", "group": "geopolitics"},
+    {"handle": "Kraut_the_Parrot", "group": "geopolitics"},
+    {"handle": "Asianometry", "group": "asia"}
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "competitors-web",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": ["tools/competitors_web.py"],
+      "port": 8765
+    }
+  ]
+}
