@@ -62,7 +62,10 @@
     Không in lại câu mà lời đọc vừa nói. Ngày hoặc con số quan trọng: một chữ lớn giữa màn hình.
   - **Chú thích ảnh trên hình chỉ khi cần:** năm hoặc nơi chụp khác điều đang kể; tài liệu gốc đưa ra làm bằng chứng;
     cần xác định ai là ai. Ảnh lặp lại chỉ chú thích lần đầu. Các ảnh còn lại ghi nguồn trong phần mô tả video:
-    chạy `tools/credits.py` (ảnh CC BY/BY-SA ghi riêng tác giả và giấy phép; ảnh public domain gộp theo kho).
+    chạy `tools/credits.py` (ảnh CC BY/BY-SA ghi riêng tác giả và giấy phép; ảnh public domain **không** ghi trong mô tả,
+    chỉ ghi trong `credits-full.md` để kháng nghị).
+  - **Mô tả video gọn (chốt 1/12/2026, từ tập 02):** câu mở và chapter ở trên; mục nguồn chỉ 2–3 nguồn chính,
+    danh sách đầy đủ nằm trong `sources.md` của tập. Ghi công ảnh CC luôn giữ (giấy phép bắt buộc).
   - **Nhạc nền** nằm dưới lời đọc khoảng 18 dB, chỉ to lên ở khoảng nghỉ dài (chuyển phần, thẻ chương).
 
 ## An toàn kênh (kiếm tiền, bản quyền, report)

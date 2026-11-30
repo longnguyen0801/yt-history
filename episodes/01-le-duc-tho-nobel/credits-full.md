@@ -56,3 +56,5 @@ IMAGE SOURCES (full)
 • B-52 wreckage, Hữu Tiệp lake, Hanoi, photographed 2012. calflier001 · CC BY-SA 2.0. Licence: https://creativecommons.org/licenses/by-sa/2.0/ Source: https://commons.wikimedia.org/wiki/File%3AB52_WRECKAGE_B52_VICTORY_CENTRE_HUU_TIEP_LAKE_BA_DINH_DISTRICT_HANOI_VIETNAM_FEB_2012_%286817995688%29.jpg
 • Reunification Palace, Ho Chi Minh City, photographed 2013. Diego Delso · CC BY-SA 3.0. Licence: https://creativecommons.org/licenses/by-sa/3.0/ Source: https://commons.wikimedia.org/wiki/File%3APalacio_de_la_Reunificaci%C3%B3n%2C_Ciudad_Ho_Chi_Minh%2C_Vietnam%2C_2013-08-14%2C_DD_07.JPG
 • USS Blue Ridge lowers a boat to help evacuate refugees, 1 May 1975. U.S. Navy · public domain. Source: https://commons.wikimedia.org/wiki/File%3AUSS_Blue_Ridge_lowers_boat_to_assist_in_refugee_evacuation.jpg
+
+Public domain, by archive: U.S. Department of State (3); U.S. National Archives (NARA) (19); U.S. Marine Corps (2); Bibliothèque nationale de France (Gallica) (3); Service géographique de l'Indochine (1); Wikimedia Commons (14); Vietnam National Museum of History (1); National Archives of Vietnam (Centre III) (1).

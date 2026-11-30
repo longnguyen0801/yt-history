@@ -45,11 +45,29 @@ Danh sách soạn ngày 30/11/2026; địa chỉ web có thể đổi, mở lạ
 | UN Archives | Hồ sơ Liên Hợp Quốc |
 | nobelprize.org | Thông tin giải, diễn văn; hồ sơ đề cử mở sau 50 năm |
 
+## Kho ảnh mở ở châu Âu (thêm 1/12/2026, xem `docs/copyright-research-2026-12-01.md`)
+Nhiều nhân vật phía Việt Nam đi thăm các nước XHCN và trung lập; ảnh của các kho này thường có giấy phép mở.
+| Kho | Giấy phép | Ghi chú |
+|---|---|---|
+| Nationaal Archief / Anefo, Hà Lan (nationaalarchief.nl/onderzoeken/fotocollectie) | CC0 (kiểm từng ảnh) | Ảnh 1945–1989; vd. thành viên MTDTGP ở Amsterdam 1970 |
+| Bundesarchiv, Đức (bild.bundesarchiv.de) | Ảnh đã tặng Commons: CC BY-SA 3.0 de; còn lại phải mua | Ảnh ADN (CHDC Đức) về các đoàn Việt Nam |
+| Fototeca online a comunismului românesc (fototeca.iiccmer.ro) | Ghi nguồn bắt buộc; chân trang "bảo lưu mọi quyền": xin xác nhận bằng email | Ceaușescu tiếp bà Bình 1971 |
+| Fortepan, Hungary (fortepan.hu) | CC BY-SA (kiểm từng ảnh) | Ảnh Sài Gòn 1973 của thành viên ICCS Hungary |
+| DigitaltMuseum, Riksarkivet (Thụy Điển); Finna (Phần Lan); Europeana | Theo từng ảnh, nhiều ảnh CC BY | Hội nghị Stockholm về Việt Nam 1969 |
+| UN Photo (media.un.org/photo) | Trả phí: 70 USD/ảnh cho video | |
+
+**Quy tắc khi lấy ảnh** (rút từ các vụ đã xảy ra):
+- Lấy ảnh public domain từ kho gốc, không lấy từ Getty, Alamy hay Pond5.
+- Chụp lại trang giấy phép lúc tải ảnh.
+- Ảnh trên Commons phải truy được tới kho gốc. Nếu nguồn ghi là eBay, báo, AP hay Getty thì coi là có bản quyền.
+- Không dùng ảnh tô màu.
+- Ảnh VNDCCH, CPCMLT thập niên 1960–70 còn bản quyền 75 năm kể từ lần công bố đầu (Luật SHTT, Điều 27): phải xin phép.
+
 ## Gợi ý tìm cho các tập đã lên kế hoạch
 | Tập | Phía Việt Nam | Phía bên kia |
 |---|---|---|
 | 01 Nobel, Paris 1973 | Sách Lưu Văn Lợi – Nguyễn Anh Vũ; Văn kiện Đảng | FRUS 1969–1976 tập XLII (các cuộc gặp kín Kissinger–Lê Đức Thọ); nobelprize.org |
-| 02 Madame Bình | Hồi ký Nguyễn Thị Bình; Bảo tàng Phụ nữ Việt Nam | FRUS; ảnh NARA tại lễ ký 27/1/1973 |
+| 02 Madame Bình | Hồi ký Nguyễn Thị Bình; Bảo tàng Phụ nữ Việt Nam (khoảng 500 ảnh ngoại giao do bà tặng, phải xin phép) | FRUS; ảnh NARA tại lễ ký 27/1/1973 (Nixon WHPO cuộn E0119); kho Thụy Điển (Stockholm 1969) |
 | 04 Fontainebleau 1946 | Văn kiện, thư Hồ Chí Minh | Archives diplomatiques; ANOM |
 | 05 Geneva 1954 | Văn kiện phía Việt Nam Dân chủ Cộng hòa | FRUS 1952–1954; Wilson Center (biên bản phía Trung Quốc, Liên Xô) |
 | Bạch Đằng 1288 | *Đại Việt sử ký toàn thư* | *Nguyên sử* |

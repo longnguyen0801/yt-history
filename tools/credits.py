@@ -6,7 +6,8 @@ giấy phép (đủ điều kiện ghi công "hợp lý với phương tiện" c
 
     python3 tools/credits.py 01-le-duc-tho-nobel remotion/src/episodes/ep01/scenes.tsx
 
-Ghi ra episodes/<tập>/description-credits.md. Báo lỗi (exit 1) nếu ảnh dùng trong video chưa có dòng trong assets.csv.
+Ghi ra episodes/<tập>/description-credits.md (chỉ ảnh bắt buộc ghi công: CC và kho yêu cầu ghi nguồn)
+và credits-full.md (mọi ảnh, kể cả public domain, để kháng nghị). Báo lỗi (exit 1) nếu ảnh dùng trong video chưa có dòng trong assets.csv.
 """
 
 import csv
@@ -102,13 +103,16 @@ def main(episode: str, scenes_path: str):
             key = archive_of(credit)
             pd.setdefault(key, 0)
             pd[key] += 1
-    short = ["IMAGE SOURCES", ""]
-    if cc:
-        short += ["Creative Commons:"] + cc + [""]
-    if attrib:
-        short += ["Used with attribution:"] + attrib + [""]
-    short += ["Public domain: " + "; ".join(pd) + "."]
-    short += ["", "Dates and places of photos are given on screen when they differ from the moment being narrated."]
+    # Mô tả chỉ ghi ảnh mà giấy phép bắt ghi công (CC, kho yêu cầu ghi nguồn). Ảnh public domain không bắt buộc:
+    # không đưa vào mô tả (chủ kênh chốt 1/12/2026), vẫn có đủ từng ảnh trong credits-full.md để kháng nghị.
+    full += ["", "Public domain, by archive: " + "; ".join(f"{k} ({v})" for k, v in pd.items()) + "."]
+    short = []
+    if cc or attrib:
+        short = ["IMAGE CREDITS", ""]
+        if cc:
+            short += cc
+        if attrib:
+            short += attrib
     out = ep / "description-credits.md"
     out.write_text("\n".join(short) + "\n", encoding="utf-8")
     (ep / "credits-full.md").write_text("\n".join(full) + "\n", encoding="utf-8")
