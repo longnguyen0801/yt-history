@@ -86,12 +86,26 @@ def chapters(segs: list[dict], names: dict[str, str] | None = None) -> str:
     return "\n".join(out)
 
 
+def chapter_names(ep: Path) -> dict:
+    """Tên chương YouTube cho từng phần. episodes/<tập>/chapter-names.json nếu có ({"Cold open": "..."});
+    không có thì chương đầu (Cold open) lấy tiêu đề '# ' của script.md."""
+    f = ep / "chapter-names.json"
+    if f.exists():
+        return json.loads(f.read_text(encoding="utf-8"))
+    script = ep / "script.md"
+    if script.exists():
+        m = re.search(r"^# (.+)$", script.read_text(encoding="utf-8"), re.M)
+        if m:
+            return {"Cold open": m.group(1).strip()}
+    return {}
+
+
 def main(episode: str, timeline: str):
     ep = ROOT / "episodes" / episode
     tl = json.loads((ROOT / "remotion" / "public" / "episodes" / episode / timeline).read_text(encoding="utf-8"))
     segs = tl["segments"]
     (ep / f"{episode}.en.srt").write_text(build_srt(segs), encoding="utf-8")
-    (ep / "chapters.txt").write_text(chapters(segs, {"Cold open": "One prize, two telegrams"}) + "\n", encoding="utf-8")
+    (ep / "chapters.txt").write_text(chapters(segs, chapter_names(ep)) + "\n", encoding="utf-8")
     print(f"{len(segs)} đoạn → {episode}.en.srt, chapters.txt")
 
 

@@ -1,0 +1,23 @@
+{
+ "gates": {
+  "script": {
+   "date": "2026-12-01",
+   "note": "chủ kênh: \"Soát rồi thu\" (01/12/2026), sau khi fact-checker soát 6 câu mới"
+  }
+ },
+ "runs": [
+  {
+   "date": "2026-12-01T00:28:40",
+   "steps": [
+    {
+     "step": "narration",
+     "ok": true
+    },
+    {
+     "step": "subtitles",
+     "ok": true
+    }
+   ]
+  }
+ ]
+}

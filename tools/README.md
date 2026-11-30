@@ -99,6 +99,21 @@ nhịp hình đo trên ảnh xem trước (storyboard) của YouTube; lời tho�
 
 Test: `cd tools && python3 -m unittest test_video_analysis` (dữ liệu giả, không gọi mạng).
 
+## episode.py — một tập đang ở bước nào, chạy phần máy móc (skill `/episode`)
+
+```bash
+python3 tools/episode.py status 02-nguyen-thi-binh            # 10 bước + 3 cổng: bước nào xong, bước tiếp theo
+python3 tools/episode.py approve 02-nguyen-thi-binh script --note "..."   # ghi cổng duyệt (chỉ khi chủ kênh đồng ý)
+python3 tools/episode.py build 02-nguyen-thi-binh             # ghép lời, phụ đề, chapter, credit (không tốn credit)
+python3 tools/episode.py build 02-nguyen-thi-binh --yes-tts --render     # thu giọng thật và render bản nháp
+```
+- Đọc trạng thái từ chính các file của tập; chỉ các cổng duyệt và lịch sử chạy ghi vào `episodes/<tập>/state.json`.
+- `build` **chặn** nếu cổng 2 (duyệt kịch bản) chưa ghi; **dừng** trước khi thu giọng nếu thiếu `--yes-tts` và in số credit.
+  Mỗi bước bỏ qua nếu kết quả đã mới hơn đầu vào, nên chạy lại không tốn gì.
+- Không viết kịch bản, không chọn ảnh: các bước đó do agent và chủ kênh làm (xem `.claude/skills/episode/SKILL.md`).
+- Tên chương YouTube: `episodes/<tập>/chapter-names.json` nếu có, không thì chương đầu lấy tiêu đề `# ` của `script.md`.
+- Test: `python3 -m unittest tools/test_episode.py`.
+
 ## tts.py — đọc kịch bản thành giọng nói (ElevenLabs)
 
 Giọng, model và thông số nằm ở `tools/tts_config.json` (giọng kênh: Daniel Santorro, xem mục "Giọng đọc" trong CLAUDE.md).

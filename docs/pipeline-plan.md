@@ -1,4 +1,7 @@
-# Kế hoạch công cụ làm video chạy trên máy (chưa code)
+# Kế hoạch công cụ làm video chạy trên máy
+
+> **Cập nhật 01/12/2026:** đã có `tools/episode.py` (trạng thái, cổng duyệt, chạy phần máy móc) và skill `/episode`
+> (`.claude/skills/episode/SKILL.md`). Tập 02 là lần chạy thật đầu tiên. Xem bảng "Lộ trình xây" bên dưới.
 
 Nguồn: cuộc trò chuyện "Kênh YouTube tương tự" trên claude.ai (30/11/2026), đối chiếu với tiến độ trong repo ngày 30/11/2026.
 Đây là kế hoạch để xem xét, **chưa viết dòng code nào**.
@@ -57,9 +60,9 @@ Bước 8 là chìa khóa kỹ thuật: ElevenLabs có lệnh trả về giọng
 ## Lộ trình xây
 | Giai đoạn | Việc | Tình trạng |
 |---|---|---|
-| 1 | Làm tập 01 bằng tay, đi đủ 10 bước, ghi lại bước nào tốn thời gian | **Đang làm** (tập 01 ở cổng 2) |
-| 2 | Viết 3 script: đối thủ, giọng đọc, render | Chưa |
-| 3 | Gom thành skill `/episode` với 3 cổng duyệt | Chưa |
+| 1 | Làm tập 01 bằng tay, đi đủ 10 bước, ghi lại bước nào tốn thời gian | **Xong** (tập 01 đã lên lịch đăng) |
+| 2 | Viết 3 script: đối thủ, giọng đọc, render | **Xong**: `competitors.py`, `tts.py` + `narration.py` + `subtitles.py` + `credits.py`; render qua `episode.py build --render` |
+| 3 | Gom thành skill `/episode` với 3 cổng duyệt | **Đang làm** (01/12/2026): `tools/episode.py` + skill; chạy thử trên tập 02. Còn: `brief.md` mẫu, kiểm render đủ bài |
 | 4 | Thêm cắt Shorts và báo cáo sau khi đăng | Chưa |
 
 Ước chừng giai đoạn 2–3 khoảng một tuần làm buổi tối (chưa kiểm chứng; phụ thuộc những chỗ khó lộ ra ở tập 01).
