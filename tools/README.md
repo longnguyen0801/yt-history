@@ -24,11 +24,12 @@ python3 tools/competitors_web.py
 ```
 Rồi mở http://127.0.0.1:8765 trên trình duyệt. Trang này chỉ chạy trên máy bạn; API key đọc từ `.env` và không bao giờ gửi ra trình duyệt.
 
-Trang chia thành 6 tab:
+Trang chia thành 8 tab (thêm **Tiêu đề & thumbnail**, xem `title_patterns.py`):
 - **Tổng quan**: 3 việc làm nhanh (quét, video về Việt Nam đang nổi, tìm kênh đang lên) và top 5 video của lần quét gần nhất.
 - **Quét đối thủ**: form quét, mức hoạt động từng kênh, đặc điểm tiêu đề, bảng video có lọc và tải CSV.
 - **Kênh đang lên**: tìm kênh nhỏ có video được xem nhiều, bấm "Theo dõi" để thêm vào danh sách.
 - **Danh sách kênh**: thêm, bỏ, đổi nhóm, xem trạng thái từng kênh; nhớ bấm "Lưu danh sách".
+- **Phân tích video**: dán link vài video của kênh khác để xem số liệu, cách đóng gói, chương, nhịp hình và lời thoại (xem `video_analysis.py` bên dưới).
 - **Báo cáo**: mở lại các lần quét và tìm kênh đã lưu.
 - **Hướng dẫn**: cách lấy key, ý nghĩa các chỉ số.
 
@@ -79,6 +80,24 @@ Phần tìm kênh đang lên dùng lệnh tìm kiếm, 100 đơn vị mỗi từ
 python3 -m unittest tools/test_competitors.py
 ```
 Test dùng dữ liệu giả, không cần API key.
+
+## video_analysis.py — học cấu trúc từ vài video tham khảo
+Dùng trong tab **Phân tích video** của trang web, hoặc chạy:
+```bash
+python3 tools/video_analysis.py https://youtu.be/XXXXXXXXXXX https://www.youtube.com/watch?v=YYYYYYYYYYY
+```
+Mỗi video (tối đa 10 mỗi lần): số liệu, mô tả, tag, chapter; hệ số so với trung vị view của kênh (50 video gần nhất);
+đặc điểm tiêu đề và đối chiếu mẫu video nổi (tab Tiêu đề & thumbnail); chữ trên thumbnail (Vision của macOS);
+nhịp hình đo trên ảnh xem trước (storyboard) của YouTube; lời thoại từ phụ đề công khai.
+- Hạn mức: 1 đơn vị cho cả lô video + 3 đơn vị mỗi kênh. Thumbnail, storyboard, phụ đề lấy từ trang công khai, không tốn hạn mức.
+- Nhịp hình: storyboard có một khung mỗi 10 giây (video dài có thể thưa hơn), nên chỉ đo được "khoảng 10 giây nào có hình mới",
+  không đếm từng lần cắt cảnh. Cần Pillow.
+- Lời thoại: YouTube hiện thường trả phụ đề rỗng khi yêu cầu không đến từ trình phát thật. Khi đó kết quả ghi lý do;
+  mở video và bấm *Show transcript* để đọc phần mở đầu.
+- Kết quả ghi `research/video-<id>.json`.
+- **Dùng để học cấu trúc, không làm nguồn dữ kiện, không chép kịch bản** (CLAUDE.md).
+
+Test: `cd tools && python3 -m unittest test_video_analysis` (dữ liệu giả, không gọi mạng).
 
 ## tts.py — đọc kịch bản thành giọng nói (ElevenLabs)
 

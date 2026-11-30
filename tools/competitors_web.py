@@ -18,6 +18,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import competitors as c
 import title_patterns as pk  # noqa: E402
+import video_analysis as va  # noqa: E402
 
 ROOT = c.ROOT
 WEB = Path(__file__).resolve().parent / "web"
@@ -202,6 +203,15 @@ class Handler(BaseHTTPRequestHandler):
             res = json.loads(p.read_text(encoding="utf-8"))
             return self._json(200, {"notes": pk.check_pair(title, thumb, res), "score": title_score(title, thumb)})
 
+        if path == "/api/video/estimate":
+            ids, bad, dropped = va.parse_inputs(self._urls(body))
+            # Chưa biết video thuộc mấy kênh: tính trường hợp xấu nhất (mỗi video một kênh).
+            return self._json(200, {"videos": len(ids), "invalid": bad, "dropped": len(dropped),
+                                    "units": va.estimate_units(len(ids), len(ids))})
+
+        if path == "/api/video/analyze":
+            return self._video(body)
+
         if path == "/api/discover/estimate":
             qs = self._queries(body)
             return self._json(200, {"units": c.estimate_discover(len(qs), 25), "queries": len(qs)})
@@ -238,6 +248,43 @@ class Handler(BaseHTTPRequestHandler):
         if not hs or len(hs) > 100 or not all(HANDLE_RE.match(h) for h in hs):
             return None
         return hs
+
+    @staticmethod
+    def _urls(body: dict) -> list[str]:
+        raw = body.get("urls", [])
+        if isinstance(raw, str):
+            raw = raw.splitlines()
+        if not isinstance(raw, list):
+            return []
+        return [str(u).strip()[:300] for u in raw if str(u).strip()][:50]
+
+    def _video(self, body: dict):
+        ids, bad, dropped = va.parse_inputs(self._urls(body))
+        if not ids:
+            return self._json(400, {"error": "Không có link video hợp lệ." + (f" Không hiểu: {', '.join(bad[:3])}" if bad else "")})
+        if dropped:
+            return self._json(400, {"error": f"Tối đa {va.MAX_VIDEOS} video mỗi lần (đang có {len(ids) + len(dropped)})."})
+        key = api_key()
+        if not key:
+            return self._json(400, {"error": "Chưa có YOUTUBE_API_KEY trong file .env (xem tools/README.md)."})
+        quota = c.Quota()
+        try:
+            res = va.analyse(ids, key, dt.date.today(), quota=quota,
+                             want_transcript=body.get("transcript", True) is not False,
+                             want_pacing=body.get("pacing", True) is not False,
+                             want_ocr=body.get("ocr", True) is not False)
+        except SystemExit as e:  # lỗi API từ competitors.api_get
+            add_quota(quota.used)
+            return self._json(502, {"error": f"YouTube API báo lỗi: {e}. Đã dùng {quota.used} đơn vị hạn mức.",
+                                    "quota_used": quota.used})
+        except Exception as e:
+            add_quota(quota.used)
+            return self._json(500, {"error": f"Phân tích hỏng giữa chừng ({type(e).__name__}). Đã dùng {quota.used} đơn vị hạn mức.",
+                                    "quota_used": quota.used})
+        add_quota(quota.used)
+        res["invalid"] = bad
+        res["quota_today"] = quota_today()
+        return self._json(200, res)
 
     @staticmethod
     def _queries(body: dict) -> list[str]:

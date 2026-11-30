@@ -93,6 +93,30 @@
   .pkGallery img { width: 100%; aspect-ratio: 16/9; object-fit: cover; border-radius: 6px; display: block; }
   .pkGallery figcaption { font-size: 12px; line-height: 1.35; margin-top: 4px; }
   .pkGallery .ocr { color: var(--gold); font-weight: 600; }
+
+  .vaGrid { grid-template-columns: 340px 1fr; }
+  @media (max-width: 1300px) { .vaGrid { grid-template-columns: 1fr; } }
+  .vaHead { display: grid; grid-template-columns: 320px 1fr; gap: 16px; align-items: start; }
+  @media (max-width: 800px) { .vaHead { grid-template-columns: 1fr; } }
+  .vaHead img.cover { width: 100%; aspect-ratio: 16/9; object-fit: cover; border-radius: 6px; display: block; background: var(--line); }
+  .vaHead h3.vt { margin: 0 0 4px; font: 700 18px Georgia, "Playfair Display", serif; color: var(--ink); text-transform: none; letter-spacing: 0; }
+  .vaCols { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; margin-top: 12px; }
+  .vaCols > div { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 12px; min-width: 0; }
+  .vaCols h3 { margin: 0 0 8px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--paper); border: 1px solid var(--line); }
+  ul.tight { margin: 4px 0; padding-left: 18px; font-size: 13px; } ul.tight li { margin: 2px 0; }
+  .ocrBig { font: 700 17px Georgia, serif; color: var(--ink); }
+  .spark { display: flex; align-items: end; gap: 2px; height: 48px; margin: 6px 0 2px; }
+  .spark i { flex: 1; min-width: 3px; background: var(--slate); border-radius: 2px 2px 0 0; }
+  .spark i.first { background: var(--gold); }
+  .sprites { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; }
+  .sprites img { height: 150px; border-radius: 4px; flex: none; }
+  .hook { font: italic 15px/1.5 Georgia, serif; border-left: 3px solid var(--gold); padding-left: 10px; margin: 6px 0; }
+  .txFull { max-height: 320px; overflow: auto; font-size: 13px; background: var(--paper); border-radius: 6px; padding: 8px 10px; }
+  .txFull span.t { color: var(--muted); font-variant-numeric: tabular-nums; margin-right: 6px; }
+  .why { font-size: 12.5px; color: var(--muted); background: var(--paper); border-radius: 6px; padding: 8px 10px; }
+  details summary { cursor: pointer; font-size: 13px; color: var(--slate); margin-top: 6px; }
 </style>
 </head>
 <body>
@@ -111,6 +135,7 @@
     <button data-tab="discover">Kênh đang lên</button>
     <button data-tab="channels">Danh sách kênh <span class="count" id="chanCount">0</span></button>
     <button data-tab="packaging">Tiêu đề &amp; thumbnail</button>
+    <button data-tab="video">Phân tích video</button>
     <button data-tab="reports">Báo cáo</button>
     <button data-tab="help">Hướng dẫn</button>
   </nav>
@@ -272,6 +297,30 @@
     <div class="card"><h2>Thumbnail các video nổi nhất</h2><div id="pkGallery" class="pkGallery"></div></div>
   </section>
 
+  <!-- ============ PHÂN TÍCH VIDEO ============ -->
+  <section class="tab" id="tab-video">
+    <div class="grid vaGrid">
+      <div class="card">
+        <h2>Dán link video</h2>
+        <label for="vUrls">Mỗi dòng một link (tối đa 10)</label>
+        <textarea id="vUrls" rows="6" placeholder="https://www.youtube.com/watch?v=...&#10;https://youtu.be/...&#10;https://www.youtube.com/shorts/..."></textarea>
+        <div style="display:grid;gap:8px;margin-top:10px">
+          <label class="inline"><input type="checkbox" id="vTx" checked> Lấy lời thoại (phụ đề công khai)</label>
+          <label class="inline"><input type="checkbox" id="vPace" checked> Đo nhịp hình (ảnh xem trước)</label>
+          <label class="inline"><input type="checkbox" id="vOcr" checked> Đọc chữ trên thumbnail</label>
+        </div>
+        <div class="row" style="margin-top:12px;align-items:center">
+          <button id="vBtn" style="flex:none">Phân tích</button>
+          <span class="hint" id="vEst" style="margin:0"></span>
+        </div>
+        <div class="busy" id="vBusy"><span class="spin"></span><span>Đang phân tích…</span></div>
+        <div class="err" id="vErr"></div>
+        <div class="note"><b>Dùng để học cấu trúc, không làm nguồn dữ kiện, không chép kịch bản.</b> Dữ kiện trong video của mình phải có nguồn thật ghi ở <code>sources.md</code>; mỗi tập một cấu trúc riêng.</div>
+      </div>
+      <div id="vOut"><div class="card empty"><b>Chưa phân tích video nào</b>Dán vài link video của kênh khác để xem cách họ mở đầu, nhịp hình và cách đóng gói.</div></div>
+    </div>
+  </section>
+
   <!-- ============ BÁO CÁO ============ -->
   <section class="tab" id="tab-reports">
     <div class="card">
@@ -305,6 +354,16 @@
           <dt>Đều đặn / Bứt phá</dt><dd>Xem tab Kênh đang lên.</dd>
           <dt>Đặc điểm tiêu đề</dt><dd>Chỉ mô tả chữ trên tiêu đề của nhóm vượt trội so với toàn bộ, không phải lý do video nổi.</dd>
         </dl>
+        <h3>Phân tích video</h3>
+        <p class="hint">Dán link video (watch, youtu.be, shorts, embed hoặc ID 11 ký tự), mỗi dòng một link, tối đa 10.
+          Tốn 1 đơn vị cho cả lô video + 3 đơn vị cho mỗi kênh (để tính trung vị view của kênh). Thumbnail, ảnh xem trước và phụ đề
+          lấy từ trang YouTube công khai, không tốn hạn mức.</p>
+        <ul class="tight hint">
+          <li><b>Gấp kênh</b>: view / trung vị view video cùng loại trong 50 video gần nhất của kênh.</li>
+          <li><b>Nhịp hình</b>: YouTube lưu một ảnh xem trước mỗi 10 giây (video dài có thể thưa hơn). Tỉ lệ khoảng có hình khác hẳn khung trước cho biết video đổi cảnh dày hay thưa; không đếm được từng lần cắt cảnh trong 10 giây.</li>
+          <li><b>Lời thoại</b>: YouTube thường trả rỗng khi máy chủ xin phụ đề. Khi đó mở video, bấm <i>Show transcript</i> để đọc phần mở đầu.</li>
+          <li>Kết quả lưu ở <code>research/video-&lt;id&gt;.json</code>.</li>
+        </ul>
         <h3>Nguyên tắc</h3>
         <p class="hint">Học mẫu hình, không chép kịch bản (CLAUDE.md: mỗi tập một cấu trúc riêng). Chỉ đọc dữ liệu công khai, không đăng gì lên YouTube.</p>
       </div>
@@ -336,7 +395,7 @@ function busy(id, on, text) {
 }
 
 /* ---------- tabs ---------- */
-const TABS = ["home", "scan", "discover", "channels", "packaging", "reports", "help"];
+const TABS = ["home", "scan", "discover", "channels", "packaging", "video", "reports", "help"];
 function showTab(name) {
   if (!TABS.includes(name)) name = "home";
   document.querySelectorAll("nav.tabs button").forEach((b) => b.classList.toggle("on", b.dataset.tab === name));
@@ -384,8 +443,89 @@ $("pkCheckBtn").addEventListener("click", async () => {
   } catch (e) { toast(e.message); }
 });
 
+/* ---------- phân tích video ---------- */
+const vLines = () => $("vUrls").value.split(/\n/).map((x) => x.trim()).filter(Boolean);
+let vT; function vEstimate() { clearTimeout(vT); vT = setTimeout(async () => {
+  const urls = vLines();
+  if (!urls.length) { $("vEst").textContent = ""; return; }
+  try { const e = await api("/api/video/estimate", { urls });
+    $("vEst").textContent = `${e.videos} video · tối đa ${e.units} đơn vị` + (e.invalid.length ? ` · ${e.invalid.length} dòng không hiểu` : "") + (e.dropped ? ` · quá ${e.dropped} video` : ""); }
+  catch (err) { $("vEst").textContent = err.message; } }, 250); }
+$("vUrls").addEventListener("input", vEstimate);
+
+const clock = (s) => dur(Math.round(s));
+function vCard(v) {
+  const p = v.pacing, t = v.transcript;
+  const mult = v.multiple == null ? "—" : v.multiple + "x";
+  const pub = (v.published || "").slice(0, 10);
+  const head = `<div class="vaHead">
+    <a href="${yt(v.id)}" target="_blank" rel="noopener"><img class="cover" loading="lazy" alt="" src="https://i.ytimg.com/vi/${encodeURIComponent(v.id)}/hqdefault.jpg"></a>
+    <div><h3 class="vt"><a href="${yt(v.id)}" target="_blank" rel="noopener">${esc(v.title)}</a></h3>
+      <div class="hint" style="margin:0 0 10px">${esc(v.channel)} · ${fmt(v.subs)} người đăng ký · <span class="kind">${v.kind === "short" ? "Short" : "Video dài"}</span></div>
+      <div class="stats">
+        <div class="stat"><b>${fmt(v.views)}</b><span>lượt xem</span></div>
+        <div class="stat"><b class="mult ${v.multiple >= 2 ? "hot" : ""}">${mult}</b><span>${v.multiple == null ? esc(v.baseline_note || "chưa có trung vị kênh") : `so với trung vị kênh (${fmt(v.channel_median)})`}</span></div>
+        <div class="stat"><b>${dur(v.seconds)}</b><span>độ dài</span></div>
+        <div class="stat"><b>${esc(pub)}</b><span>${v.age_days} ngày trước · ${fmt(v.views_per_day)}/ngày</span></div>
+        <div class="stat"><b>${fmt(v.likes)}</b><span>thích · ${fmt(v.comments)} bình luận</span></div>
+      </div></div></div>`;
+  const pack = `<div><h3>Đóng gói</h3>
+    <div class="hint" style="margin:0">Chữ trên thumbnail</div>
+    ${v.thumb_text ? `<div class="ocrBig">“${esc(v.thumb_text)}”</div>` : `<div class="hint">${v.thumb_text === "" ? esc(v.thumb_note || "Không thấy chữ đủ to.") : "Không đọc (đã tắt)."}</div>`}
+    <div class="hint">Tiêu đề ${v.title.length} ký tự · ${v.title.split(/\s+/).length} từ</div>
+    <div class="chips" style="margin-top:6px">${v.title_traits.map((x) => `<span class="chip">${esc(x)}</span>`).join("") || '<span class="hint">Không có đặc điểm nào trong danh sách</span>'}</div>
+    ${v.vs_hot_patterns ? `<details><summary>Đối chiếu mẫu video nổi của đối thủ (${v.vs_hot_patterns.length})</summary><ul class="tight">${v.vs_hot_patterns.map((n) => `<li>${esc(n)}</li>`).join("")}</ul></details>` : `<div class="hint">Chưa có phân tích tab Tiêu đề &amp; thumbnail để đối chiếu.</div>`}
+  </div>`;
+  const content = `<div><h3>Chương &amp; tag</h3>
+    ${v.chapters.length ? `<ul class="tight">${v.chapters.map((c) => `<li><a href="${yt(v.id)}&t=${c.s}s" target="_blank" rel="noopener"><b>${esc(c.t)}</b></a> ${esc(c.title)}</li>`).join("")}</ul>
+      <div class="hint">${v.chapters.length} chương · trung bình ${clock(v.seconds / v.chapters.length)} mỗi chương</div>` : '<div class="hint">Không có chapter trong mô tả.</div>'}
+    <div class="chips" style="margin-top:10px">${(v.tags || []).map((x) => `<span class="chip">${esc(x)}</span>`).join("") || '<span class="hint">Không có tag công khai.</span>'}</div>
+    ${v.description ? `<details><summary>Mô tả</summary><div class="txFull" style="white-space:pre-wrap">${esc(v.description)}</div></details>` : ""}
+  </div>`;
+  let pace;
+  if (p) {
+    const top = Math.max(1, ...p.changes_per_min);
+    pace = `<div><h3>Nhịp hình</h3>
+      <div class="stats"><div class="stat"><b>${pct(p.changed_share)}</b><span>khoảng ${p.interval_s}s có hình mới</span></div>
+        <div class="stat"><b>${pct(p.changed_first_min)}</b><span>trong phút đầu</span></div></div>
+      <div class="spark" title="Số khoảng có hình mới mỗi phút">${p.changes_per_min.map((n, i) => `<i class="${i === 0 ? "first" : ""}" style="height:${Math.max(4, n / top * 100)}%" title="phút ${i}: ${n}"></i>`).join("")}</div>
+      <div class="hint" style="margin:0">Mỗi cột một phút; cột vàng là phút đầu. Đo trên ${p.frames} ảnh xem trước (${clock(p.covered_s)}${p.sheets_total > p.sheets.length ? `, ${p.sheets.length}/${p.sheets_total} tấm` : ""}).</div>
+      <details><summary>Ảnh storyboard (${p.sheets.length} tấm, ${p.cols}×${p.rows} khung, mỗi khung ${p.interval_s}s)</summary>
+        <div class="sprites">${p.sheets.map((u, i) => `<img loading="lazy" alt="storyboard ${i + 1}" title="từ ${clock(i * p.cols * p.rows * p.interval_s)}" src="${esc(u)}">`).join("")}</div></details>
+    </div>`;
+  } else pace = `<div><h3>Nhịp hình</h3><div class="why">${v.pacing === undefined ? "Không đo (đã tắt)." : esc(v.pacing_note || "Không đo được.")}</div></div>`;
+  let tx;
+  if (t) {
+    tx = `<div><h3>Lời thoại</h3>
+      <div class="stats"><div class="stat"><b>${t.wpm ?? "—"}</b><span>từ/phút</span></div><div class="stat"><b>${fmt(t.words)}</b><span>từ · ${t.auto ? "phụ đề tự động" : "phụ đề do kênh làm"} (${esc(t.lang)})</span></div>
+        <div class="stat"><b>${t.questions_first_min}</b><span>câu hỏi trong phút đầu</span></div></div>
+      <div class="hint">30 giây đầu</div><div class="hook">${esc(t.hook_30s) || "—"}</div>
+      <details><summary>Toàn văn (${t.lines.length} dòng)</summary><div class="txFull">${t.lines.map((l) => `<div><span class="t">${clock(l.t)}</span>${esc(l.text)}</div>`).join("")}</div></details>
+    </div>`;
+  } else tx = `<div><h3>Lời thoại</h3><div class="why">${v.transcript === undefined ? "Không lấy (đã tắt)." : esc(v.transcript_note || "Không lấy được.")}</div>
+    ${v.transcript === null ? `<div class="hint"><a href="${yt(v.id)}" target="_blank" rel="noopener">Mở video</a> → … → Show transcript để đọc phần mở đầu.</div>` : ""}</div>`;
+  return `<div class="card">${head}<div class="vaCols">${pack}${content}${pace}${tx}</div></div>`;
+}
+function showVideos(r) {
+  const warn = [];
+  if (r.invalid && r.invalid.length) warn.push(`Không hiểu: ${r.invalid.map(esc).join(", ")}`);
+  if (r.missing && r.missing.length) warn.push(`Không tìm thấy (riêng tư hoặc đã xóa): ${r.missing.map(esc).join(", ")}`);
+  $("vOut").innerHTML = `<div class="card"><div class="hint" style="margin:0">${r.videos.length} video · đã dùng ${r.quota_used} đơn vị hạn mức · ${esc(r.date)}${r.packaging_ref ? ` · đối chiếu với ${esc(r.packaging_ref)}` : ""}</div>
+    ${warn.length ? `<div class="err">${warn.join("\n")}</div>` : ""}<div class="note">${esc(r.note)}</div></div>` + r.videos.map(vCard).join("");
+}
+$("vBtn").addEventListener("click", async () => {
+  const urls = vLines();
+  $("vErr").textContent = "";
+  if (!urls.length) { $("vErr").textContent = "Dán ít nhất một link."; return; }
+  $("vBtn").disabled = true; busy("vBusy", true, "Đang phân tích, mỗi video vài giây…");
+  try { const r = await api("/api/video/analyze", { urls, transcript: $("vTx").checked, pacing: $("vPace").checked, ocr: $("vOcr").checked });
+    showVideos(r); toast(`Xong · ${r.quota_used} đơn vị`); }
+  catch (e) { $("vErr").textContent = e.message; }
+  finally { busy("vBusy", false); $("vBtn").disabled = !status.has_key; loadStatus().catch(() => {}); }
+});
+
 /* ---------- lưu form ---------- */
-const PERSIST = ["pkTitle", "pkThumb", "pkThumbs", "group", "handles", "videos", "min", "keywords", "dQueries", "dDays", "dMin", "dMedian", "dMaxSubs", "dLong"];
+const PERSIST = ["vUrls", "vTx", "vPace", "vOcr", "pkTitle", "pkThumb", "pkThumbs", "group", "handles", "videos", "min", "keywords", "dQueries", "dDays", "dMin", "dMedian", "dMaxSubs", "dLong"];
 function saveForm() { const o = {}; PERSIST.forEach((id) => o[id] = $(id).type === "checkbox" ? $(id).checked : $(id).value); localStorage.setItem("twh-form", JSON.stringify(o)); }
 function loadForm() { try { const o = JSON.parse(localStorage.getItem("twh-form") || "{}"); PERSIST.forEach((id) => { if (id in o) { if ($(id).type === "checkbox") $(id).checked = o[id]; else $(id).value = o[id]; } }); } catch {} }
 PERSIST.forEach((id) => $(id).addEventListener("change", saveForm));
@@ -396,7 +536,7 @@ async function loadStatus() {
   $("keyBadge").textContent = status.has_key ? "Đã có API key" : "Chưa có API key";
   $("keyBadge").className = "badge " + (status.has_key ? "ok" : "no");
   $("setupCard").hidden = status.has_key;
-  ["runBtn", "dBtn", "qScan", "qVietnam", "qDiscover"].forEach((id) => { $(id).disabled = !status.has_key; $(id).title = status.has_key ? "" : "Cần API key (xem tab Hướng dẫn)"; });
+  ["runBtn", "dBtn", "qScan", "qVietnam", "qDiscover", "vBtn"].forEach((id) => { $(id).disabled = !status.has_key; $(id).title = status.has_key ? "" : "Cần API key (xem tab Hướng dẫn)"; });
   const pct = Math.min(100, status.quota_today / status.quota_daily * 100);
   $("quotaText").textContent = `Hạn mức hôm nay: ${status.quota_today.toLocaleString("vi")} / ${status.quota_daily.toLocaleString("vi")}`;
   $("quotaBar").style.width = pct + "%"; $("quotaBar").style.background = pct > 80 ? "var(--red)" : "var(--gold)";
@@ -405,7 +545,7 @@ async function loadStatus() {
   const cur = $("group").value;
   $("group").innerHTML = `<option value="">Mọi kênh (${channels.length})</option>` + groups.map((g) => `<option value="${esc(g)}">${esc(g)} (${channels.filter((c) => c.group === g).length})</option>`).join("");
   $("group").value = groups.includes(cur) ? cur : ""; $("groupList").innerHTML = groups.map((g) => `<option value="${esc(g)}">`).join("");
-  renderChannels(); estimate(); dEstimate();
+  renderChannels(); estimate(); dEstimate(); vEstimate();
 }
 
 /* ---------- quét ---------- */
