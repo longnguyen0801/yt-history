@@ -13,7 +13,7 @@
 - [ ] Giữ chỗ: Gmail, kênh YouTube (Brand Account, @TheWeakerHand), tên miền theweakerhand.com, TikTok/Instagram/X
 - [ ] Tra nhãn hiệu "The Weaker Hand" (USPTO)
 - [x] Chốt phong cách hình, ghi vào `CLAUDE.md` (30/11/2026)
-- [ ] Chọn 1 giọng đọc ElevenLabs cố định (cần gói trả phí để có quyền thương mại)
+- [x] Chọn 1 giọng đọc ElevenLabs cố định: **Daniel Santorro** (`IaLlv9y79vTKyEF4AyAV`), gói Starter (30/11/2026)
 - [x] Cài Remotion + skill chính thức (xem `remotion/README.md`)
 - [ ] Cân nhắc chuyển repo sang private
 

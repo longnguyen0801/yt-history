@@ -81,6 +81,19 @@ Kênh lịch sử chiến tranh dễ bị giới hạn quảng cáo, khiếu n�
 - Không ghi API key vào bất kỳ file nào trong repo. Key nằm trong `.env`.
 - Component Remotion dùng chung đặt ở `remotion/src/components/`, mỗi tập một composition riêng.
 
+## Giọng đọc (chốt 30/11/2026)
+- **ElevenLabs, giọng "Daniel Santorro"**, Voice ID `IaLlv9y79vTKyEF4AyAV` (https://elevenlabs.io/voices/IaLlv9y79vTKyEF4AyAV).
+  Giọng nam Anh-Anh, trầm, danh mục Narrative Story, ít người dùng (khoảng 368 lúc chọn). Dùng cố định cho mọi tập.
+- Gói ElevenLabs phải là gói trả phí (Starter trở lên) để có quyền thương mại. File tạo bằng gói miễn phí **không** được dùng trong video.
+- Thiết lập khởi điểm: model chất lượng cao nhất của gói (không dùng bản Flash để thu thật), Stability khoảng 50–60%,
+  Style thấp (0–15%). Mục tiêu: điềm tĩnh, nhịp đều kiểu phim tài liệu; không kịch tính, không giọng trailer.
+  Chốt thông số cụ thể sau lần thu thật đầu tiên rồi ghi lại vào đây.
+- Tên riêng tiếng Việt: đưa vào từ điển phát âm của ElevenLabs, hoặc viết lại theo cách đọc trong văn bản gửi đi đọc
+  (vd. "Le Duc Tho" / "Lay Dook Taw"), xem `episodes/01-le-duc-tho-nobel/voice-test.md`.
+- Rủi ro: giọng trong thư viện cộng đồng có thể bị chủ giọng gỡ hoặc đổi điều kiện. Lưu lại file thu của từng tập; nếu giọng
+  bị gỡ, chọn giọng thay thế gần nhất và ghi rõ từ tập nào đổi giọng.
+- Không nhân bản giọng người thật nào khác.
+
 ## Giọng văn kịch bản (tiếng Anh)
 - Câu ngắn, viết để đọc thành tiếng. Mở đầu bằng một câu hỏi hoặc một nghịch lý trong 15 giây đầu.
 - Giải thích tên riêng Việt Nam ngay lần đầu xuất hiện, kèm cách đọc gần đúng nếu cần.
