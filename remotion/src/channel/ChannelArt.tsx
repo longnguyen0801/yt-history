@@ -46,7 +46,7 @@ export const ChannelBanner: React.FC = () => (
     {/* gold frame lines inside the safe area */}
     <div style={{ position: "absolute", left: 507, top: 508, width: 1546, height: 423, border: `3px solid rgba(201,164,92,0.75)`, boxSizing: "border-box" }} />
     <div style={{ position: "absolute", left: 507, top: 508, width: 1546, height: 423, display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center" }}>
-      <div style={{ fontFamily: fonts.typewriter, fontSize: 30, letterSpacing: 10, color: palette.gold }}>HISTORY · DIPLOMACY · VIETNAM AND THE WORLD</div>
+      <div style={{ fontFamily: fonts.typewriter, fontSize: 30, letterSpacing: 10, color: palette.gold }}>HISTORY · DIPLOMACY · NEGOTIATION</div>
       <div style={{ fontFamily: fonts.title, fontWeight: 900, fontSize: 140, lineHeight: 1.0, color: palette.paper, marginTop: 10, letterSpacing: -2 }}>
         The Weaker Hand
       </div>
