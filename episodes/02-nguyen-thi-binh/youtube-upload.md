@@ -87,13 +87,16 @@ Public-domain images (U.S. National Archives, U.S. Army, U.S. Navy, U.S. Marine 
 The Weaker Hand: how small nations negotiate with superpowers, and sometimes win.
 ```
 
-## Đã lên lịch (01/12/2026)
+## Đã lên lịch (01/12/2026, bản sửa)
 
-- Video: https://youtu.be/9lRYBieWmqY · công khai lúc **00:00 ngày 2/12/2026 (GMT+7)** = 12:00 ET 1/12 (chủ kênh chọn "0:00 đêm nay")
-- Đã điền: tiêu đề A, mô tả (4.391 ký tự), thumbnail A, 12 tag, không dành cho trẻ em, không có nội dung trả tiền,
-  "Sử dụng AI: Không" (không có người thật nói/làm điều họ không làm, không sửa cảnh quay thật, không cảnh dựng trông như thật,
-  không nhạc AI; giọng đọc tổng hợp không mô phỏng người thật), ngôn ngữ Tiếng Anh (Vương quốc Anh), danh mục Giáo dục,
-  phụ đề tiếng Anh (SRT), bình luận kiểm duyệt Nghiêm ngặt
-- Kiểm tra bản quyền của YouTube: không phát hiện vấn đề
+- **Video đang lên lịch: https://youtu.be/JDxbqjSwcbo** (tệp `out/ep02-final-v2.mp4`) · công khai lúc **00:00 ngày 2/12/2026 (GMT+7)**
+  = 12:00 ET 1/12 (chủ kênh chọn "0:00 đêm nay")
+- Bản trước https://youtu.be/9lRYBieWmqY (`out/ep02-final.mp4`) đã chuyển **Riêng tư** lúc 22:15 (chủ kênh duyệt): fact-checker soát chữ
+  trên màn hình thấy 4 nhãn ngày/nơi đặt trên ảnh chụp lúc khác, nơi khác (vd. "98 · Hero of Labour 2025" trên ảnh 2008). Chưa xóa.
+- Đã điền (chép bằng "Dùng lại thông tin" từ bản trước, rồi kiểm lại): tiêu đề A, mô tả, 12 tag, ngôn ngữ Tiếng Anh (Vương quốc Anh),
+  danh mục Giáo dục; thumbnail A; không dành cho trẻ em; không có nội dung trả tiền; "Sử dụng AI: Không" (không có người thật
+  nói/làm điều họ không làm, không sửa cảnh quay thật, không cảnh dựng trông như thật, không nhạc AI; giọng đọc tổng hợp không mô
+  phỏng người thật); phụ đề tiếng Anh (SRT)
+- Kiểm tra bản quyền: bản trước "không phát hiện vấn đề"; bản sửa đang chờ YouTube xử lý (cùng nội dung hình ảnh, nhạc)
 - **Chưa làm (cần chủ kênh):** A/B test (Studio đòi "xác minh một lần" để dùng tính năng nâng cao). Đường link trong mô tả
   chưa bấm được cho tới khi xác minh, nhưng vẫn hiện dạng chữ (đủ cho ghi công CC)
