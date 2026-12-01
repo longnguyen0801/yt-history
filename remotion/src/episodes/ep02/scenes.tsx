@@ -92,7 +92,7 @@ const B26 = shot("b26_refugee_children_collect_stray_rice_grains_that.jpg", "Sai
 const A17 = shot("a17_nixon_kissinger_lawn_10aug1971.tif", "Nixon and Kissinger, August 1971", "Oliver F. Atkins, White House · " + NARA);
 const A51 = shot("a51_anefo_nlf_exhibition_amsterdam_7feb1970.jpg", "Exhibition on the war in Vietnam, Amsterdam, 7 February 1970: two members of the National Liberation Front", ANEFO);
 const B14 = shot("b14_vietnam1973.jpg", "North Vietnam, 1973", "U.S. Air Force · " + PD);
-const A53 = shot("a53_anefo_vietnam_demo_amsterdam_15mar1969.jpg", "Amsterdam, 15 March 1969. Banner: “No Dutch support for Thieu and Ky”", ANEFO);
+const A53 = shot("a53_anefo_vietnam_demo_amsterdam_15mar1969.jpg", "Amsterdam, 15 March 1969. Banner: “No Dutch support for Thieu and Ky” (our translation)", ANEFO);
 // Part 5
 const B38 = shot("b38_b_52d_approaching_u_tapao_1972.jpg", "A B-52D lands at U-Tapao, Thailand, 30 October 1972", "U.S. Air Force · " + PD);
 const B20 = shot("b20_nara_photo_111_ccv_64_cc82424.jpg", "Saigon, May 1972: a captured North Vietnamese tank on public display", "SP6 William H. Foulke, U.S. Army · " + NARA);
@@ -549,7 +549,7 @@ const RAW: Record<number, React.ReactNode> = {
   )),
   2: <Signature />, // evidence 1/4
   3: photo(A03(0, { x: 0.55, y: 0.6, zoom: 1.15 }, { x: 0.6, y: 0.65, zoom: 1.3 })),
-  4: <PhotoQuote shot={A14(0, { x: 0.3, y: 0.35, zoom: 1.2 }, { x: 0.32, y: 0.35, zoom: 1.28 })} kicker="PRG PROPOSAL · 1971" lines={["“the bellicose group headed by Nguyen Van Thieu”"]} source={SEVEN_SRC} size={56} />,
+  4: <PhotoQuote shot={A14(0, { x: 0.3, y: 0.35, zoom: 1.2 }, { x: 0.32, y: 0.35, zoom: 1.28 }, CAP)} kicker="PRG PROPOSAL · 1971" lines={["“the bellicose group headed by Nguyen Van Thieu”"]} source={SEVEN_SRC} size={56} />,
   5: sp((at) => {
     const c = at("To the Western", 90);
     return (
@@ -628,7 +628,7 @@ const RAW: Record<number, React.ReactNode> = {
       ]}
     </Beats>
   )),
-  12: photo(B04(0, { x: 0.5, y: 0.6, zoom: 1.0 }, { x: 0.5, y: 0.55, zoom: 1.08 }), <Big title="1948" />),
+  12: photo(B04(0, { x: 0.5, y: 0.6, zoom: 1.0 }, { x: 0.5, y: 0.55, zoom: 1.08 }, CAP), <Big title="1948" />),
   13: photo(B40(0, { x: 0.4, y: 0.5, zoom: 1.0 }, { x: 0.55, y: 0.5, zoom: 1.1 }, CAP), <Low kicker="1951 · SAIGON" narrow />),
   14: photo(B24(0, { x: 0.5, y: 0.5, zoom: 1.0 }, { x: 0.6, y: 0.5, zoom: 1.08 }, CAP), <Low kicker="ACCORDING TO LATER ACCOUNTS" title="Chí Hòa prison" sub="say “Chee Hwa” · not pictured" size={84} narrow />),
   15: photo(B02(0, { x: 0.3, y: 0.5, zoom: 1.15 }, { x: 0.35, y: 0.5, zoom: 1.22 }, CAP), <Big kicker="RELEASED" title="1953 or 1954?" size={140} />),
@@ -696,7 +696,7 @@ const RAW: Record<number, React.ReactNode> = {
       ]}
     />
   )),
-  23: photo(A50(0, { x: 0.45, y: 0.6, zoom: 1.7 }, { x: 0.5, y: 0.55, zoom: 1.8 }), <Big title="4 November 1968" size={140} />),
+  23: photo(A50(0, { x: 0.45, y: 0.6, zoom: 1.7 }, { x: 0.5, y: 0.55, zoom: 1.8 }, CAP), <Big title="4 November 1968" size={140} />),
   24: sp((at) =>
     photo(A19(0, { x: 0.75, y: 0.5, zoom: 1.2 }, { x: 0.65, y: 0.5, zoom: 1.28 }), (
       <Sequence from={at("The head", 60)}>
@@ -857,7 +857,7 @@ const RAW: Record<number, React.ReactNode> = {
   40: sp((at) => (
     <PhotoSequence
       shots={[
-        B05(0, { x: 0.45, y: 0.5, zoom: 1.15 }, { x: 0.5, y: 0.5, zoom: 1.25 }),
+        B05(0, { x: 0.45, y: 0.5, zoom: 1.15 }, { x: 0.5, y: 0.5, zoom: 1.25 }, CAP),
         B06(at("the Provisional", 150) - 8, { x: 0.6, y: 0.5, zoom: 1.2 }, { x: 0.65, y: 0.5, zoom: 1.26 }),
       ]}
     >
@@ -870,8 +870,8 @@ const RAW: Record<number, React.ReactNode> = {
       </Sequence>
     </PhotoSequence>
   )),
-  41: photo(A08(0, { x: 0.02, y: 0.4, zoom: 1.5 }, { x: 0.04, y: 0.38, zoom: 1.6 }), <Low kicker="FOREIGN MINISTER · HEAD OF THE PRG DELEGATION" source={SRC.v6} />),
-  42: photo(B15(0, { x: 0.3, y: 0.5, zoom: 1.15 }, { x: 0.35, y: 0.5, zoom: 1.22 }), <Low kicker="HANOI · 12 JUNE 1969" source="DRV statement, 12 June 1969 (Government of Vietnam portal)" />),
+  41: photo(A08(0, { x: 0.02, y: 0.4, zoom: 1.5 }, { x: 0.04, y: 0.38, zoom: 1.6 }), <Low kicker="FOREIGN MINISTER · HEAD OF THE PRG DELEGATION" source="FRUS 1969–76, vols. VI and XLII, Lists of Persons" />),
+  42: photo(B15(0, { x: 0.3, y: 0.5, zoom: 1.15 }, { x: 0.35, y: 0.5, zoom: 1.22 }, CAP), <Low kicker="12 JUNE 1969 · HANOI'S STATEMENT" source="DRV statement, 12 June 1969 (Government of Vietnam portal)" />),
   43: (
     <PhotoQuote
       shot={B27(0, { x: 0.5, y: 0.4, zoom: 1.0 }, { x: 0.45, y: 0.4, zoom: 1.06 })}
@@ -960,7 +960,7 @@ const RAW: Record<number, React.ReactNode> = {
       ]}
     </Beats>
   )),
-  55: photo(A20(0, { x: 0.3, y: 0.7, zoom: 1.3 }, { x: 0.35, y: 0.7, zoom: 1.38 }), <Big kicker="26 JUNE 1971 · IN SECRET" title="9 points" size={170} />),
+  55: photo(A20(0, { x: 0.3, y: 0.7, zoom: 1.3 }, { x: 0.35, y: 0.7, zoom: 1.38 }, CAP), <Big kicker="26 JUNE 1971 · IN SECRET" title="9 points" size={170} />),
   56: photo(A19(0, { x: 0.3, y: 0.55, zoom: 1.2 }, { x: 0.25, y: 0.55, zoom: 1.28 }), <Big kicker="1 JULY 1971 · IN PUBLIC" title="7 points" size={170} />),
   57: sp((at) => (
     <PhotoQuote shot={B29(0, { x: 0.5, y: 0.55, zoom: 1.0 }, { x: 0.5, y: 0.55, zoom: 1.06 })} caption kicker="THE PRG'S SEVEN POINTS" lines={["“begin on the same date”"]} lineAt={[Math.max(20, at("the release", 120))]} source={SEVEN_SRC} size={76} />
@@ -991,13 +991,13 @@ const RAW: Record<number, React.ReactNode> = {
     return (
       <Beats cuts={[c]}>
         {[
-          photo(B23(0, { x: 0.6, y: 0.5, zoom: 1.1 }, { x: 0.5, y: 0.5, zoom: 1.18 }), <Low kicker="SAIGON · 4 JULY 1971" />),
+          photo(B23(0, { x: 0.6, y: 0.5, zoom: 1.1 }, { x: 0.5, y: 0.5, zoom: 1.18 }, CAP), <Low kicker="SAIGON · 4 JULY 1971" />),
           <PhotoQuote key="q" shot={B22(0, { x: 0.5, y: 0.5, zoom: 1.0 }, { x: 0.5, y: 0.45, zoom: 1.08 })} caption kicker="THIỆU, IN THE U.S. RECORD" lines={["“aimed at the U.S. public”"]} lineAt={[Math.max(16, at("aimed at", c + 150) - c)]} red="aimed at the U.S. public" size={80} source={SRC.d231} />,
         ]}
       </Beats>
     );
   }),
-  65: photo(A18(0, { x: 0.5, y: 0.5, zoom: 1.0 }, { x: 0.45, y: 0.5, zoom: 1.06 }), <Low kicker="12 JULY 1971 · IN SECRET" />),
+  65: photo(A18(0, { x: 0.5, y: 0.5, zoom: 1.0 }, { x: 0.45, y: 0.5, zoom: 1.06 }, CAP), <Low kicker="12 JULY 1971 · IN SECRET" />),
   66: sp((at) => {
     const c1 = at("cover most", 150) - 10;
     return (
@@ -1005,7 +1005,7 @@ const RAW: Record<number, React.ReactNode> = {
         {[
           photo(A15(0, { x: 0.5, y: 0.35, zoom: 1.25 }, { x: 0.5, y: 0.32, zoom: 1.3 })),
           <PhotoQuote key="a" shot={A20(0, { x: 0.6, y: 0.5, zoom: 1.2 }, { x: 0.55, y: 0.5, zoom: 1.24 })} lines={["“most of the substance of the nine points”"]} red="most of the substance of the nine points" size={64} source={SRC.x10} />,
-          <PhotoQuote key="b" shot={A18(0, { x: 0.3, y: 0.5, zoom: 1.12 }, { x: 0.35, y: 0.5, zoom: 1.15 })} lines={["“propaganda and serious negotiations”"]} red="propaganda and serious negotiations" size={70} source={SRC.x10} />,
+          <PhotoQuote key="b" shot={A18(0, { x: 0.3, y: 0.5, zoom: 1.12 }, { x: 0.35, y: 0.5, zoom: 1.15 }, CAP)} lines={["“propaganda and serious negotiations”"]} red="propaganda and serious negotiations" size={70} source={SRC.x10} />,
         ]}
       </Beats>
     );
@@ -1040,7 +1040,7 @@ const RAW: Record<number, React.ReactNode> = {
     return (
       <Beats cuts={[at("Kissinger cut in", 200) - 30, c1, at("We said", 400) - 4]} xf={1}>
         {[
-          photo(A20(0, { x: 0.55, y: 0.6, zoom: 1.1 }, { x: 0.5, y: 0.6, zoom: 1.16 }), <Low kicker="26 JULY 1971 · 11 RUE DARTHÉ" />),
+          photo(A20(0, { x: 0.55, y: 0.6, zoom: 1.1 }, { x: 0.5, y: 0.6, zoom: 1.16 }, CAP), <Low kicker="26 JULY 1971 · 11 RUE DARTHÉ" />),
           photo(A15(0, { x: 0.5, y: 0.3, zoom: 1.4 }, { x: 0.5, y: 0.3, zoom: 1.45 })),
           // evidence 3/4
           X11({ marks: [{ text: "You mean you accept your own points.", red: true, at: 10 }] }),
@@ -1059,7 +1059,7 @@ const RAW: Record<number, React.ReactNode> = {
     return (
       <Beats cuts={[c1]}>
         {[
-          photo(B14(0, { x: 0.5, y: 0.5, zoom: 1.0 }, { x: 0.55, y: 0.5, zoom: 1.08 }, CAP), <Lower name="Hà Đăng" sub="say “Ha Dang” · Nhân Dân journalist, Front delegation, 1968–69 · not pictured" />),
+          photo(B14(0, { x: 0.5, y: 0.5, zoom: 1.0 }, { x: 0.55, y: 0.5, zoom: 1.08 }, CAP), <Lower name="Hà Đăng" sub="say “Ha Dang” · Nhân Dân journalist, Front delegation, 1969 · not pictured" />),
           <OnPhoto key="d" bg={A19(0, { x: 0.5, y: 0.5, zoom: 1.0 }, { x: 0.5, y: 0.5, zoom: 1.06 })}>
             <Channels />
             <Beats cuts={[at("In the private", 520) - c1, at("The aim", 720) - c1]}>
@@ -1081,7 +1081,7 @@ const RAW: Record<number, React.ReactNode> = {
     <SectionEnd
       cards={[
         sideCount(A20(0, { x: 0.5, y: 0.5, zoom: 1.0 }), "SIDE COUNT · JULY 1971", [
-          { party: "WASHINGTON, IN PRIVATE", answer: "'YOU ACCEPT YOUR OWN POINTS'" },
+          { party: "WASHINGTON, IN PRIVATE", answer: "'YOU MEAN YOU ACCEPT YOUR OWN POINTS'" },
           { party: "SAIGON", answer: "'AIMED AT THE U.S. PUBLIC'" },
           { party: "HANOI, IN PRIVATE", answer: "'WE FULLY SUPPORT HER'" },
           { party: "THE PRG, IN PUBLIC", answer: "ITS OWN PROPOSAL" },
@@ -1111,12 +1111,12 @@ const RAW: Record<number, React.ReactNode> = {
     <Beats cuts={[at("We were extremely", 250) - 6]}>
       {[
         photo(B18(0, { x: 0.3, y: 0.5, zoom: 1.0 }, { x: 0.35, y: 0.5, zoom: 1.08 }, CAP)),
-        <PhotoQuote key="q" shot={B14(0, { x: 0.4, y: 0.5, zoom: 1.1 }, { x: 0.4, y: 0.5, zoom: 1.16 })} lines={["“extremely worried about Hanoi”"]} size={80} source="VNA, Feb 2013; Tuổi Trẻ, 18 Jan 2013; our translation" />,
+        <PhotoQuote key="q" shot={B14(0, { x: 0.4, y: 0.5, zoom: 1.1 }, { x: 0.4, y: 0.5, zoom: 1.16 })} lines={["“extremely worried about Hanoi”"]} size={80} source="Nguyễn Thị Bình, Tuổi Trẻ, 18 Jan 2013; our translation" />,
       ]}
     </Beats>
   )),
   79: photo(B13(0, { x: 0.5, y: 0.45, zoom: 1.0 }, { x: 0.5, y: 0.45, zoom: 1.06 }, CAP), <Low kicker="JANUARY 1973" narrow />),
-  80: photo(A50(0, { x: 0.5, y: 0.3, zoom: 1.6 }, { x: 0.5, y: 0.35, zoom: 1.7 }), <Low kicker="TIME · 4 DECEMBER 1972" title="“The Talks: A Viet Cong View”" size={72} />),
+  80: photo(A50(0, { x: 0.5, y: 0.3, zoom: 1.6 }, { x: 0.5, y: 0.35, zoom: 1.7 }, CAP), <Low kicker="TIME · 4 DECEMBER 1972" title="“The Talks: A Viet Cong View”" size={72} />),
   81: <PhotoQuote shot={B31(0, { x: 0.4, y: 0.5, zoom: 1.2 }, { x: 0.45, y: 0.5, zoom: 1.26 })} lines={["“not … impose a Communist regime”"]} size={76} source="Nguyễn Thị Bình, as reported by TIME, 4 December 1972" />,
   // FULL 1/5
   82: sp((at) => (
@@ -1185,7 +1185,7 @@ const RAW: Record<number, React.ReactNode> = {
   92: sp((at) => (
     <PhotoSequence
       shots={[
-        B41(0, { x: 0.4, y: 0.5, zoom: 1.15 }, { x: 0.45, y: 0.45, zoom: 1.2 }),
+        B41(0, { x: 0.4, y: 0.5, zoom: 1.15 }, { x: 0.45, y: 0.45, zoom: 1.2 }, CAP),
         A24(at("and the Republic", 230) - 8, { x: 0.85, y: 0.5, zoom: 1.6 }, { x: 0.85, y: 0.5, zoom: 1.7 }, CAP),
       ]}
     >
@@ -1240,7 +1240,7 @@ const RAW: Record<number, React.ReactNode> = {
   100: sp((at) => (
     <Beats cuts={[at("He named", 200) - 6]}>
       {[
-        <PhotoQuote key="q" shot={B22(0, { x: 0.4, y: 0.5, zoom: 1.2 }, { x: 0.45, y: 0.5, zoom: 1.26 })} lines={["“Only a few of the PRG cabinet members were communists.”"]} size={60} source={NYRB} />,
+        <PhotoQuote key="q" shot={B22(0, { x: 0.4, y: 0.5, zoom: 1.2 }, { x: 0.45, y: 0.5, zoom: 1.26 })} lines={["“Only a few of the PRG cabinet members were communists …”"]} size={60} source={NYRB} />,
         photo(A08(0, { x: 0.02, y: 0.45, zoom: 1.6 }, { x: 0.02, y: 0.4, zoom: 1.7 })),
       ]}
     </Beats>
@@ -1268,7 +1268,7 @@ const RAW: Record<number, React.ReactNode> = {
       <Beats cuts={[at("the Politburo", 240) - 6, c2]}>
         {[
           photo(B16(0, { x: 0.3, y: 0.5, zoom: 1.2 }, { x: 0.35, y: 0.5, zoom: 1.26 }), <Lower name="Trịnh Thị Hồng Hạnh" sub="Institute of Party History · Lý luận chính trị, no. 6/2019 · not pictured" />),
-          photo(B05(0, { x: 0.6, y: 0.5, zoom: 1.2 }, { x: 0.55, y: 0.5, zoom: 1.26 }), <Low kicker="JANUARY 1969 · POLITBURO → COSVN" sub="Central Office for South Vietnam" />),
+          photo(B05(0, { x: 0.6, y: 0.5, zoom: 1.2 }, { x: 0.55, y: 0.5, zoom: 1.26 }, CAP), <Low kicker="JANUARY 1969 · POLITBURO → COSVN" sub="Central Office for South Vietnam" />),
           <PhotoQuote key="q" shot={B06(0, { x: 0.7, y: 0.5, zoom: 1.2 }, { x: 0.65, y: 0.5, zoom: 1.26 })} lines={["“pushed ahead with forming”"]} red="pushed ahead with forming" size={84} note="our translation" source="Trịnh Thị Hồng Hạnh, Lý luận chính trị, no. 6/2019" />,
         ]}
       </Beats>
@@ -1287,7 +1287,7 @@ const RAW: Record<number, React.ReactNode> = {
   108: photo(B22(0, { x: 0.7, y: 0.5, zoom: 1.25 }, { x: 0.65, y: 0.5, zoom: 1.3 })), // Tảng's view: narration only
   109: sp((at) => (
     <Beats cuts={[at("Two, yet one", 200) - 10]}>
-      {[photo(B17(0, { x: 1.0, y: 1.0, zoom: 1.8 }, { x: 1.0, y: 1.0, zoom: 1.86 })), <PhotoQuote key="q" shot={B14(0, { x: 0.5, y: 0.5, zoom: 1.2 }, { x: 0.5, y: 0.5, zoom: 1.26 })} lines={["TUY HAI MÀ MỘT"]} note="“two, yet one” · our translation" size={90} />]}
+      {[photo(B17(0, { x: 1.0, y: 1.0, zoom: 1.8 }, { x: 1.0, y: 1.0, zoom: 1.86 })), <PhotoQuote key="q" shot={B14(0, { x: 0.5, y: 0.5, zoom: 1.2 }, { x: 0.5, y: 0.5, zoom: 1.26 })} lines={["TUY HAI MÀ MỘT"]} note="“two, yet one” · our translation" source="Hà Đăng, Nhân Dân, 2005 · Nguyễn Thị Bình, Đại Đoàn Kết, 2015" size={90} />]}
     </Beats>
   )),
   110: <PhotoQuote shot={B12(0, { x: 0.8, y: 0.5, zoom: 1.25 }, { x: 0.75, y: 0.5, zoom: 1.32 })} kicker="WASHINGTON · 1965" lines={["“formed at Hanoi's order”"]} size={80} source={SRC.wp} />,
@@ -1304,12 +1304,12 @@ const RAW: Record<number, React.ReactNode> = {
               { party: "WASHINGTON", answer: "'FORMED AT HANOI'S ORDER'" },
               { party: "SAIGON", answer: "'NO COUNTRY ... TWO COEXISTING GOVERNMENTS'" },
               { party: "HANOI", answer: "'TWO, YET ONE'" },
-              { party: "THE PRG", answer: "'THE AUTHENTIC REPRESENTATIVE'" },
+              { party: "THE PRG", answer: "'THE AUTHENTIC REPRESENTATIVE'", note: "PRG statement, 1973 · our translation" },
             ]}
           />
         ) },
         // FULL 5/5 · Tảng's line, separate from the four parties (script). TODO: chủ kênh chọn câu (shots.md cảnh 187).
-        { len: 120, node: <PhotoQuote shot={B25(0, { x: 0.7, y: 0.5, zoom: 1.2 })} lines={["“Only a few of the PRG cabinet members were communists.”"]} size={60} source="Trương Như Tảng, former PRG justice minister, 1982" /> },
+        { len: 120, node: <PhotoQuote shot={B25(0, { x: 0.7, y: 0.5, zoom: 1.2 })} lines={["“Only a few of the PRG cabinet members were communists …”"]} size={60} source="Trương Như Tảng, former PRG justice minister, 1982" /> },
         chapter(B34(0, { x: 0.5, y: 0.5, zoom: 1.1 }), undefined, "How Many Sides"),
       ]}
     >
@@ -1318,7 +1318,7 @@ const RAW: Record<number, React.ReactNode> = {
   ),
 
   // ---------- Ending · How Many Sides ----------
-  113: photo(A09(0, { x: 0.5, y: 0.4, zoom: 1.05 }, { x: 0.5, y: 0.4, zoom: 1.1 }), <Big kicker="AUGUST 2025 · HERO OF LABOUR" title="98" size={220} />),
+  113: photo(A09(0, { x: 0.5, y: 0.4, zoom: 1.05 }, { x: 0.5, y: 0.4, zoom: 1.1 }, CAP), <Low kicker="AUGUST 2025 · HERO OF LABOUR" />),
   114: photo(B30(0, { x: 0.5, y: 0.45, zoom: 1.0 }, { x: 0.5, y: 0.45, zoom: 1.08 })),
   115: photo(BINH_1971(0)),
   116: photo(A49(0, { x: 0.5, y: 0.5, zoom: 1.1 }, { x: 0.5, y: 0.45, zoom: 1.2 })),
