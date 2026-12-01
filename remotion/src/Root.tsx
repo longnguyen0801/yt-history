@@ -7,6 +7,7 @@ import { StyleA } from "./style-tests/StyleA";
 import { StyleADF } from "./style-tests/StyleADF";
 import { StyleB } from "./style-tests/StyleB";
 import { BachDang938 } from "./style-tests/BachDang938";
+import { DbpProto, DBP_PROTO_FRAMES } from "./episodes/b01/DbpProto";
 
 export const RemotionRoot: React.FC = () => {
   return (
@@ -111,6 +112,10 @@ export const RemotionRoot: React.FC = () => {
             calculateMetadata={calculateEp01ShortMetadata}
           />
         ))}
+      </Folder>
+      {/* Battle series (3D), prototype only: see docs/battle-3d-style.md */}
+      <Folder name="Battles3D">
+        <Composition id="DbpProto" component={DbpProto} durationInFrames={DBP_PROTO_FRAMES} fps={30} width={1920} height={1080} defaultProps={{ only: "" }} />
       </Folder>
       {/* Style comparison stills — "Paris, 1972: the secret channel". Not for publication. */}
       <Folder name="StyleTests">

@@ -1,0 +1,6 @@
+file,description,source_url,creator,license,checked_date,used_in_shot
+(code) remotion/src/components/battle3d/,"Toàn bộ hình 3D của prototype: địa hình, cây, đồ vật, lính chung chung, máy bay, dù, pháo, khói, bầu trời và texture vẽ bằng code. Không tải mô hình, texture, HDRI hay dữ liệu độ cao nào",,The Weaker Hand (tự dựng),Của kênh,2026-12-01,DbpProto 1–5
+(code) remotion/src/components/battle3d/Stage.tsx,"Engine render (pipeline mực + độ sâu trường ảnh + chỉnh màu), chuyển thể từ skill tham khảo animated-shorts (src/engine/Stage.tsx, tex.ts) rồi viết lại; ghi nguồn trong đầu file",(skill tham khảo do chủ kênh cung cấp),Tác giả skill animated-shorts,"Chưa rõ giấy phép: hỏi chủ kênh trước khi đăng (xem docs/battle-3d-style.md)",2026-12-01,DbpProto 1–5
+(npm) three@0.170.0,Thư viện 3D,https://github.com/mrdoob/three.js,three.js authors,MIT,2026-12-01,DbpProto 1–5
+(npm) @react-three/fiber@9.3.0,React renderer cho three.js,https://github.com/pmndrs/react-three-fiber,Poimandres,MIT,2026-12-01,DbpProto 1–5
+(npm) @remotion/three@4.0.547,Cầu nối Remotion và three.js,https://www.remotion.dev,Remotion,Theo giấy phép Remotion của repo,2026-12-01,DbpProto 1–5
