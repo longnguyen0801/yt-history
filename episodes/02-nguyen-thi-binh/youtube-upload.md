@@ -86,3 +86,14 @@ Public-domain images (U.S. National Archives, U.S. Army, U.S. Navy, U.S. Marine 
 
 The Weaker Hand: how small nations negotiate with superpowers, and sometimes win.
 ```
+
+## Đã lên lịch (01/12/2026)
+
+- Video: https://youtu.be/9lRYBieWmqY · công khai lúc **00:00 ngày 2/12/2026 (GMT+7)** = 12:00 ET 1/12 (chủ kênh chọn "0:00 đêm nay")
+- Đã điền: tiêu đề A, mô tả (4.391 ký tự), thumbnail A, 12 tag, không dành cho trẻ em, không có nội dung trả tiền,
+  "Sử dụng AI: Không" (không có người thật nói/làm điều họ không làm, không sửa cảnh quay thật, không cảnh dựng trông như thật,
+  không nhạc AI; giọng đọc tổng hợp không mô phỏng người thật), ngôn ngữ Tiếng Anh (Vương quốc Anh), danh mục Giáo dục,
+  phụ đề tiếng Anh (SRT), bình luận kiểm duyệt Nghiêm ngặt
+- Kiểm tra bản quyền của YouTube: không phát hiện vấn đề
+- **Chưa làm (cần chủ kênh):** A/B test (Studio đòi "xác minh một lần" để dùng tính năng nâng cao). Đường link trong mô tả
+  chưa bấm được cho tới khi xác minh, nhưng vẫn hiện dạng chữ (đủ cho ghi công CC)
