@@ -1,6 +1,7 @@
 import { Composition, Folder, Still } from "remotion";
 import { Ep01, calculateEp01Metadata } from "./episodes/ep01/Ep01";
 import { Ep01Thumbnail } from "./episodes/ep01/Thumbnail";
+import { Ep02, calculateEp02Metadata } from "./episodes/ep02/Ep02";
 import { Ep01Short, calculateEp01ShortMetadata } from "./episodes/ep01/Shorts";
 import { ChannelAvatar, ChannelBanner } from "./channel/ChannelArt";
 import { StyleA } from "./style-tests/StyleA";
@@ -94,6 +95,16 @@ export const RemotionRoot: React.FC = () => {
           height={1080}
           defaultProps={{ timelineFile: "episodes/01-le-duc-tho-nobel/timeline-1-107.json" }}
           calculateMetadata={calculateEp01Metadata}
+        />
+        <Composition
+          id="Ep02Full"
+          component={Ep02}
+          durationInFrames={300}
+          fps={30}
+          width={1920}
+          height={1080}
+          defaultProps={{ timelineFile: "episodes/02-nguyen-thi-binh/timeline.json" }}
+          calculateMetadata={calculateEp02Metadata}
         />
       </Folder>
       {/* Vertical Shorts cut from episode 01 (see episodes/01-le-duc-tho-nobel/shorts.md). */}

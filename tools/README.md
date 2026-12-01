@@ -114,6 +114,15 @@ python3 tools/episode.py build 02-nguyen-thi-binh --yes-tts --render     # thu g
 - Tên chương YouTube: `episodes/<tập>/chapter-names.json` nếu có, không thì chương đầu lấy tiêu đề `# ` của `script.md`.
 - Test: `python3 -m unittest tools/test_episode.py`.
 
+## pacing_check.py — đo nhịp hình bản xuất video (so với đối thủ)
+
+```bash
+python3 tools/pacing_check.py out/ep02-full-draft.mp4 --timeline remotion/public/episodes/02-nguyen-thi-binh/timeline.json
+```
+- Cùng thước đo với tab "Phân tích video" (khung mỗi 10 s, 32x18 xám, lệch > 28 = hình mới), nên số so được với `research/video-*.json`.
+- Ngưỡng kênh (CLAUDE.md): ≥ 85% khoảng 10 s có hình mới, phút đầu ≥ 90%, không đứng hình quá 15 s. In các đoạn đứng hình kèm số đoạn lời đọc.
+- `tools/episode.py build --render` tự chạy sau khi render; chưa đạt thì trả mã 5 và nhắc chưa gửi bản nháp.
+
 ## tts.py — đọc kịch bản thành giọng nói (ElevenLabs)
 
 Giọng, model và thông số nằm ở `tools/tts_config.json` (giọng kênh: Daniel Santorro, xem mục "Giọng đọc" trong CLAUDE.md).

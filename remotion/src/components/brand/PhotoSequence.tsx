@@ -1,5 +1,6 @@
+import { useSceneFrames } from "../scene/SpokenTiming";
 import React from "react";
-import { AbsoluteFill, Img, interpolate, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
+import { AbsoluteFill, Img, interpolate, staticFile, useCurrentFrame } from "remotion";
 import { fonts, palette } from "./theme";
 
 // Full-bleed archive photos that change on cue (e.g. when a word is spoken), with a slow pan/zoom
@@ -26,7 +27,7 @@ const XF = 12; // crossfade frames
 
 export const PhotoSequence: React.FC<{ shots: Shot[]; children?: React.ReactNode }> = ({ shots, children }) => {
   const frame = useCurrentFrame();
-  const { durationInFrames } = useVideoConfig();
+  const durationInFrames = useSceneFrames();
   return (
     <AbsoluteFill style={{ background: "#14110F" }}>
       {shots.map((s, i) => {

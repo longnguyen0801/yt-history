@@ -2,10 +2,11 @@ import React from "react";
 import { AbsoluteFill, interpolate, useCurrentFrame } from "remotion";
 import { fonts, palette } from "../brand/theme";
 import { hasNonAscii } from "../text/TypewriterLine";
+import { NE_LAND } from "../../data/naturalEarthLand";
 
 // Schematic "war room" map (style B): graticule, pins and routes on a dark field, equirectangular projection.
-// NOTE: no coastlines yet. Real outlines need Natural Earth data (public domain), not downloaded so far.
-// The "schematic" label stays on until coastline data is added.
+// Pass `land` to draw real country outlines (Natural Earth 1:50m, public domain; MODERN borders, labelled as such).
+// Without `land` the map stays schematic (episode 01 look) and says so.
 
 const W = 1920;
 const H = 1080;
@@ -15,6 +16,11 @@ export const BOUNDS = {
   world: { lon0: -100, lon1: 125, lat0: 5, lat1: 65 },
   vietnam: { lon0: 99, lon1: 113, lat0: 7.5, lat1: 24.5 },
   north: { lon0: 101, lon1: 109.5, lat0: 18, lat1: 23.6 },
+  indochina: { lon0: 100, lon1: 110.5, lat0: 8, lat1: 17 },
+  saigon: { lon0: 105.2, lon1: 107.8, lat0: 9.9, lat1: 11.6 },
+  seAsia: { lon0: 94, lon1: 128, lat0: -9, lat1: 25 },
+  eurasia: { lon0: -10, lon1: 125, lat0: -10, lat1: 62 },
+  france: { lon0: -2, lon1: 7, lat0: 46, lat1: 50.5 },
 } satisfies Record<string, Bounds>;
 
 export const PLACES = {
@@ -25,6 +31,13 @@ export const PLACES = {
   namdinh: { lon: 106.17, lat: 20.42, label: "Nam Định" },
   sonla: { lon: 103.91, lat: 21.33, label: "Sơn La" },
   condao: { lon: 106.6, lat: 8.69, label: "Côn Đảo" },
+  sadec: { lon: 105.76, lat: 10.29, label: "Sa Đéc" },
+  phnompenh: { lon: 104.92, lat: 11.56, label: "PHNOM PENH" },
+  jakarta: { lon: 106.85, lat: -6.2, label: "JAKARTA" },
+  moscow: { lon: 37.62, lat: 55.75, label: "MOSCOW" },
+  midway: { lon: -177.37, lat: 28.21, label: "MIDWAY" },
+  choisy: { lon: 2.41, lat: 48.76, label: "CHOISY-LE-ROI" },
+  chihoa: { lon: 106.67, lat: 10.78, label: "Chí Hòa" },
 };
 
 type P = { lon: number; lat: number; label: string };
@@ -36,7 +49,9 @@ export const WarRoomMap: React.FC<{
   title?: string;
   kicker?: string;
   ghost?: string; // big faint region word, e.g. "VIETNAM"
-}> = ({ bounds, pins, routes = [], title, kicker, ghost }) => {
+  land?: boolean; // draw Natural Earth outlines (modern borders)
+  highlight?: string[]; // country names (Natural Earth NAME_EN) to tint slightly, e.g. ["Vietnam"]
+}> = ({ bounds, pins, routes = [], title, kicker, ghost, land, highlight = [] }) => {
   const frame = useCurrentFrame();
   const proj = (lon: number, lat: number) => {
     // keep aspect ratio: fit bounds into the frame, centred
@@ -81,6 +96,22 @@ export const WarRoomMap: React.FC<{
           </filter>
         </defs>
         {lines}
+        {land
+          ? NE_LAND.map((poly, i) => {
+              let d = "";
+              let inView = false;
+              for (let k = 0; k < poly.c.length; k += 2) {
+                const lon = poly.c[k];
+                const lat = poly.c[k + 1];
+                if (lon > bounds.lon0 - 20 && lon < bounds.lon1 + 20 && lat > bounds.lat0 - 20 && lat < bounds.lat1 + 20) inView = true;
+                const q = proj(lon, lat);
+                d += `${k === 0 ? "M" : "L"}${q.x.toFixed(1)} ${q.y.toFixed(1)}`;
+              }
+              if (!inView) return null;
+              const hi = highlight.includes(poly.n);
+              return <path key={i} d={d + "Z"} fill={hi ? "#2A4A66" : "#1C3148"} stroke="#5E86A8" strokeWidth={hi ? 2 : 1.2} opacity={hi ? 1 : 0.85} />;
+            })
+          : null}
         {routes.map((r, i) => {
           const a = proj(r.from.lon, r.from.lat);
           const b = proj(r.to.lon, r.to.lat);
@@ -146,7 +177,7 @@ export const WarRoomMap: React.FC<{
         </div>
       ) : null}
       <div style={{ position: "absolute", right: 40, bottom: 30, fontFamily: fonts.body, fontSize: 18, color: "rgba(220,235,245,0.45)" }}>
-        Schematic map · positions approximate
+        {land ? "Modern borders · Natural Earth (public domain)" : "Schematic map · positions approximate"}
       </div>
     </AbsoluteFill>
   );

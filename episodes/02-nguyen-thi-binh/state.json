@@ -3,6 +3,10 @@
   "script": {
    "date": "2026-12-01",
    "note": "chủ kênh: \"Soát rồi thu\" (01/12/2026), sau khi fact-checker soát 6 câu mới"
+  },
+  "draft": {
+   "date": "2026-12-01",
+   "note": "chủ kênh: \"Duyệt bản nháp\" (01/12/2026), bản vòng 4: nhịp hình 93%, phút đầu 100%"
   }
  },
  "runs": [
@@ -15,6 +19,75 @@
     },
     {
      "step": "subtitles",
+     "ok": true
+    }
+   ]
+  },
+  {
+   "date": "2026-12-01T08:10:48",
+   "steps": [
+    {
+     "step": "credits",
+     "ok": true
+    },
+    {
+     "step": "render",
+     "ok": true
+    }
+   ]
+  },
+  {
+   "date": "2026-12-01T18:14:27",
+   "steps": [
+    {
+     "step": "credits",
+     "ok": true
+    },
+    {
+     "step": "render",
+     "ok": true
+    }
+   ]
+  },
+  {
+   "date": "2026-12-01T18:47:14",
+   "steps": [
+    {
+     "step": "credits",
+     "ok": true
+    },
+    {
+     "step": "render",
+     "ok": true
+    }
+   ]
+  },
+  {
+   "date": "2026-12-01T20:07:27",
+   "steps": [
+    {
+     "step": "render",
+     "ok": true
+    },
+    {
+     "step": "pacing",
+     "ok": false
+    }
+   ]
+  },
+  {
+   "date": "2026-12-01T20:27:34",
+   "steps": [
+    {
+     "step": "credits",
+     "ok": true
+    },
+    {
+     "step": "render",
+     "ok": true
+    },
+    {
+     "step": "pacing",
      "ok": true
     }
    ]

@@ -33,11 +33,13 @@ Công cụ đọc file của tập và cho biết bước nào xong, bước ti�
 | 5 | Soát | Agent **fact-checker** và **balance-reviewer** chạy song song; sửa theo báo cáo; ghi mục "Nhật ký sửa" cuối `script.md` |
 | — | Tiêu đề + thumbnail | Skill `yt-package` + `python3 tools/title_patterns.py --check`, ghi `packaging.md` |
 | **Cổng 2** | Chủ kênh duyệt kịch bản, các câu còn bị chặn, độ dài | Báo: tóm tắt, câu bị chặn, credit ước tính (`tools/tts.py` không `--yes`); **dừng** |
-| 6–7 | `shots.md`, `assets.csv` | Agent **shot-planner**, dùng mốc thời gian thật trong `assets/audio/<tập>/manifest.json` nếu đã thu |
+| 6–7 | `shots.md`, `assets.csv` | Agent **shot-planner**, dùng mốc thời gian thật trong `assets/audio/<tập>/manifest.json` nếu đã thu. Theo "Quy tắc dựng rút ra từ tập 02" trong CLAUDE.md ngay từ đầu (ảnh ≥ 90% thời lượng, ưu tiên ảnh đời sống thời chiến, chỉ giấy phép mở). Tải ảnh: hỏi chủ kênh kèm danh sách, nguồn, giấy phép, dung lượng |
 | 8 | Thu giọng | `python3 tools/episode.py build <tập> --yes-tts`, **chỉ khi chủ kênh đã nói đồng ý thu** cho lần này |
 | 9a–b | Ghép lời, timeline, phụ đề, chapter | `python3 tools/episode.py build <tập>` (không tốn credit) |
 | 9c | Dựng cảnh Remotion `remotion/src/episodes/epNN/scenes.tsx`, composition `EpNNFull` | Session chính, dùng lại component trong `remotion/src/components/` |
 | 9d–e | Credit ảnh, render bản nháp | `python3 tools/episode.py build <tập> --render` |
+| 9f | Đo nhịp hình (tự chạy sau render): ≥ 85% khoảng 10 s có hình mới, phút đầu ≥ 90%, không đứng hình > 15 s | `tools/pacing_check.py`; chưa đạt thì sửa scenes.tsx, **không** gửi bản nháp |
+| — | Tự xem khung rải đều cả video (mỗi ~50 s) trước khi gửi: ảnh làm nền ≥ 90%, chữ ít, không chồng chữ lúc chuyển cảnh | ffmpeg `fps=1/50,tile` rồi mở ảnh |
 | **Cổng 3** | Chủ kênh xem `out/epNN-full-draft.mp4` | **Dừng** |
 | 10 | Bản cuối, `youtube-upload.md` (mô tả, tag, chapter, credit), Shorts | Skill `yt-seo`, `yt-chapters`, `yt-shorts`. **Chủ kênh tự đăng** |
 

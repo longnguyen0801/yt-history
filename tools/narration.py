@@ -48,8 +48,13 @@ def build(episode: Path, only: set[int] | None, tag: str) -> Path:
     out = ROOT / "remotion" / "public" / "episodes" / episode.name
     out.mkdir(parents=True, exist_ok=True)
 
+    # Khoảng nghỉ riêng sau một số đoạn (vd. chỗ đặt thẻ chương), từ episodes/<tập>/pauses.json: {"after": {"39": 10.6}}
+    extra = {}
+    pf = episode / "pauses.json"
+    if pf.exists():
+        extra = {int(k): float(v) for k, v in json.loads(pf.read_text(encoding="utf-8")).get("after", {}).items()}
     pauses = {}
-    for p in (PAUSE_SAME, PAUSE_SECTION):
+    for p in (PAUSE_SAME, PAUSE_SECTION, *extra.values()):
         pauses[p] = work / f"pause-{p}.wav"
         if not pauses[p].exists():
             ff("-f", "lavfi", "-t", str(p), "-i", f"anullsrc=r={SR}:cl=mono", str(pauses[p]))
@@ -66,7 +71,7 @@ def build(episode: Path, only: set[int] | None, tag: str) -> Path:
             trim = f"atrim=start={cut0:.3f}" + (f":end={cut1:.3f}" if cut1 else "") + ",asetpts=PTS-STARTPTS"
             ff("-i", str(src / s["file"]), "-af", f"{trim},loudnorm=I=-16:TP=-1.5:LRA=11", "-ar", str(SR), "-ac", "1", str(proc))
         if i:
-            gap = PAUSE_SECTION if s["section"] != segs[i - 1]["section"] else PAUSE_SAME
+            gap = extra.get(segs[i - 1]["n"]) or (PAUSE_SECTION if s["section"] != segs[i - 1]["section"] else PAUSE_SAME)
             parts.append(pauses[gap])
             t += gap
         dur = probe_duration(proc)

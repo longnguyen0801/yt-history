@@ -67,6 +67,27 @@
   - **Mô tả video gọn (chốt 1/12/2026, từ tập 02):** câu mở và chapter ở trên; mục nguồn chỉ 2–3 nguồn chính,
     danh sách đầy đủ nằm trong `sources.md` của tập. Ghi công ảnh CC luôn giữ (giấy phép bắt buộc).
   - **Nhạc nền** nằm dưới lời đọc khoảng 18 dB, chỉ to lên ở khoảng nghỉ dài (chuyển phần, thẻ chương).
+- **Quy tắc dựng rút ra từ tập 02 (chốt 1/12/2026, sau 4 vòng sửa và so với 8 video đối thủ).** Áp dụng từ lúc lập `shots.md`,
+  không đợi chủ kênh xem bản nháp mới sửa:
+  - **Nhịp hình:** ≥ 85% số khoảng 10 giây có hình mới, phút đầu ≥ 90%, không đoạn nào đứng một hình quá 10–15 giây
+    (đối thủ đo được 80–97%, phút đầu phần lớn 100%). Đo bằng `python3 tools/pacing_check.py out/<bản>.mp4 --timeline ...`;
+    `tools/episode.py build --render` tự đo và chặn nếu chưa đạt. Chưa đạt thì **không** gửi bản nháp cho chủ kênh.
+  - **Ảnh làm nền ≥ 90% thời lượng.** Không thẻ chữ hay trang tài liệu kín màn hình kiểu slide. Thẻ chương, thẻ đối chiếu
+    (vd. SIDE COUNT) đặt bán trong suốt lên ảnh. Trang tài liệu thật (scan, FRUS gõ lại) tối đa 4 lần mỗi tập, mỗi lần ≤ 6 giây.
+    Bản đồ chỉ ở chỗ cần định vị.
+  - **Chữ trên ảnh ít và nhỏ:** câu trích chỉ in cụm quan trọng (≤ 8 từ) ở 1/3 dưới, kèm dòng nguồn nhỏ; câu đầy đủ để lời đọc
+    nói. Tối đa khoảng 6 câu trích in đầy đủ mỗi tập. Làm tối ảnh tối đa khoảng 25%, chỉ bằng dải gradient ở vùng có chữ.
+  - **Không in diễn giải của kênh thành chữ to** (vd. "steered from Hanoi"): chữ trên màn hình chỉ là lời có nguồn, tên, ngày, số.
+  - **Chữ không chồng nhau khi chuyển cảnh:** lớp chữ hiện sau khi hai ảnh hòa trộn xong và tắt trước khi cảnh kết thúc.
+  - **Không đặt nhãn địa danh hay ngày lên ảnh chụp ở nơi, lúc khác** (vd. "JAKARTA 1965" trên ảnh Amsterdam 1967), kể cả khi
+    có chú thích nhỏ: không có ảnh đúng thì dùng bản đồ.
+  - **Ưu tiên ảnh thời chiến và đời sống người dân** (chợ, phố, nông dân, trẻ em, người tản cư, hầm trú ẩn) của cả hai miền,
+    hơn ảnh chính khách. Không xác chết, không thương tích nặng; ảnh trẻ em, người dân lúc khó khăn chỉ chọn ảnh giữ phẩm giá.
+  - **Chỉ dùng tư liệu đã có giấy phép mở** (public domain, CC0, CC BY/BY-SA, giấy phép chính phủ mở): chủ kênh không mua ảnh
+    và không xin phép (quyết định 1/12/2026). Ảnh hãng tin bị loại kể cả khi Commons gắn nhãn PD.
+  - **Tải ảnh từ Wikimedia Commons chậm:** chờ khoảng 10 giây mỗi ảnh, gặp lỗi 429 thì chờ 60 giây rồi thử lại.
+  - **Hiệu ứng lia/zoom theo độ dài từng cảnh:** episode mới truyền `frames` vào `SegmentTiming`, xem `useSceneFrames()` trong
+    `remotion/src/components/scene/SpokenTiming.tsx`. Thẻ cuối phần cần khoảng nghỉ: ghi `episodes/<tập>/pauses.json`.
 
 ## An toàn kênh (kiếm tiền, bản quyền, report)
 Kênh lịch sử chiến tranh dễ bị giới hạn quảng cáo, khiếu nại bản quyền và report hàng loạt. Mỗi tập phải tuân thủ:

@@ -4,7 +4,7 @@
     python3 tools/episode.py status 02-nguyen-thi-binh          # bước nào xong, bước tiếp theo, cổng nào đang chờ
     python3 tools/episode.py approve 02-nguyen-thi-binh script  # GHI cổng duyệt (chỉ khi chủ kênh đã nói đồng ý)
     python3 tools/episode.py build 02-nguyen-thi-binh           # phần máy móc: xem trước giọng đọc, ghép lời, phụ đề, credit
-    python3 tools/episode.py build 02-nguyen-thi-binh --yes-tts --render   # thu giọng thật (tốn credit) và render bản nháp
+    python3 tools/episode.py build 02-nguyen-thi-binh --yes-tts --render   # thu giọng thật (tốn credit), render bản nháp, đo nhịp hình
 
 Không phải công cụ "bấm một nút ra video" (CLAUDE.md, mục An toàn kênh): nghiên cứu, kịch bản, soát và chọn hình do agent
 và chủ kênh làm ở từng bước; công cụ này chỉ cho biết đang ở đâu, chặn khi cổng chưa duyệt, và chạy lại các bước máy móc
@@ -111,13 +111,15 @@ def spoken_flags(script: Path) -> int:
 
 
 def assets_summary(assets: Path) -> dict:
-    """Đếm dòng tư liệu: tổng, chưa có giấy phép (mã x.. hoặc cột license trống)."""
+    """Đếm tư liệu ĐANG DÙNG trong cảnh (cột used_in_shot), và số trong đó chưa có giấy phép (mã x../o.. hoặc license trống)."""
     if not assets.exists():
         return {"rows": 0, "missing": 0}
     with assets.open(encoding="utf-8", newline="") as f:
         rows = list(csv.DictReader(f))
-    missing = [r for r in rows if r.get("file", "").startswith("x") or not (r.get("license") or "").strip()]
-    return {"rows": len(rows), "missing": len(missing)}
+    # dòng "không dùng ..." / "chưa dùng ..." không tính; chỉ tính dòng có số cảnh
+    used = [r for r in rows if re.match(r"\s*\d", r.get("used_in_shot") or "")]
+    missing = [r for r in used if r.get("file", "").startswith(("x", "o")) or not (r.get("license") or "").strip()]
+    return {"rows": len(used), "missing": len(missing)}
 
 
 def audio_todo(ep: str, root: Path = ROOT) -> dict | None:
@@ -178,7 +180,7 @@ def steps(ep: str, root: Path = ROOT, with_audio: bool = True) -> list[dict]:
         {"name": "6 Chia cảnh (shots.md, agent shot-planner)", "done": p["shots"].exists(),
          "note": "có" if p["shots"].exists() else "chưa có"},
         {"name": "7 Tư liệu + giấy phép (assets.csv)", "done": assets["rows"] > 0 and assets["missing"] == 0,
-         "note": f"{assets['rows']} dòng, {assets['missing']} chưa có giấy phép/cần xin phép"},
+         "note": f"{assets['rows']} tư liệu đang dùng, {assets['missing']} chưa có giấy phép"},
         {"name": "8 Thu giọng (tools/tts.py)",
          "done": bool(audio) and audio["todo"] == 0,
          "note": ("không kiểm (bỏ qua)" if not with_audio else "chưa có kịch bản" if audio is None else
@@ -302,9 +304,17 @@ def cmd_build(ep: str, yes_tts: bool = False, render: bool = False, root: Path =
                                   root / "remotion", runner)):
             _save_run(p, state, log)
             return 1
+    # 9f. nhịp hình: cùng thước đo với video đối thủ (tools/pacing_check.py, ngưỡng trong CLAUDE.md "Cách dựng")
+    if render and p["draft"].exists():
+        if not step("pacing", run([sys.executable, "tools/pacing_check.py", str(p["draft"].relative_to(root)),
+                                   "--timeline", str(tl.relative_to(root))], root, runner)):
+            print("Nhịp hình chưa đạt ngưỡng kênh: sửa scenes.tsx rồi render lại, CHƯA gửi bản nháp cho chủ kênh.",
+                  file=sys.stderr)
+            _save_run(p, state, log)
+            return 5
     _save_run(p, state, log)
     print("Xong phần máy móc. Bước tiếp theo:", file=sys.stderr)
-    cmd_status(ep, root, with_audio=False)
+    cmd_status(ep, root)
     return 0
 
 

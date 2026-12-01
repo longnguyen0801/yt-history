@@ -1,0 +1,4 @@
+{
+ "_note": "Khoảng nghỉ (giây) sau các đoạn cuối phần, chỗ đặt thẻ tựa/chương/SIDE COUNT trong remotion/src/episodes/ep02/scenes.tsx (SectionEnd). Đổi độ dài thẻ thì đổi ở đây rồi chạy lại tools/narration.py.",
+ "after": {"6": 7.5, "21": 3.5, "39": 10.5, "48": 10.5, "74": 10.5, "90": 10.5, "112": 14.5}
+}
