@@ -2,13 +2,8 @@
 
 **Trạng thái (01/12/2026):** chủ kênh đã duyệt bản nháp (cổng 3). **Chưa đăng được** cho tới khi xong 3 việc ở mục "Còn thiếu".
 
-**Tiêu đề:** chờ chủ kênh chốt (xem `packaging.md`):
-
-| | Tiêu đề | Chữ thumbnail |
-|---|---|---|
-| **A (đề xuất)** | Vietnam 1973: The Only Woman at the Paris Peace Table | 2 SIDES OR 4? |
-| B | Vietnam 1973: Who Was Madame Binh Really Speaking For? | THE ONLY WOMAN |
-| C | Vietnam 1973: Four Signatures, Two Pages, One Woman | NOT RECOGNIZED |
+**Tiêu đề khi đăng:** A, và chạy A/B test với B, C (mục "A/B test tiêu đề" bên dưới).
+**Chữ thumbnail (một bản, dùng chung cho cả 3 tiêu đề):** 2 SIDES OR 4?
 
 **Thumbnail:** chưa làm (cần ảnh thật có giấy phép của bà Bình: hiện chỉ có a08 Bucharest 1971, a09 Hà Nội 2008)
 **Video:** out/ep02-final.mp4 (chưa xuất; bản nháp đã duyệt: out/ep02-full-draft.mp4, 20:23)
@@ -20,13 +15,39 @@
 ## Còn thiếu trước khi đăng
 1. **Nhạc nền thật:** video đang dùng nhạc tạm tự tổng hợp (`remotion/public/music/temp-ambient-20min.mp3`). Chủ kênh chọn một bài
    trong YouTube Audio Library (tải về, ghi tên bài vào assets.csv), rồi đổi `MUSIC` trong `remotion/src/episodes/ep02/Ep02.tsx` và xuất bản cuối.
-2. **Chốt tiêu đề** (A/B/C ở trên) và **làm thumbnail** theo tiêu đề đã chọn.
+2. **Làm thumbnail** chữ "2 SIDES OR 4?" (dùng chung cho A/B test tiêu đề) với ảnh thật có giấy phép của bà Bình.
 3. **Chủ đề nhạy cảm:** tập có VNCH và tranh cãi về bản chất CPCMLT. Bật kiểm duyệt bình luận (đã bật Nghiêm ngặt từ tập 01), xem lại danh sách từ khóa chặn.
 
-## Mô tả video (dán nguyên khối, 4267 ký tự / 5000)
+## A/B test tiêu đề (YouTube Studio → "Test & compare" / "Thử nghiệm và so sánh")
+
+Thử **chỉ tiêu đề**, giữ **một thumbnail** ("2 SIDES OR 4?"), để biết chắc khác biệt đến từ tiêu đề. Đủ 3 phương án, đã soát
+bằng `.claude/skills/yt-package/title.py` (cả 3 không lặp chữ với thumbnail) và `tools/title_patterns.py`:
+
+| | Tiêu đề | Ký tự | Điểm | Thử điều gì |
+|---|---|---|---|---|
+| **A** (mặc định) | Vietnam 1973: The Only Woman at the Paris Peace Table | 53 | 98 | Tên tập; "người phụ nữ duy nhất" là điểm tò mò chính |
+| **B** | Vietnam 1973: Who Was Madame Binh Really Speaking For? | 54 | 100 | Câu hỏi mở, đúng câu hỏi trung tâm của tập; nhưng người xem nước ngoài chưa biết "Madame Binh" |
+| **C** | Vietnam 1973: Four Signatures, Two Pages, One Woman | 51 | 98 | Ba con số cụ thể, đúng chi tiết hai trang chữ ký |
+
+Cách làm (thao tác tay trên Studio; giao diện có thể đổi, làm theo chữ trên màn hình):
+1. Đăng hoặc lên lịch với tiêu đề **A**.
+2. Studio → video → mục tiêu đề hoặc thumbnail → **Test & compare** → chọn thử **tiêu đề** (nếu Studio của kênh chưa có thử tiêu đề,
+   chỉ có thử thumbnail, thì để A và ghi lại vào đây; thử thumbnail sau khi có bản thứ hai).
+3. Nhập B và C. Không sửa video, thumbnail hay mô tả trong lúc đang thử, để kết quả không bị lẫn.
+4. Để YouTube chạy tới khi tự báo kết quả (thường tới khoảng 2 tuần). YouTube chọn theo **thời gian xem**, không phải CTR,
+   nên tiêu đề hút click nhưng làm người xem bỏ sớm sẽ không thắng. Kết quả "không khác biệt rõ" thì giữ A.
+5. Ghi kết quả (phương án thắng, tỉ lệ, ngày) vào mục "Kết quả A/B" dưới đây và vào `docs/packaging-review-*.md` để dùng cho tập sau.
+
+**Lưu ý nội dung:** cả 3 tiêu đề đều đúng với video (không nói quá). Mô tả, thumbnail không phụ thuộc tiêu đề nào thắng.
+
+### Kết quả A/B
+(chưa chạy)
+
+## Mô tả video (2 dòng đầu là phần hiện trên kết quả tìm kiếm và trước "...more"; dán nguyên khối, 4390 ký tự / 5000)
 
 ```
-In January 1973, four foreign ministers signed the agreement to end the war in Vietnam. One was a woman: Nguyễn Thị Bình (Nguyen Thi Binh), "Madame Binh", for the Provisional Revolutionary Government. Two of the governments signing that day did not recognise hers. Who was she speaking for? Washington, Saigon, Hanoi and her own government each gave a different answer.
+Nguyễn Thị Bình (Madame Binh) was the only woman among the four foreign ministers who signed the 1973 Paris Peace Accords on Vietnam. She signed for the Provisional Revolutionary Government, formed by the National Liberation Front (the Viet Cong) and its allies.
+This documentary follows her four years at the Paris peace talks and the question each side answered differently: who was she speaking for? Told through U.S. records, her own words, and accounts from Washington, Saigon and Hanoi.
 
 CHAPTERS
 0:00 The Only Woman at the Table
