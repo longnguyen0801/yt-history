@@ -1,0 +1,127 @@
+{
+  "meta": {
+    "datum": "WGS84 (lat/lon thập phân)",
+    "compiled": "2026-12-01",
+    "status": "Prototype. Mọi toạ độ là ước lượng; xem cột confidence và sources.md dữ kiện G1–G12. Chưa có bản đồ 1954 nào được georeference.",
+    "confidenceScale": {
+      "high": "Có di tích hiện nay trên OpenStreetMap + một nguồn mô tả khoảng cách/hướng khớp (sai số ~100–200 m)",
+      "medium": "Di tích OSM hoặc mô tả, nhưng việc ghép tên Pháp–Việt chỉ có 1 nguồn (sai số ~200–300 m)",
+      "low": "Chỉ suy từ mô tả hướng (bắc/tây/nam) trong nguồn thứ cấp (sai số có thể 300–800 m)",
+      "schematic": "Không có nguồn vị trí riêng; đặt theo cụm cho đẹp bản đồ. KHÔNG dùng làm dữ kiện"
+    },
+    "osmLicence": "Toạ độ di tích và sông lấy từ OpenStreetMap qua Nominatim, tra 1/12/2026. Data © OpenStreetMap contributors, ODbL 1.0: nếu hiển thị dữ liệu OSM trên màn hình phải ghi công."
+  },
+  "strongpoints": [
+    {"name": "Gabrielle", "vnName": "Độc Lập", "lat": 21.4220, "lon": 103.0070, "confidence": "high", "source": "OSM 'Di tích Đồi Độc Lập' (21.4213,103.0066 / 21.4227,103.0073); Nhân Dân 15/3/2024: 'cách trung tâm Mường Thanh 4km về phía bắc'. sources.md G2"},
+    {"name": "Béatrice", "vnName": "Him Lam", "lat": 21.4055, "lon": 103.0245, "confidence": "high", "source": "OSM 'Đồi Him Lam' (21.4058,103.0248); Nhân Dân 13/3/2024: Him Lam 'cách trung tâm Mường Thanh 2,5km', trên đường 41 từ Tuần Giáo vào. Gồm 3 cứ điểm (102, 101A, 101B). sources.md G1"},
+    {"name": "Anne-Marie 1-2", "vnName": "Bản Kéo", "lat": 21.4000, "lon": 102.9950, "confidence": "low", "source": "Chỉ có hướng: tây bắc (Davidson qua Wikipedia, chưa đọc sách). OSM không có di tích Bản Kéo. sources.md G3"},
+    {"name": "Anne-Marie 3 / Huguette 6", "vnName": "cứ điểm 105", "lat": 21.3945, "lon": 103.0025, "confidence": "low", "source": "Peccavet, JM 17/3/1954: 'ANNE-MARIE 3 s'appellera désormais HUGUETTE 6'; VietnamPlus: 'cứ điểm 105 phía bắc Sân bay Mường Thanh' (tiêu đề, qua trích đoạn). sources.md G4"},
+    {"name": "Anne-Marie 4 / Huguette 7", "vnName": "chưa rõ số hiệu", "lat": 21.3920, "lon": 102.9960, "confidence": "low", "source": "Peccavet JM 17/3/1954 (đổi tên AM4 thành H7); Walker 2006: H7 'far to the west of the camp's ... airfield'. sources.md G4"},
+    {"name": "Huguette 1", "vnName": "cứ điểm 206", "lat": 21.3880, "lon": 102.9990, "confidence": "low", "source": "Nhân Dân megastory 2024: 206 = Huguette 1; phía tây sân bay (hướng chung). sources.md G4"},
+    {"name": "Huguette 2", "vnName": "", "lat": 21.3860, "lon": 103.0000, "confidence": "schematic", "source": "Chỉ biết cụm Huguette ở phía tây (Davidson qua Wikipedia). Không có nguồn vị trí riêng"},
+    {"name": "Huguette 3", "vnName": "", "lat": 21.3840, "lon": 102.9985, "confidence": "schematic", "source": "Như Huguette 2"},
+    {"name": "Huguette 4", "vnName": "", "lat": 21.3825, "lon": 103.0000, "confidence": "schematic", "source": "Như Huguette 2"},
+    {"name": "Huguette 5", "vnName": "", "lat": 21.3900, "lon": 103.0010, "confidence": "schematic", "source": "Như Huguette 2"},
+    {"name": "Françoise", "vnName": "", "lat": 21.3890, "lon": 102.9920, "confidence": "schematic", "source": "Wikipedia (định hướng): phía tây Huguette. Không có tên Việt trong nguồn đã gặp"},
+    {"name": "Claudine", "vnName": "", "lat": 21.3790, "lon": 103.0080, "confidence": "low", "source": "Davidson qua Wikipedia: phía nam sở chỉ huy; Walker 2006: nơi đặt phần lớn pháo binh"},
+    {"name": "Épervier", "vnName": "", "lat": 21.3835, "lon": 103.0090, "confidence": "low", "source": "Walker 2006: 'On the west bank, between the river and the southern end of the airstrip'"},
+    {"name": "Junon", "vnName": "", "lat": 21.3800, "lon": 103.0120, "confidence": "schematic", "source": "Walker 2006: 'at the southern end of the central camp to back up the Elianes'. Không rõ bờ sông nào"},
+    {"name": "Lily", "vnName": "", "lat": 21.3790, "lon": 103.0020, "confidence": "schematic", "source": "Chỉ thấy tên trong nguồn thứ cấp; chưa có mô tả vị trí"},
+    {"name": "Dominique 1", "vnName": "E (vùng đồi E/E1)", "lat": 21.3955, "lon": 103.0150, "confidence": "medium", "source": "OSM 'Đồi E1' (21.3954,103.0148), 'đồi E2' (21.3957,103.0164); QĐND (qua trích đoạn): 'E (Dominique 1)'; Walker: D1 là 'northern anchor of the eastern perimeter'. sources.md G5"},
+    {"name": "Dominique 2", "vnName": "D1", "lat": 21.3926, "lon": 103.0185, "confidence": "medium", "source": "OSM 'Đồi D1' (21.3928,103.0194; tượng đài 21.3924,103.0166). Ghép D1 = Dominique 2 chỉ là suy luận (Nhân Dân: 201 = D1; Walker: D2 là đồi cao nhất). sources.md G5"},
+    {"name": "Dominique 3", "vnName": "505 / 505A", "lat": 21.3900, "lon": 103.0140, "confidence": "low", "source": "Nhân Dân megastory 2024: 505, 505A (Dominique 3) 'on the east bank of the Nam Rom'; Walker: 'in the flatlands near the Nam Youm'"},
+    {"name": "Dominique 4", "vnName": "", "lat": 21.3910, "lon": 103.0080, "confidence": "schematic", "source": "Chưa có nguồn vị trí"},
+    {"name": "Dominique 5", "vnName": "", "lat": 21.3900, "lon": 103.0200, "confidence": "low", "source": "Walker 2006: 'guarding the gap between D2 and Eliane 1'"},
+    {"name": "Éliane 1", "vnName": "C1", "lat": 21.3872, "lon": 103.0185, "confidence": "high", "source": "OSM 'Đồi C1' (21.3872,103.0185); Nhân Dân megastory: 'C1 (Eliane 1)'; QĐND (qua trích đoạn). sources.md G5"},
+    {"name": "Éliane 4", "vnName": "C2", "lat": 21.3855, "lon": 103.0172, "confidence": "low", "source": "Nhân Dân megastory: 'C2 (Eliane 4)'. Vị trí: giữa C1 và A1 theo Walker ('500 yards to the southwest' của E1). OSM không có C2"},
+    {"name": "Éliane 2", "vnName": "A1", "lat": 21.3831, "lon": 103.0176, "confidence": "high", "source": "OSM 'Đồi A1' (21.3831,103.0176); Nhân Dân 7/5 (Trần Quốc Dũng, Viện LSQS): 'đồi A1 (Eliane 2)'. sources.md G5"},
+    {"name": "Éliane 3", "vnName": "", "lat": 21.3810, "lon": 103.0130, "confidence": "schematic", "source": "Walker: một trong các 'low Elianes' giữa đồi phía đông và sông"},
+    {"name": "Éliane 10", "vnName": "506", "lat": 21.3830, "lon": 103.0135, "confidence": "schematic", "source": "Nhân Dân megastory: 'Base 506 (Eliane 10)'; Walker: 'low Elianes'"},
+    {"name": "Mont Fictif", "vnName": "F", "lat": 21.3841, "lon": 103.0202, "confidence": "medium", "source": "OSM 'Đồi F' (21.3841,103.0202); Nhân Dân 18/5/2022: Pháp gọi là 'Mont Fictif', cạnh A1"},
+    {"name": "Isabelle", "vnName": "Hồng Cúm", "lat": 21.3310, "lon": 103.0080, "confidence": "low", "source": "Khoảng cách lệch: 6 km (Windrow qua Wikipedia), 'about four miles' (nguồn phổ thông), 'six miles' (Walker). Đặt ~6 km nam sở chỉ huy cạnh sông Nậm Rốm; điểm này thuộc xã Thanh An (OSM reverse), khớp danh mục di tích tỉnh: 'phân khu Hồng Cúm, xã Thanh An, xã Thanh Yên' (qua trích đoạn). sources.md G6"}
+  ],
+  "airstrip": {
+    "name": "Piste principale (sân bay Mường Thanh)",
+    "southEnd": {"lat": 21.3815, "lon": 103.0055},
+    "northEnd": {"lat": 21.3915, "lon": 103.0028},
+    "lengthM": 1150,
+    "widthM": 30,
+    "confidence": "low",
+    "source": "Kích thước: Peccavet, JM 25/11/1953 ('une bande de 1 150 m de long sur 30 m de large, couverte en PSP'). Vị trí: trục theo đường băng sân bay Điện Biên hiện nay (OSM way 1214669797), đặt ở nửa nam vì hầm Đờ Cát cách sân bay ~300 m (VnExpress). Chưa có bản đồ 1954 georeference xác nhận hai đầu. sources.md G7"
+  },
+  "isabelleStrip": {
+    "name": "Piste de secours (Isabelle)",
+    "southEnd": {"lat": 21.3360, "lon": 103.0035},
+    "northEnd": {"lat": 21.3420, "lon": 103.0025},
+    "confidence": "schematic",
+    "source": "Có tồn tại: Wikipedia (Windrow) 'covering the reserve airstrip'; hồi ký Combes (lerma.obspm.fr, qua trích đoạn): mục tiêu là 'une piste d'atterrissage de secours'. Vị trí và chiều dài: chưa tìm được"
+  },
+  "hq": {
+    "name": "PC GONO (hầm Đờ Cát / de Castries)",
+    "lat": 21.3850,
+    "lon": 103.0110,
+    "confidence": "high",
+    "source": "OSM 'Khu Di Tích Hầm Đờ Cát' (21.3850,103.0112) và node 'Hầm chỉ huy' (21.3849,103.0107); VnExpress 2024: cách sân bay 300 m, cách cầu Mường Thanh 200 m. sources.md G8"
+  },
+  "river": {
+    "name": "Nậm Rốm (Nam Youm)",
+    "note": "Dòng chảy HIỆN NAY (OSM way 279788696, đã đơn giản hoá ~300 m). Dòng năm 1954 có thể khác; Walker: rộng ~30 yard",
+    "confidence": "medium",
+    "coordsLonLat": [[103.0146,21.4171],[103.0110,21.4044],[103.0134,21.3814],[102.9997,21.3530],[103.0071,21.3471],[103.0054,21.3362],[103.0104,21.3313],[102.9990,21.3166],[103.0035,21.3140],[102.9973,21.3065],[103.0032,21.2959]]
+  },
+  "timeline": [
+    {"date": "1954-03-13", "label": "17:05 artillery opens the battle; Béatrice (Him Lam) overrun by 23:30", "strongpoints": ["Béatrice"], "source": "Nhân Dân 13/3/2024 (Viện LSQS); FRUS 1952–54 XIII p1 d616. sources.md T1", "level": "V", "status": "đạt"},
+    {"date": "1954-03-15", "label": "Gabrielle (Độc Lập) falls after night assault of 14–15 March", "strongpoints": ["Gabrielle"], "source": "Nhân Dân 15/3/2024; Peccavet JM 15/3 ('Chute officielle de GABRIELLE' 09:00); FRUS d616. sources.md T2", "level": "V", "status": "đạt (giờ lệch, xem T2)"},
+    {"date": "1954-03-17", "label": "Anne-Marie 1–2 (Bản Kéo) abandoned; Thai troops go over", "strongpoints": ["Anne-Marie 1-2"], "source": "Peccavet JM 17/3; Nhân Dân megastory 17/3. sources.md T3", "level": "V", "status": "đạt"},
+    {"date": "1954-03-28", "label": "Last aircraft lands on the main airstrip (destroyed on the ground)", "strongpoints": [], "source": "Peccavet JM 28/3 ('c'est le dernier posé d'avion sur le terrain'). sources.md T4", "level": "V", "status": "đạt V, nhưng có lệch về mốc 'đường băng hết dùng được'"},
+    {"date": "1954-03-30", "label": "Second offensive: battle for the eastern hills; Dominique 1, Dominique 2, Éliane 1 lost, Éliane 2 (A1) holds", "strongpoints": ["Dominique 1", "Dominique 2", "Éliane 1"], "source": "Nhân Dân megastory 30–31/3; Walker 2006; Peccavet JM 30/3. sources.md T5", "level": "V", "status": "đạt (giờ lệch)"},
+    {"date": "1954-04-18", "label": "Huguette 6 (strongpoint 105) north of the airstrip falls", "strongpoints": ["Anne-Marie 3 / Huguette 6"], "source": "Nhân Dân megastory 18/4. sources.md T6", "level": "V", "status": "đạt V (1 nguồn VN), nên thêm nguồn Pháp"},
+    {"date": "1954-04-23", "label": "Huguette 1 (206) lost; French counter-attack fails; most of the airstrip now in Viet Minh hands", "strongpoints": ["Huguette 1"], "source": "Peccavet JM 23/4; Nhân Dân megastory 22–24/4. sources.md T7", "level": "V", "status": "đạt (ngày lệch 23 hay 24)"},
+    {"date": "1954-05-01", "label": "Third (final) offensive begins, 17:00", "strongpoints": [], "source": "Nhân Dân megastory 1/5. sources.md T8", "level": "V", "status": "đạt"},
+    {"date": "1954-05-06", "label": "Mine under Éliane 2 (A1) detonated; general assault", "strongpoints": ["Éliane 4"], "source": "Nhân Dân (20:30); Peccavet JM 7/5 (sau mốc 23:00). sources.md T9", "level": "V", "status": "ngày đạt; giờ lệch"},
+    {"date": "1954-05-07", "label": "04:00 Éliane 2 (A1) falls; ~17:30 command post taken, de Castries captured", "strongpoints": ["Éliane 2", "Éliane 4", "Éliane 10"], "source": "Peccavet JM 7/5; Nhân Dân 7/5 (Viện LSQS, Khúc Đăng Tuấn); FRUS XIII p2 d842. sources.md T10", "level": "V", "status": "đạt"},
+    {"date": "1954-05-08", "label": "Isabelle (Hồng Cúm): break-out fails during the night of 7–8 May", "strongpoints": ["Isabelle"], "source": "Peccavet JM 8/5; Nhân Dân 7/5; FRUS XIII p2 d853. sources.md T11", "level": "V", "status": "đạt; giờ kết thúc lệch (22:00 ngày 7 hay 01:00–01:50 ngày 8)"}
+  ],
+  "routes": [
+    {
+      "id": "vm-supply",
+      "side": "Việt Minh / VNDCCH",
+      "label": "Viet Minh supply road (approximate)",
+      "waypoints": [
+        {"name": "Khánh Khê (Lạng Sơn)", "lat": 21.878, "lon": 106.651},
+        {"name": "Yên Bái", "lat": 21.722, "lon": 104.912},
+        {"name": "Đèo Lũng Lô", "lat": 21.346, "lon": 104.761},
+        {"name": "Cò Nòi (nhập đường 41, nay QL6)", "lat": 21.132, "lon": 104.161},
+        {"name": "Sơn La", "lat": 21.327, "lon": 103.914},
+        {"name": "Tuần Giáo", "lat": 21.589, "lon": 103.421},
+        {"name": "Điện Biên Phủ (Him Lam)", "lat": 21.4055, "lon": 103.0245}
+      ],
+      "confidence": "medium (thứ tự điểm có nguồn; đường vẽ thẳng giữa các điểm là giản lược; Thái Nguyên, Tuyên Quang chưa thêm)",
+      "source": "Nhân Dân 15/4/2009 (Phạm Kim Thanh): 'từ Khánh Khê (Lạng Sơn) sang Thái Nguyên - Tuyên Quang (bến Bình Ca) - Yên Bái (bến Âu Lâu) - qua đèo Lũng Lô ... ra Cò Nòi nhập với đường 6 lên Sơn La - Tuần Giáo - Ðiện Biên'. Toạ độ: OSM/Nominatim. sources.md R1–R3"
+    },
+    {
+      "id": "fr-airbridge-hanoi",
+      "side": "Pháp",
+      "label": "French air bridge from Hanoi (Gia Lâm, Bạch Mai)",
+      "from": {"name": "Gia Lâm", "lat": 21.0405, "lon": 105.8883},
+      "to": {"name": "Điện Biên Phủ", "lat": 21.3850, "lon": 103.0110},
+      "distanceKm": 301,
+      "distanceNote": "Khoảng cách đường chim bay TỰ TÍNH từ toạ độ (không phải dữ kiện có nguồn). Nguồn nói ~250 km (Chemins de mémoire, qua trích đoạn) đến ~291 km (Nội Bài–Điện Biên, airmilescalculator). sources.md R4",
+      "source": "Peccavet JM 6/5/1954: lính dù chuẩn bị 'à Gia Lam et Bach Maï'"
+    },
+    {
+      "id": "fr-airbridge-catbi",
+      "side": "Pháp",
+      "label": "C-119 supply flights from Cát Bi (Haiphong)",
+      "from": {"name": "Cát Bi", "lat": 20.8173, "lon": 106.7195},
+      "to": {"name": "Điện Biên Phủ", "lat": 21.3850, "lon": 103.0110},
+      "distanceKm": 390,
+      "distanceNote": "Tự tính từ toạ độ, chưa có nguồn",
+      "source": "Peccavet JM 6/5/1954: 'Cat Bi : 5 C-119 décollent pour ravitaillement en munitions'; JM 24/4 (qua trích đoạn)"
+    }
+  ],
+  "boundaries": {
+    "recommendation": "Vẽ đường ranh giới giữa các xứ Đông Dương và biên giới Trung Quốc như đường biên năm 1954, ghi nhãn trung tính 'Vietnam', 'Laos', 'China' (thêm dòng nhỏ 'Associated States within the French Union' nếu cần). Không vẽ vùng VNDCCH kiểm soát như một đường biên; nếu tô vùng thì ghi 'approximate areas of Viet Minh control' kèm nguồn và ngày. Không vẽ vĩ tuyến 17 (chỉ có sau Genève, 21/7/1954).",
+    "source": "FRUS 1952–54 XIII p1 d323 (tuyên bố Pháp 3/7/1953 về các Quốc gia liên kết); UQAM, Dictionnaire de l'Indochine, mục 'Associated States of Indochina'. sources.md B1"
+  }
+}

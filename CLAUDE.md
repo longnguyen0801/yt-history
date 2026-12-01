@@ -68,6 +68,46 @@
     danh sách đầy đủ nằm trong `sources.md` của tập. Ghi công ảnh CC luôn giữ (giấy phép bắt buộc).
   - **Nhạc nền** nằm dưới lời đọc khoảng 18 dB, chỉ to lên ở khoảng nghỉ dài (chuyển phần, thẻ chương).
 
+## Loạt trận đánh 3D (chốt 1/12/2026, rút từ prototype Điện Biên Phủ; chi tiết ở `docs/battle-3d-style.md`)
+Quy trình đầy đủ ở skill `.claude/skills/battle-3d/SKILL.md`. **Mỗi thay đổi về cách dựng phải ghi ngay vào skill đó** (và vào đây nếu là quy tắc chung).
+Chủ kênh muốn hình **chi tiết, đẹp, chuyển động mượt**; mức "low-poly đơn giản" là chưa đạt. Engine: `remotion/src/components/battle3d/`.
+- **Người:** chỉ người chung chung (hình nộm CC0 Quaternius trong `troops.tsx`), **có khuôn mặt cơ bản** (mắt, lông mày, mũi,
+  miệng, tai, tóc), không giống người thật nào. Người thật chỉ dùng ảnh tư liệu. Thân tô màu theo xương và phủ ống tay áo,
+  ống quần liền để che khớp ma-nơ-canh; không để lộ khe da.
+- **Trang phục, vũ khí, xe cộ phải đúng từng bên và đúng thời kỳ**, có nguồn trong `sources.md` (phần trang phục) trước khi vẽ.
+  Chi tiết chưa có nguồn thì không vẽ. Vd. 1954: lính dù Pháp áo rằn ri lizard, mũ M1 hoặc mũ tai bèo; bộ đội áo vải dài tay,
+  mũ phủ lá, dép cao su; dân công áo nâu, nón lá; xe đạp thồ khung đen.
+- **Động tác phải đúng việc người ta làm thật:** kéo pháo là quàng dây qua vai, ngả người về trước, tay nắm dây trước ngực
+  (không đẩy bằng tay); đẩy xe thồ là đẩy; bắn là ôm súng ngắm. Không có clip sẵn thì dựng tư thế bằng `pose` trong `troops.tsx`
+  (`aimBone`, `armsTo`), không dùng clip sai việc cho đủ chỗ.
+- **Chuyển động phải thật, không trượt:** nhịp clip đi bộ khớp tốc độ di chuyển (không để chân trượt); bánh xe quay theo
+  quãng đường; xe nghiêng theo dốc; người và vật họ cầm đi chung một nhóm cứng (không tính vị trí riêng rẽ). Kiểm hướng đi bằng
+  **hai ảnh tĩnh cách nhau vài chục khung**: người phải bước về phía mặt mình nhìn, không đi giật lùi. Tay phải chạm đúng chỗ cầm
+  (ghi-đông, dây, báng súng) bằng IK (`ikArm`), không vòng tay ra sau lưng.
+- **Cảnh chiến đấu** (bắn súng, đạn vạch, pháo nổ, bom rơi, máy bay bổ nhào) dùng `fx.tsx`: lửa, khói, đất đá; không ai bị trúng đạn,
+  không thương tích. Kiểm điểm nổ, đường bay nằm **trong khung hình** và lô cốt, mục tiêu không bị đỉnh dốc che.
+- **Hiệu ứng:** khói, bụi, lửa dùng hạt sprite mềm (`sprites.tsx`), không dùng khối cầu nhiều mặt. Lửa, chớp, đạn vạch phải
+  sáng vượt ngưỡng để bloom làm chúng phát sáng. Vụ nổ lớn ở cảnh chính dùng lớp Blender (Mantaflow, `tools/blender/`) ghép bằng
+  `Plate`. Mọi bản render có chớp nổ phải qua `python3 tools/flash_check.py <video>` (an toàn nhấp nháy) trước khi gửi.
+- **Địa hình:** dùng DEM thật (Copernicus, SRTM), không dựng địa hình tưởng tượng cho trận có thật.
+- **Tài nguyên tải về** (mô hình, texture, HDRI, animation, dữ liệu bản đồ): chỉ CC0, public domain, CC BY; không đăng nhập,
+  không tạo tài khoản; mỗi file một dòng `assets.csv`; để trong `remotion/public/battle3d/` (ngoài git).
+- **Lời đọc:** kịch bản ngắn trong `script.md` của tập, mỗi câu có mã nguồn; **chủ kênh duyệt trước khi thu** (tốn credit).
+  Âm lượng bản xuất chuẩn hóa về −14 LUFS (`ffmpeg loudnorm`). Hiệu ứng âm thanh tự tổng hợp (`tools/battle_sfx.py`).
+- **Kiểm ảnh tĩnh trước khi render, ở đầu, giữa, cuối mỗi cảnh và một ảnh cận người** (composition `TroopLineup`). Lỗi đã gặp,
+  phải kiểm mỗi lần:
+  - camera chui dưới đất: đặt độ cao camera = độ cao địa hình tại vị trí camera + khoảng cách mong muốn;
+  - cây, bụi, cỏ che sát ống kính: loại cây cối khỏi vùng camera đi qua (cả điểm đầu và điểm cuối);
+  - màu nội suy vượt quá 1 sinh màu lạ: luôn kẹp hệ số `lerp` trong [0, 1];
+  - hàm băm nhiễu kém tạo dải ngang: dùng hàm băm trộn hai trục (`tex.ts`);
+  - hàm truyền vào bộ dựng hình học (`modElev`, `cleared`...) phải bọc `useMemo`/`useCallback`, nếu không lưới bị dựng lại mỗi khung;
+  - sương và khói quá dày che hết khung: lớp sương ≤ 0,15; kiểm khung ngay sau khi pháo bắn;
+  - AO ở khoảng cách hàng km gây nhiễu tối: tắt AO (`ao: 0`) cho cảnh nhìn từ rất cao;
+  - mảnh phủ dưới DEM (để lấp hai bên khung) phải nằm **thấp hơn** đáy thung lũng;
+  - xem riêng một cảnh (`only`) có lớp mờ đen mở màn ở vài khung đầu, đừng nhầm là lỗi.
+- Luôn có nhãn "3D reconstruction · generic figures · not to scale" trên cảnh 3D, "Schematic map · positions approximate" trên bản đồ.
+- Render cả hai mức `high` và `standard`, ghi thời gian, dung lượng vào `docs/battle-3d-style.md`; gửi chủ kênh bản xem trước 720p.
+
 ## An toàn kênh (kiếm tiền, bản quyền, report)
 Kênh lịch sử chiến tranh dễ bị giới hạn quảng cáo, khiếu nại bản quyền và report hàng loạt. Mỗi tập phải tuân thủ:
 - **Không làm nội dung hàng loạt.** Không dùng công cụ "làm video tự động"; mỗi tập một cấu trúc, một góc nhìn do chủ kênh

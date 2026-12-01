@@ -57,6 +57,12 @@ export type Look = {
   envIntensity?: number;
   /** strength of the ambient-occlusion darkening in creases (0..1) */
   ao?: number;
+  /** glow around bright things (fire, flashes, sun in haze): strength, default 0.5 */
+  bloom?: number;
+  /** linear brightness above which pixels glow, default 1.1 */
+  bloomThreshold?: number;
+  /** light shafts from the sun through fog and trees, 0..1, default 0.35 */
+  godRays?: number;
 };
 
 export const LAYER_CHAR = 1; // figures: no world edge pass
@@ -113,10 +119,47 @@ void main(){
   gl_FragColor = vec4(mix(col.rgb, inkc, e * visible * fade * inkK), 1.0);
 }`;
 
+const brightFrag = /* glsl */ `
+precision highp float;
+varying vec2 vUv;
+uniform sampler2D tSrc, tDepth;
+uniform float threshold, near, far;
+float lin(float d){ float z = d * 2.0 - 1.0; return (2.0 * near * far) / (far + near - z * (far - near)); }
+void main(){
+  vec3 c = texture2D(tSrc, vUv).rgb;
+  float l = max(c.r, max(c.g, c.b));
+  vec3 b = c * smoothstep(threshold, threshold * 1.6, l);
+  // sky mask in alpha (for light shafts)
+  float d = lin(texture2D(tDepth, vUv).r);
+  float sky = smoothstep(far * 0.6, far * 0.95, d);
+  gl_FragColor = vec4(b, sky * dot(c, vec3(0.33)));
+}`;
+const blurFrag = /* glsl */ `
+precision highp float;
+varying vec2 vUv;
+uniform sampler2D tSrc; uniform vec2 dir;
+void main(){
+  vec4 a = texture2D(tSrc, vUv) * 0.227027;
+  a += (texture2D(tSrc, vUv + dir * 1.3846) + texture2D(tSrc, vUv - dir * 1.3846)) * 0.3162162;
+  a += (texture2D(tSrc, vUv + dir * 3.2308) + texture2D(tSrc, vUv - dir * 3.2308)) * 0.0702703;
+  gl_FragColor = a;
+}`;
+const raysFrag = /* glsl */ `
+precision highp float;
+varying vec2 vUv;
+uniform sampler2D tSrc; uniform vec2 sun; uniform float onScreen;
+void main(){
+  vec2 d = (vUv - sun) / 40.0;
+  vec2 uv = vUv; float acc = 0.0; float w = 1.0;
+  for (int i = 0; i < 40; i++) { uv -= d; acc += texture2D(tSrc, uv).a * w; w *= 0.96; }
+  gl_FragColor = vec4(vec3(acc / 18.0 * onScreen), 1.0);
+}`;
+
 const finalFrag = /* glsl */ `
 precision highp float;
 varying vec2 vUv;
-uniform sampler2D tInk, tDepth;
+uniform sampler2D tInk, tDepth, tBloom1, tBloom2, tRays;
+uniform float bloomK, raysK; uniform vec3 sunCol;
 uniform vec2 texel; uniform float near, far, focus, aperture, exposure, vignette, sat, time;
 uniform vec3 warm, cool;
 float lin(float d){ float z = d * 2.0 - 1.0; return (2.0 * near * far) / (far + near - z * (far - near)); }
@@ -137,6 +180,8 @@ void main(){
     acc += texture2D(tInk, uv2).rgb * w; wsum += w;
   }
   vec3 col = acc / wsum;
+  col += (texture2D(tBloom1, vUv).rgb * 0.6 + texture2D(tBloom2, vUv).rgb * 0.8) * bloomK;
+  col += sunCol * texture2D(tRays, vUv).r * raysK;
   col = aces(col * exposure);
   col = pow(col, vec3(1.0 / 2.2));
   float l = dot(col, vec3(0.299, 0.587, 0.114));
@@ -163,6 +208,12 @@ function Pipeline({ look, q }: { look: Look; q: Quality }) {
     };
     const main = mk(THREE.HalfFloatType), world = mk(THREE.UnsignedByteType);
     const inkRT = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType });
+    const half = (k: number) => new THREE.WebGLRenderTarget(Math.round(size.width / k), Math.round(size.height / k), { type: THREE.HalfFloatType });
+    const b1a = half(2), b1b = half(2), b2a = half(4), b2b = half(4), raysRT = half(2);
+    const mkQ = (frag: string, uniforms: Record<string, THREE.IUniform>) => new THREE.ShaderMaterial({ vertexShader: fsVert, fragmentShader: frag, depthTest: false, depthWrite: false, uniforms });
+    const brightM = mkQ(brightFrag, { tSrc: { value: inkRT.texture }, tDepth: { value: main.depthTexture }, threshold: { value: 1.1 }, near: { value: 0.1 }, far: { value: 400 } });
+    const blurM = mkQ(blurFrag, { tSrc: { value: null }, dir: { value: new THREE.Vector2() } });
+    const raysM = mkQ(raysFrag, { tSrc: { value: b1a.texture }, sun: { value: new THREE.Vector2(0.5, 0.5) }, onScreen: { value: 0 } });
     const normalMat = new THREE.MeshNormalMaterial();
     const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2));
     const qScene = new THREE.Scene();
@@ -180,11 +231,12 @@ function Pipeline({ look, q }: { look: Look; q: Quality }) {
       vertexShader: fsVert, fragmentShader: finalFrag, defines: { DOF_N: q.dof }, depthTest: false, depthWrite: false,
       uniforms: {
         tInk: { value: inkRT.texture }, tDepth: { value: main.depthTexture }, texel: { value: new THREE.Vector2(1 / W, 1 / H) },
+        tBloom1: { value: b1b.texture }, tBloom2: { value: b2b.texture }, tRays: { value: raysRT.texture }, bloomK: { value: 0.5 }, raysK: { value: 0.35 }, sunCol: { value: new THREE.Vector3(1, 0.85, 0.65) },
         near: { value: 0.1 }, far: { value: 400 }, focus: { value: 6 }, aperture: { value: 0.35 }, exposure: { value: 1 }, vignette: { value: 0.5 },
         sat: { value: 0.85 }, time: { value: 0 }, warm: { value: srgb("#F2E8D5") }, cool: { value: srgb("#3E5C76") },
       },
     });
-    return { main, world, inkRT, normalMat, quad, qScene, qCam, inkM, finM };
+    return { main, world, inkRT, normalMat, quad, qScene, qCam, inkM, finM, b1a, b1b, b2a, b2b, raysRT, brightM, blurM, raysM };
   }, [size.width, size.height, SS, q.ao, q.dof]);
 
   useFrame(() => {
@@ -228,6 +280,38 @@ function Pipeline({ look, q }: { look: Look; q: Quality }) {
     P.quad.material = P.inkM;
     gl.setRenderTarget(P.inkRT);
     gl.render(P.qScene, P.qCam);
+    // 4. bloom: bright pass at 1/2 res, blurred at 1/2 and 1/4
+    const pass = (m: THREE.Material, rt: THREE.WebGLRenderTarget) => {
+      P.quad.material = m;
+      gl.setRenderTarget(rt);
+      gl.render(P.qScene, P.qCam);
+    };
+    P.brightM.uniforms.threshold.value = look.bloomThreshold ?? 1.1;
+    P.brightM.uniforms.near.value = cam.near;
+    P.brightM.uniforms.far.value = cam.far;
+    pass(P.brightM, P.b1a);
+    const blur = (src: THREE.WebGLRenderTarget, dst: THREE.WebGLRenderTarget, x: number, y: number) => {
+      P.blurM.uniforms.tSrc.value = src.texture;
+      (P.blurM.uniforms.dir.value as THREE.Vector2).set(x / src.width, y / src.height);
+      pass(P.blurM, dst);
+    };
+    // light shafts from the sky mask (alpha of the bright pass) before it is blurred
+    const sunW = new THREE.Vector3(...(look.sun?.pos ?? [40, 30, 20])).normalize().multiplyScalar(cam.far * 0.5).add(cam.position);
+    const sp = sunW.clone().project(cam);
+    const camDir = new THREE.Vector3();
+    cam.getWorldDirection(camDir);
+    const facing = camDir.dot(sunW.clone().sub(cam.position).normalize());
+    (P.raysM.uniforms.sun.value as THREE.Vector2).set(sp.x * 0.5 + 0.5, sp.y * 0.5 + 0.5);
+    P.raysM.uniforms.onScreen.value = Math.max(0, Math.min(1, (facing - 0.1) * 1.6));
+    pass(P.raysM, P.raysRT);
+    blur(P.b1a, P.b1b, 1, 0);
+    blur(P.b1b, P.b1a, 0, 1);
+    blur(P.b1a, P.b2a, 2, 0);
+    blur(P.b2a, P.b2b, 0, 2);
+    blur(P.b1a, P.b1b, 1.5, 1.5);
+    f.bloomK.value = look.bloom ?? 0.5;
+    f.raysK.value = look.godRays ?? 0.35;
+    // 5. depth of field + grade to the screen
     P.quad.material = P.finM;
     gl.setRenderTarget(null);
     gl.render(P.qScene, P.qCam);

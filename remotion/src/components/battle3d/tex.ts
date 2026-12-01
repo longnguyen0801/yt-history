@@ -158,3 +158,28 @@ export const earthTex = (base = "#9C8460", rep: [number, number] = [8, 8]) =>
       g.stroke();
     }
   }, rep);
+
+/** French TAP 47 "lizard" camouflage, drawn in code: horizontal brush strokes of brown and green on light khaki. */
+export const lizardTex = () =>
+  make("lizard", 512, 512, (g, r) => {
+    g.fillStyle = "#86865E";
+    g.fillRect(0, 0, 512, 512);
+    const stroke = (c: string, n: number, w0: number, w1: number) => {
+      g.fillStyle = c;
+      for (let i = 0; i < n; i++) {
+        const x = r() * 512, y = r() * 512, w = w0 + r() * (w1 - w0), h = 5 + r() * 9;
+        g.save();
+        g.translate(x, y);
+        g.rotate((r() - 0.5) * 0.25);
+        g.beginPath();
+        g.moveTo(-w / 2, 0);
+        g.quadraticCurveTo(-w / 4, -h, 0, -h * 0.4);
+        g.quadraticCurveTo(w / 3, -h * 0.9, w / 2, 0);
+        g.quadraticCurveTo(0, h * 0.6, -w / 2, 0);
+        g.fill();
+        g.restore();
+      }
+    };
+    stroke("#4C5833", 140, 40, 110);
+    stroke("#5E3F26", 120, 35, 100);
+  }, [1, 1]);

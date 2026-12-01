@@ -101,3 +101,154 @@ tức khoảng 60–70 cảnh 3D, phần lớn dùng lại 4–6 bối cảnh.
    pháo kích (tháng 3–5/1954 có mưa và đánh đêm)?
 6. Nhãn **"altered or synthetic content"** khi upload: hoạt hình low-poly rõ ràng không trông như thật nên theo
    CLAUDE.md có lẽ không cần; xác nhận lại khi upload.
+
+---
+
+## Bản trình diễn đầy đủ `DbpDemo` (1/12/2026, sau khi chủ kênh cho tải tài nguyên mở)
+
+Composition `DbpDemo` (mức high) và `DbpDemoStandard` (mức standard): khoảng 70 giây, 8 cảnh, hòa cảnh 0,5 giây.
+Code: `remotion/src/episodes/b01/demo/`. Xem riêng một cảnh: `--props='{"quality":"high","only":"porters"}'`.
+
+| # | Cảnh (`only`) | Nội dung | Kỹ thuật |
+|---|---|---|---|
+| 1 | `mapA` | Đông Dương 11/1953: địa hình đổ bóng, sông, địa danh, cầu hàng không Pháp (nét đứt), đường tiếp tế Việt Minh (vàng), thẻ ảnh tư liệu, zoom xuống Điện Biên Phủ | SVG + Natural Earth |
+| 2 | `porters` | Đoàn dân công đẩy xe đạp thồ trong rừng sương | nhân vật có animation, cây GLB, texture PBR, HDRI |
+| 3 | `haul` | Kéo pháo lên dốc bằng dây | như trên |
+| 4 | `mapB` | Lòng chảo trên địa hình DEM thật: 8 cụm cứ điểm hiện dần, vòng vây thu hẹp, ô ngày 13/3 → 7–8/5/1954, Béatrice đỏ | SVG + hillshade Copernicus |
+| 5 | `valley` | Bản đồ biến thành địa hình 3D thật (cùng khung hình), camera hạ từ trên cao xuống nhìn xiên | DEM Copernicus 30 m |
+| 6 | `drop` | Đường băng, lều, xe tải, lính Pháp; máy bay vận tải thả dù; núi thật làm nền | |
+| 7 | `trench` | Lính Pháp trong chiến hào bao cát | |
+| 8 | `guns` | Hai hầm pháo Việt Minh trên sườn đồi phía đông bắn, khói, rung máy; lòng chảo thật bên dưới | |
+
+### Mức chất lượng (`remotion/src/components/battle3d/quality.ts`)
+
+| | high | standard |
+|---|---|---|
+| Siêu lấy mẫu nội bộ | 1,5× | 1× |
+| Bản đồ bóng đổ | 4096 | 2048 |
+| Lưới DEM | 512 (384×512 điểm) | 256 |
+| Cây, bụi, cỏ | 100% | 50% |
+| Lính, dân công | 100% | 60% |
+| AO (tối khe) | 12 mẫu | tắt |
+| Độ sâu trường ảnh | 32 mẫu | 16 mẫu |
+| Thời gian render đo được (máy này, `--concurrency=4`) | ~0,47 giây/khung (đoạn 3 s) | ~0,17 giây/khung |
+
+Cả hai mức đều dưới mục tiêu 1–2 giây/khung. Thời gian render toàn bộ bản trình diễn ghi ở dưới.
+
+### Tài nguyên tải về (ngoài git, `remotion/public/battle3d/`, 80 MB)
+
+- Mô hình 25 MB, texture 46 MB, HDRI 4 MB, dữ liệu bản đồ 1,1 MB, DEM 3,4 MB. Danh sách và giấy phép: `episodes/b01-dien-bien-phu/assets.csv`.
+- **Ghi công bắt buộc trong mô tả video:** 7 mô hình CC BY 3.0 (xe tải, lều quân đội, pháo dã chiến, thùng dầu,
+  xe đạp, cây chuối, dù), Copernicus DEM (câu ghi công theo Điều 6(b) giấy phép, kiểm lại nguyên văn trong PDF),
+  GeoNames (CC BY 4.0, 4 địa danh), OpenStreetMap (ODbL, toạ độ di tích). Natural Earth, Poly Haven, Quaternius: CC0/public domain.
+- Nhân vật: hình nộm không mặt của Quaternius (CC0), tự gắn mũ sắt Pháp / mũ lá ngụy trang / nón lá bằng code.
+  Không dùng Mixamo (cần chủ kênh đăng nhập; chưa cần vì đã đủ động tác).
+
+### Giới hạn mới
+
+- **Không có mô hình C-47 mở giấy phép** tải được mà không đăng nhập: máy bay vẫn là mô hình tự dựng.
+  Dù mở giấy phép duy nhất là dù cánh chữ nhật hiện đại nên không dùng; dù tròn tự dựng.
+- Pháo dã chiến GLB là pháo bánh nan chung chung, không phải lựu pháo 105 ly; cảnh hầm pháo dùng lựu pháo tự dựng.
+- Hình nộm có khớp lộ rõ (kiểu ma-nơ-canh): đọc được là "người chung chung", nhưng chưa giống lính thật.
+- Bản đồ: vị trí Anne-Marie, Huguette, Claudine, Isabelle và hai đầu đường băng có độ tin thấp (xem `sources.md`);
+  vòng vây chỉ minh họa; ô ngày "LATE 1953 – EARLY 1954" là cách diễn đạt, không phải mốc có nguồn.
+  Con số "1,150 M" (đường băng) mới có 1 nguồn mức V, kiểm lại trước khi đọc.
+- Thẻ ảnh trên bản đồ vẫn là khung chờ: chưa có ảnh tư liệu có giấy phép.
+
+### Tiếng (thêm 1/12/2026)
+
+- **Lời đọc:** `episodes/b01-dien-bien-phu/script.md` (131 từ, chủ kênh đã duyệt), thu bằng `tools/tts.py`
+  (Daniel Santorro, 693 credit). Mỗi câu gắn mã dữ kiện trong `sources.md`.
+- **Hiệu ứng:** `tools/battle_sfx.py` tự tổng hợp bằng ffmpeg (không cần giấy phép): rừng, gió, động cơ máy bay,
+  pháo gần/xa có tiếng vọng, tiếng tích khi ghim hiện, tiếng vút chuyển cảnh, tiếng kẽo kẹt xe thồ.
+  Bảng cue nằm trong `remotion/src/episodes/b01/demo/sound.tsx`, gắn theo mốc cảnh.
+- **Nhạc nền:** bản tạm tự tổng hợp (`tools/temp_music.py`), hạ khoảng 18 dB dưới lời đọc, lên ở khoảng nghỉ
+  và thẻ kết. Thay bằng bài YouTube Audio Library trước khi đăng.
+- Độ dài cảnh đã đổi theo lời đọc: bản trình diễn dài khoảng 86 giây, thêm thẻ kết sơn mài "Geneva, 8 May 1954".
+
+### Chuyển động và chi tiết (lượt 2)
+
+- Camera mỗi cảnh trượt xa hơn (dolly theo đoàn xe thồ, cần cẩu lên ở cảnh kéo pháo, đẩy vào ở sân bay, trượt dọc chiến hào),
+  ease in-out, rung nhẹ giảm còn 40–50%; hòa cảnh 20 khung với đường cong mềm.
+- Lính có súng trường đeo chéo lưng; bao hàng trên xe thồ dùng texture vải bố; khói pháo 40 hạt bo tròn, mờ dần mềm hơn;
+  hầm pháo bắn 3 lần.
+
+### Số đo render bản cuối (1/12/2026, máy này, `--concurrency=4`)
+
+| | high | standard |
+|---|---|---|
+| Thời lượng | 85,7 s (2.570 khung) | 85,7 s |
+| Thời gian render | 3 phút 10 giây (~0,074 s/khung) | 1 phút 32 giây (~0,036 s/khung) |
+| Dung lượng (h264, crf 18 / 20) | 116 MB | 69 MB |
+
+Âm lượng chuẩn hóa về −14 LUFS bằng ffmpeg `loudnorm` sau khi render (`*-final.mp4`).
+Một tập 10–12 phút với khoảng 6 phút 3D sẽ render trong khoảng 15–25 phút ở mức high.
+
+### Chi tiết người và đồ vật (lượt 3)
+
+- **Thân người tô theo xương** (đầu và tay màu da, thân màu áo, chân màu quần, bàn chân màu ủng). Không còn khe hở,
+  và đúng với mọi động tác. Các mảnh rời chỉ để làm chi tiết: thắt lưng, túi đạn, bi đông, dây đeo, cổ áo, ủng, cuộn chăn, súng.
+- **Trang phục theo từng bên năm 1954** (nguồn ở `sources.md`, phần U):
+  - Lính dù Pháp: áo rằn ri lizard (TAP 47) vẽ bằng code, mũ sắt M1 có lưới hoặc mũ tai bèo.
+  - Bộ đội: áo vải xanh dài tay, mũ phủ lá, dép cao su, cành lá ngụy trang trên ba lô.
+  - Dân công: áo nâu, quần đen, nón lá hoặc khăn.
+- **Đồ vật:** xe thồ khung đen chở bao tải vải bố buộc dây; bao cát có texture vải bố; gỗ hầm pháo có vân vỏ cây,
+  nóc hầm phủ đất có texture; máy bay vận tải có vỏ kim loại, hàng cửa sổ, vành động cơ, ống xả, cột ăng-ten, bánh đuôi.
+
+### Lượt 4: sửa các hạn chế (1/12/2026)
+
+| Hạn chế cũ | Đã làm |
+|---|---|
+| Mặt trơn | Khuôn mặt cơ bản, chung chung: mắt (lòng trắng, con ngươi), lông mày, mũi, miệng, tai, tóc; tự khớp theo đầu của mô hình |
+| Khớp kiểu ma-nơ-canh | Phủ ống tay áo, ống quần, thân áo liền, cùng màu hoặc cùng hoa văn rằn ri với thân |
+| Rằn ri nhạt | Hoa văn lizard đậm hơn (nền kaki xanh, nét nâu và xanh thẫm) |
+| Máy bay tự dựng thô | Dựng lại C-47: thân tròn thuôn (lathe), mũi tròn, kính buồng lái, 7 cửa sổ mỗi bên, cánh vát đầu có góc nâng, chụp động cơ, chóp cánh quạt, đuôi đứng bo tròn, nóc ô liu, bụng xám |
+| Thẻ ảnh là khung chờ | Ảnh thật public domain: USS Saipan ngoài khơi Tourane, 18/4/1954 (NHHC NH 84043), hiện ở mốc tháng 4 trên bản đồ vây hãm |
+| Sân bay trống | Thêm khoảng 60 đồ vật (thùng, phuy, bao cát) và 8 lính đi lại, sửa chữa, nói chuyện |
+
+Composition `TroopLineup` (chỉ để kiểm): xếp 4 nhân vật cạnh nhau; `--props='{"close":true}'` cận mặt, `{"plane":true}` máy bay.
+
+**Còn lại, cần chủ kênh hoặc nguồn mới:**
+- Vị trí Anne-Marie, Huguette, Claudine, Isabelle và hai đầu đường băng vẫn độ tin thấp. Muốn chắc phải đặt khớp tờ bản đồ
+  AMS L7014 (Mỹ, 1965–67) lên toạ độ thật, hoặc lấy sơ đồ trong sách Fall, Windrow (cần mượn sách).
+- Nguồn trang phục mới là bài tổng quan và chú thích ảnh; nên đối chiếu thêm với ảnh gốc năm 1954 trước khi làm tập thật.
+- Chưa có mô hình C-47 mở giấy phép tải được mà không cần đăng nhập; bản tự dựng đủ đẹp khi máy bay ở xa, chưa đủ cho cận cảnh.
+
+### Lượt 5: kéo pháo bằng dây vai, cảnh chiến đấu (1/12/2026)
+
+- **Kéo pháo:** bộ đội ngả người về phía trước, hai tay nắm dây trước ngực, dây chạy qua vai phải từng người về khẩu pháo
+  (dây tính lại theo vị trí người mỗi khung). Hai người phía sau vẫn đẩy bánh pháo. Tư thế dựng bằng `pose: "pull"` trên clip đi bộ.
+- **Cảnh xung phong** (`assault`, 7,5 s): chiều 13/3/1954, bộ đội khom người tiến lên dốc, một tổ nằm bắn yểm trợ;
+  lính Pháp bắn từ sau bao cát trên đỉnh; đạn vạch hai chiều, 8 quả đạn pháo nổ quanh lô cốt và hàng rào. Tư thế `pose: "aim"`
+  (súng trên tay, chớp đầu nòng theo nhịp).
+- **Cảnh ném bom** (`air`, 8 s): một máy bay cường kích một động cơ (dáng chung, không phù hiệu) bổ nhào, thả 2 quả bom
+  xuống sườn đồi sau hầm pháo; bom rơi, chớp lửa, cầu lửa, đất đá tung, cột khói, rung máy; hầm pháo vẫn bắn.
+- **Âm thanh mới** (tự tổng hợp): tiếng súng trường, nổ lớn, bom rít, máy bay bổ nhào.
+- Không cảnh thương vong. Hiệu ứng ở `remotion/src/components/battle3d/fx.tsx` (`Blast`, `Tracer`, `Bomb`, `Fighter`).
+
+### Lượt 6: nâng hiệu ứng (1/12/2026)
+
+- **Hậu kỳ mới trong `Stage.tsx`:** bloom hai tầng (1/2 và 1/4 độ phân giải) cho mọi thứ sáng vượt ngưỡng (lửa, chớp, đạn vạch,
+  nắng trong sương); tia sáng mặt trời (god rays) lấy từ mặt nạ bầu trời, chỉ bật khi camera nhìn về phía mặt trời.
+  Thông số Look mới: `bloom` (0,5), `bloomThreshold` (1,1), `godRays` (0,35).
+- **Hạt sprite** (`sprites.tsx`): khói, bụi, lửa là mặt phẳng luôn quay về camera, texture vẽ bằng code từ nhiễu nhiều tầng
+  (không cần giấy phép), một lệnh vẽ cho mỗi đám. Lửa cộng sáng (additive), khói trộn thường, tự hoà sương theo khoảng cách.
+- **Vụ nổ** (`fx.tsx` `Blast`): chớp sáng, cầu lửa sprite nguội dần, tàn lửa bay, đất đá tung, khói và bụi lan, hố cháy sém
+  để lại trên mặt đất. `SmokeColumn`: cột khói cháy dai ở xa. Khói pháo (`SmokeBurst`) cũng chuyển sang sprite.
+- **Lớp nổ Blender** (`plate.tsx`): ghép chuỗi PNG có kênh trong suốt, neo điểm chạm đất vào toạ độ 3D đã chiếu lên khung,
+  tự co giãn theo khoảng cách.
+- **Kiểm tra nhấp nháy** (`tools/flash_check.py`): đếm số lần nháy mỗi giây theo độ sáng trung bình khung (giản lược từ
+  WCAG 2.3.1); quá 3 lần/giây là không đạt.
+- Plugin cộng đồng đã tra (Motion Reel, agentvfx, parallax-threejs): không cài, vì không cái nào gắn được vào Remotion hay
+  làm đẹp nổ, khói, lửa. Chỉ học ý tưởng kiểm tra nhấp nháy và vòng tự soát ảnh tĩnh.
+
+### Lượt 7: tay nắm đúng vật, thân liền khối (1/12/2026)
+
+- Dân công: đi bên trái xe, ngả người đẩy lên dốc; tay trái nắm ngang ghi-đông, tay phải đặt lên bao gạo. Hai tay ghim vào mốc
+  trên xe (`gripRef`, `sackRef`) bằng IK hai đốt có trừ lòng bàn tay, cổ tay xoay úp xuống. Bánh xe quay theo quãng đường.
+- Thân người thay bằng Quaternius Universal Base Characters (CC0, bản miễn phí, dáng lực lưỡng), cùng 65 xương với hình nộm UAL:
+  clip lấy từ file hình nộm, chạy nguyên trên thân mới. Mắt, mũi, môi, tai mô hình sẵn; thêm tóc ngắn. Quần áo tô theo xương,
+  phồng 1,2–2,8 cm theo pháp tuyến để thành lớp vải. Bỏ ống áo đắp và vòng cổ áo.
+- Lỗi đã gặp và cách kiểm: dân công từng đi giật lùi (so hai ảnh cách nhau vài chục khung); tay từng nắm vào không khí
+  (xem cận cảnh `TroopLineup` `{"bike":true}`).
+- Thu gọn dáng: `slimBody` kéo các đỉnh lưới về trục xương theo trọng số (ngực/lưng 0,72–0,82, vai 0,72, bắp tay 0,76, cẳng tay 0,86, đùi 0,94), khung xương giữ nguyên nên mọi động tác vẫn khớp.

@@ -41,8 +41,17 @@ export const Model: React.FC<{
   recolor?: Recolor;
   tint?: string;
   shadows?: boolean;
-}> = ({ file, pos = [0, 0, 0], rot = [0, 0, 0], scale = 1, clip, t = 0, recolor, tint, shadows = true }) => {
+  /** called once on the cloned model, e.g. to hang a helmet on the head bone */
+  attach?: (obj: THREE.Object3D) => void;
+  /** drop the model's own textures (e.g. to repaint a red bicycle black) */
+  plain?: boolean;
+  /** called every frame after the animation clip is applied: override bones (aim arms, hold a rope...) */
+  pose?: (obj: THREE.Object3D, t: number) => void;
+  /** take the animation clips from another GLB with the same skeleton (bone names) */
+  animFile?: string;
+}> = ({ file, pos = [0, 0, 0], rot = [0, 0, 0], scale = 1, clip, t = 0, recolor, tint, shadows = true, attach, plain, pose, animFile }) => {
   const gltf = useGltf(file);
+  const animGltf = useGltf(animFile ?? file);
   const obj = useMemo(() => {
     const o = cloneSkinned(gltf.scene);
     o.traverse((m) => {
@@ -53,6 +62,7 @@ export const Model: React.FC<{
       mesh.frustumCulled = false; // skinned bounds are unreliable once animated
       const fix = (mat: THREE.Material) => {
         const c = mat.clone() as THREE.MeshStandardMaterial;
+        if (plain && "map" in c) c.map = null;
         const col = recolor?.(mat.name, mesh.name);
         if (col && c.color) c.color.set(col);
         if (tint && c.color) c.color.multiply(new THREE.Color(tint));
@@ -62,17 +72,20 @@ export const Model: React.FC<{
       };
       mesh.material = Array.isArray(mesh.material) ? mesh.material.map(fix) : fix(mesh.material);
     });
+    if (attach) attach(o);
     return o;
-  }, [gltf, recolor, tint, shadows]);
+  }, [gltf, recolor, tint, shadows, attach, plain]);
   const mixer = useMemo(() => {
-    if (!gltf.animations.length) return null;
+    const clips = animGltf.animations;
+    if (!clips.length) return null;
     const mx = new THREE.AnimationMixer(obj);
-    const c = findClip(gltf.animations, clip);
+    const c = findClip(clips, clip);
     if (c) mx.clipAction(c).play();
     return mx;
-  }, [gltf, obj, clip]);
+  }, [animGltf, obj, clip]);
   useFrame(() => {
     if (mixer) mixer.setTime(t);
+    if (pose) pose(obj, t);
   }, -2);
   return <primitive object={obj} position={pos} rotation={rot} scale={scale} />;
 };
@@ -138,7 +151,7 @@ export const useSplatMaterial = (sets: { grass: TexSet; dirt: TexSet; rock: TexS
            vec3 td = mix(texture2D(tD, uvw).rgb, texture2D(tD, uvw * 0.21 + 0.17).rgb, 0.5);
            vec3 tr = mix(texture2D(tR, uvw * 0.6).rgb, texture2D(tR, uvw * 0.13 + 0.7).rgb, 0.5);
            vec3 tex = tg * sw.x + td * sw.y + tr * sw.z;
-           diffuseColor.rgb *= tex * 2.2;`,
+           diffuseColor.rgb *= tex * 1.7;`,
         );
     };
     return m;

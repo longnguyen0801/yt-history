@@ -8,6 +8,8 @@ import { StyleADF } from "./style-tests/StyleADF";
 import { StyleB } from "./style-tests/StyleB";
 import { BachDang938 } from "./style-tests/BachDang938";
 import { DbpProto, DBP_PROTO_FRAMES } from "./episodes/b01/DbpProto";
+import { DbpDemo, demoFrames } from "./episodes/b01/demo/DbpDemo";
+import { TroopLineup } from "./episodes/b01/demo/TroopLineup";
 
 export const RemotionRoot: React.FC = () => {
   return (
@@ -116,6 +118,9 @@ export const RemotionRoot: React.FC = () => {
       {/* Battle series (3D), prototype only: see docs/battle-3d-style.md */}
       <Folder name="Battles3D">
         <Composition id="DbpProto" component={DbpProto} durationInFrames={DBP_PROTO_FRAMES} fps={30} width={1920} height={1080} defaultProps={{ only: "" }} />
+        <Composition id="DbpDemo" component={DbpDemo} durationInFrames={demoFrames()} fps={30} width={1920} height={1080} defaultProps={{ quality: "high" as const, only: "" }} />
+        <Composition id="TroopLineup" component={TroopLineup} durationInFrames={60} fps={30} width={1920} height={1080} />
+        <Composition id="DbpDemoStandard" component={DbpDemo} durationInFrames={demoFrames()} fps={30} width={1920} height={1080} defaultProps={{ quality: "standard" as const, only: "" }} />
       </Folder>
       {/* Style comparison stills — "Paris, 1972: the secret channel". Not for publication. */}
       <Folder name="StyleTests">

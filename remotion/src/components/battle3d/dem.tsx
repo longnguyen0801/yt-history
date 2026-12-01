@@ -62,32 +62,43 @@ export type TerrainProps = {
   cleared?: (x: number, z: number) => number;
   /** paddy / field tint below this elevation */
   floorElev?: number;
-  tex: { grass: TexSet; dirt: TexSet; rock: TexSet };
+  tex?: { grass: TexSet; dirt: TexSet; rock: TexSet };
   texScale?: number;
+  /** adjust elevation (m) at local x,z, e.g. to flatten the part of the DEM a close set replaces */
+  modElev?: (x: number, z: number, e: number) => number;
 };
 
-export const DemTerrain: React.FC<TerrainProps> = ({ dem, base, vScale = 1, segs, cleared, floorElev, tex, texScale = 1 / 6 }) => {
+const SplatMesh: React.FC<{ geo: THREE.BufferGeometry; tex: NonNullable<TerrainProps["tex"]>; texScale: number }> = ({ geo, tex, texScale }) => {
+  const mat = useSplatMaterial(tex, texScale);
+  return <mesh geometry={geo} material={mat} receiveShadow castShadow />;
+};
+
+export const DemTerrain: React.FC<TerrainProps> = ({ dem, base, vScale = 1, segs, cleared, floorElev, tex, texScale = 1 / 6, modElev }) => {
   const q = useQuality();
   const n = segs ?? q.demSegs;
-  const mat = useSplatMaterial(tex, texScale);
   const geo = useMemo(() => {
     const g = new THREE.PlaneGeometry(dem.sizeX, dem.sizeZ, n, n);
     g.rotateX(-Math.PI / 2);
     const p = g.attributes.position;
-    for (let i = 0; i < p.count; i++) p.setY(i, (dem.elev(p.getX(i), p.getZ(i)) - base) * vScale);
+    const E = (x: number, z: number) => (modElev ? modElev(x, z, dem.elev(x, z)) : dem.elev(x, z));
+    for (let i = 0; i < p.count; i++) p.setY(i, (E(p.getX(i), p.getZ(i)) - base) * vScale);
     g.computeVertexNormals();
     const nrm = g.attributes.normal;
     const col = new Float32Array(p.count * 3), spl = new Float32Array(p.count * 3);
     const fl = floorElev ?? base + 12;
-    const cField = [new THREE.Color("#C9C08A"), new THREE.Color("#B6B57E"), new THREE.Color("#D2C795")];
+    // rice-field patchwork (dry-season paddies, stubble, a few green plots)
+    const cField = [new THREE.Color("#C2B984"), new THREE.Color("#A9AE78"), new THREE.Color("#CDBF8E"), new THREE.Color("#93A06A"), new THREE.Color("#B7A878")];
     const cForest = new THREE.Color("#6F8160"), cHigh = new THREE.Color("#7D8A6A"), c = new THREE.Color();
     for (let i = 0; i < p.count; i++) {
-      const x = p.getX(i), z = p.getZ(i), e = dem.elev(x, z);
+      const x = p.getX(i), z = p.getZ(i), e = E(x, z);
       const slope = 1 - nrm.getY(i);
       const clr = cleared ? cleared(x, z) : 0;
       const field = 1 - smooth(fl - 4, fl + 10, e);
-      const cell = (Math.floor(x / 140) * 7 + Math.floor(z / 90) * 13) >>> 0;
-      c.copy(cField[(cell * 2654435761) % 3]).lerp(cForest, 1 - field).lerp(cHigh, smooth(base + 500, base + 900, e) * 0.5);
+      // proper integer hash (the old float multiply overflowed and drew stripes across the valley)
+      let hsh = Math.imul(Math.floor(x / 150) | 0, 0x27d4eb2d) ^ Math.imul(Math.floor(z / 110) | 0, 0x165667b1);
+      hsh = Math.imul(hsh ^ (hsh >>> 15), 0x85ebca6b);
+      hsh ^= hsh >>> 13;
+      c.copy(cField[(hsh >>> 0) % cField.length]).lerp(cForest, 1 - field).lerp(cHigh, smooth(base + 500, base + 900, e) * 0.5);
       c.multiplyScalar(0.92 + fbm(x * 0.004, z * 0.004, 3) * 0.16);
       col[i * 3] = c.r;
       col[i * 3 + 1] = c.g;
@@ -101,8 +112,13 @@ export const DemTerrain: React.FC<TerrainProps> = ({ dem, base, vScale = 1, segs
     g.setAttribute("color", new THREE.BufferAttribute(col, 3));
     g.setAttribute("splat", new THREE.BufferAttribute(spl, 3));
     return g;
-  }, [dem, base, vScale, n, cleared, floorElev]);
-  return <mesh geometry={geo} material={mat} receiveShadow castShadow />;
+  }, [dem, base, vScale, n, cleared, floorElev, modElev]);
+  if (tex) return <SplatMesh geo={geo} tex={tex} texScale={texScale} />;
+  return (
+    <mesh geometry={geo} receiveShadow castShadow>
+      <meshStandardMaterial vertexColors roughness={1} metalness={0} />
+    </mesh>
+  );
 };
 
 /** Points for vegetation on the DEM: forested slopes above the valley floor, avoiding cleared ground. */

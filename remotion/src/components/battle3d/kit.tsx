@@ -4,6 +4,12 @@ import React, { useMemo } from "react";
 import * as THREE from "three";
 import { LAYER_FX, V3 } from "./Stage";
 import { rng, shade } from "./tex";
+import { useTexSet } from "./assets";
+import { SpriteCloud, Particle } from "./sprites";
+
+const HESSIAN = { map: "battle3d/tex/hessian_230/diff_1k.jpg", normal: "battle3d/tex/hessian_230/nor_gl_1k.jpg", rough: "battle3d/tex/hessian_230/rough_1k.jpg" };
+const METAL = { map: "battle3d/tex/green_metal_rust/diff_1k.jpg", normal: "battle3d/tex/green_metal_rust/nor_gl_1k.jpg", rough: "battle3d/tex/green_metal_rust/rough_1k.jpg" };
+export const BARK = { map: "battle3d/tex/bark_brown_02/diff_1k.jpg", normal: "battle3d/tex/bark_brown_02/nor_gl_1k.jpg", rough: "battle3d/tex/bark_brown_02/rough_1k.jpg" };
 
 export const C = {
   khaki: "#A8956B",
@@ -22,7 +28,7 @@ export const C = {
 type M = { color?: string; map?: THREE.Texture; emissive?: string; emissiveIntensity?: number; rough?: number };
 const Mat: React.FC<M> = ({ color = "#ffffff", map, emissive, emissiveIntensity = 1, rough = 0.95 }) => (
   <meshStandardMaterial
-    color={map ? "#ffffff" : color}
+    color={color}
     map={map}
     roughness={rough}
     metalness={0}
@@ -55,6 +61,7 @@ export const Sandbags: React.FC<{ path: [number, number][]; courses?: number; y?
   seed = 1,
   color = C.khaki,
 }) => {
+  const hes = useTexSet(HESSIAN, 1.5);
   const mesh = useMemo(() => {
     const r = rng(seed);
     const items: THREE.Matrix4[] = [];
@@ -86,7 +93,7 @@ export const Sandbags: React.FC<{ path: [number, number][]; courses?: number; y?
       p.setZ(i, p.getZ(i) * (yy > 0 ? 0.8 : 1));
     }
     geo.computeVertexNormals();
-    const m = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ flatShading: true, roughness: 1 }), items.length);
+    const m = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ roughness: 1, map: hes.map, normalMap: hes.normal ?? null }), items.length);
     items.forEach((mx, i) => {
       m.setMatrixAt(i, mx);
       m.setColorAt(i, cols[i]);
@@ -94,7 +101,7 @@ export const Sandbags: React.FC<{ path: [number, number][]; courses?: number; y?
     m.castShadow = true;
     m.receiveShadow = true;
     return m;
-  }, [path, courses, y, closed, seed, color]);
+  }, [path, courses, y, closed, seed, color, hes]);
   return <primitive object={mesh} />;
 };
 
@@ -225,57 +232,130 @@ export const Soldier: React.FC<{ pos: V3; rotY?: number; kit?: Kit; look?: numbe
 };
 
 // ---------- aircraft: generic twin-engine transport in the shape of a C-47 (no markings) ----------
-const planform = (pts: [number, number][], thick: number) => {
-  const s = new THREE.Shape();
-  s.moveTo(pts[0][0], pts[0][1]);
-  for (const p of pts.slice(1)) s.lineTo(p[0], p[1]);
-  const g = new THREE.ExtrudeGeometry(s, { depth: thick, bevelEnabled: false });
-  g.translate(0, 0, -thick / 2);
-  return g;
-};
 
+/** Douglas C-47 / DC-3 shaped transport (approximate proportions: 19.4 m long, 29 m span), no markings. Nose = +x. */
 export const C47: React.FC<{ pos: V3; rotY?: number; bank?: number; prop?: number }> = ({ pos, rotY = 0, bank = 0, prop = 0 }) => {
-  const wing = useMemo(() => {
-    return planform([[-1.6, -14.5], [0.4, -14.5], [2.2, 0], [0.4, 14.5], [-1.6, 14.5], [-2.0, 0]], 0.35);
+  const met = useTexSet(METAL, 3);
+  const parts = useMemo(() => {
+    const top = new THREE.Color("#7A7E62"), belly = new THREE.Color("#9A9C92");
+    const paint = (g: THREE.BufferGeometry) => {
+      g.computeVertexNormals();
+      const n = g.attributes.normal, p = g.attributes.position;
+      const col = new Float32Array(p.count * 3), c = new THREE.Color();
+      for (let i = 0; i < p.count; i++) {
+        c.copy(belly).lerp(top, Math.min(1, Math.max(0, (n.getY(i) + 0.25) * 1.6)));
+        col.set([c.r, c.g, c.b], i * 3);
+      }
+      g.setAttribute("color", new THREE.BufferAttribute(col, 3));
+      return g;
+    };
+    // fuselage: lathe profile from tail (x = -9.7) to nose (x = +9.7)
+    const prof: [number, number][] = [[0.0, 9.7], [0.55, 9.45], [0.95, 9.0], [1.2, 8.3], [1.32, 7.2], [1.34, 2], [1.3, -1.5], [1.12, -4], [0.82, -6.5], [0.5, -8.4], [0.25, -9.5], [0.0, -9.7]];
+    const fus = new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y)), 32);
+    fus.rotateZ(-Math.PI / 2);
+    fus.scale(1, 1, 0.94);
+    // wing half: tapered, thin aerofoil-ish box
+    const wingHalf = (sgn: number) => {
+      const sh = new THREE.Shape();
+      sh.moveTo(1.6, 0);
+      sh.lineTo(-2.4, 0);
+      sh.lineTo(-1.3, sgn * 14.2);
+      sh.quadraticCurveTo(-0.5, sgn * 14.7, 0.4, sgn * 14.2);
+      sh.closePath();
+      const g = new THREE.ExtrudeGeometry(sh, { depth: 0.18, bevelEnabled: true, bevelThickness: 0.06, bevelSize: 0.06, bevelSegments: 3 });
+      g.rotateX(Math.PI / 2);
+      g.rotateX(sgn * 0.09); // dihedral
+      return paint(g);
+    };
+    const stab = (sgn: number) => {
+      const sh = new THREE.Shape();
+      sh.moveTo(0.6, 0);
+      sh.lineTo(-1.8, 0);
+      sh.lineTo(-1.3, sgn * 4.3);
+      sh.lineTo(-0.2, sgn * 4.3);
+      sh.closePath();
+      const g = new THREE.ExtrudeGeometry(sh, { depth: 0.14, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.04, bevelSegments: 1 });
+      g.rotateX(Math.PI / 2);
+      return paint(g);
+    };
+    const finS = new THREE.Shape();
+    finS.moveTo(1.2, 0);
+    finS.lineTo(-2.2, 0);
+    finS.lineTo(-2.2, 3.4);
+    finS.quadraticCurveTo(-1.8, 4.2, -0.9, 3.9);
+    finS.closePath();
+    const fin = new THREE.ExtrudeGeometry(finS, { depth: 0.16, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.05, bevelSegments: 2 });
+    fin.translate(0, 0, -0.08);
+    return { fus: paint(fus), wl: wingHalf(-1), wr: wingHalf(1), sl: stab(-1), sr: stab(1), fin: paint(fin) };
   }, []);
-  const tailH = useMemo(() => planform([[-1.4, -4.3], [0, -4.3], [1.4, 0], [0, 4.3], [-1.4, 4.3], [-1.6, 0]], 0.2), []);
-  const fin = useMemo(() => planform([[0, 0], [2.6, 0], [1.2, 4.2], [0.3, 4.2]], 0.22), []);
-  const body = "#6A6B57", under = "#8D8E84";
+  const mat = <meshStandardMaterial vertexColors roughness={0.75} metalness={0} bumpMap={met.map} bumpScale={0.6} />;
   return (
     <group position={pos} rotation={[0, rotY, bank]}>
-      {/* fuselage along +x (nose) */}
-      <Cyl r={1.25} h={8} pos={[1.5, 0, 0]} rot={[0, 0, Math.PI / 2]} color={body} seg={10} />
-      <Cyl r={1.25} r2={0.42} h={9} pos={[-7, 0.35, 0]} rot={[0, 0, Math.PI / 2]} color={body} seg={10} />
-      <mesh position={[5.5, -0.05, 0]} rotation={[0, 0, -Math.PI / 2]} castShadow>
-        <sphereGeometry args={[1.25, 10, 5, 0, Math.PI * 2, 0, Math.PI / 2]} />
-        <Mat color={body} />
+      <mesh geometry={parts.fus} castShadow receiveShadow>
+        {mat}
       </mesh>
-      {/* cockpit glazing */}
-      <Box size={[0.9, 0.35, 1.7]} pos={[5.3, 0.75, 0]} rot={[0, 0, -0.5]} color="#2B3036" rough={0.4} shadow={false} />
-      {/* cargo door, left rear */}
-      <Box size={[1.6, 1.5, 0.06]} pos={[-4.5, 0.2, -1.12]} color="#1E1B18" shadow={false} />
-      {/* wings: low wing */}
-      <mesh geometry={wing} position={[1.4, -0.75, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow receiveShadow>
-        <Mat color={under} />
-      </mesh>
-      {/* engines */}
-      {[-5.3, 5.3].map((z) => (
-        <group key={z} position={[3.2, -0.45, z]}>
-          <Cyl r={0.75} r2={0.6} h={3.4} pos={[0, 0, 0]} rot={[0, 0, Math.PI / 2]} color={body} seg={9} />
-          <mesh position={[1.85, 0, 0]} rotation={[0, 0, Math.PI / 2]} layers={LAYER_FX}>
-            <cylinderGeometry args={[1.75, 1.75, 0.04, 20]} />
-            <meshBasicMaterial color="#2A2A26" transparent opacity={0.22} depthWrite={false} />
+      {/* cockpit glazing and cabin windows */}
+      {[-1, 1].map((sz) => (
+        <mesh key={"ws" + sz} position={[7.55, 0.82, sz * 0.42]} rotation={[sz * 0.5, 0, -0.65]}>
+          <boxGeometry args={[0.9, 0.42, 0.04]} />
+          <meshStandardMaterial color="#1B2026" roughness={0.15} metalness={0.4} />
+        </mesh>
+      ))}
+      {[-1.27, 1.27].map((z) =>
+        [-4.4, -3.3, -2.2, -1.1, 0, 1.1, 2.2].map((x) => (
+          <mesh key={z + "w" + x} position={[x, 0.42, z * (x < -3 ? 0.95 : 1)]}>
+            <boxGeometry args={[0.5, 0.42, 0.04]} />
+            <meshStandardMaterial color="#1E2329" roughness={0.2} metalness={0.3} />
           </mesh>
-          <Box size={[0.08, 3.3, 0.16]} pos={[1.85, 0, 0]} rot={[prop * 7, 0, 0]} color="#22221E" shadow={false} />
+        )),
+      )}
+      {/* cargo door, left rear */}
+      <Box size={[1.7, 1.6, 0.05]} pos={[-4.2, 0.1, -1.2]} color="#1E1B18" shadow={false} />
+      {/* wings (low), with dihedral */}
+      <mesh geometry={parts.wl} position={[1.6, -0.85, -0.6]} castShadow receiveShadow>
+        {mat}
+      </mesh>
+      <mesh geometry={parts.wr} position={[1.6, -0.85, 0.6]} castShadow receiveShadow>
+        {mat}
+      </mesh>
+      {/* engines: nacelle, cowling ring, spinner, blades / prop disc, exhaust */}
+      {[-5.4, 5.4].map((z) => (
+        <group key={z} position={[3.6, -0.55 + Math.abs(z) * 0.09 * 0.5, z]}>
+          <mesh rotation={[0, 0, -Math.PI / 2]} castShadow>
+            <cylinderGeometry args={[0.72, 0.5, 4.2, 20]} />
+            <meshStandardMaterial color="#7A7E62" roughness={0.75} />
+          </mesh>
+          <mesh position={[2.1, 0, 0]} rotation={[0, Math.PI / 2, 0]} castShadow>
+            <torusGeometry args={[0.7, 0.1, 10, 28]} />
+            <meshStandardMaterial color="#3B3E33" roughness={0.5} metalness={0.3} />
+          </mesh>
+          <mesh position={[2.35, 0, 0]} rotation={[0, 0, -Math.PI / 2]}>
+            <coneGeometry args={[0.28, 0.5, 14]} />
+            <meshStandardMaterial color="#2C2D28" roughness={0.4} metalness={0.4} />
+          </mesh>
+          <mesh position={[2.25, 0, 0]} rotation={[0, 0, Math.PI / 2]} layers={LAYER_FX}>
+            <cylinderGeometry args={[1.75, 1.75, 0.03, 32]} />
+            <meshBasicMaterial color="#2A2A26" transparent opacity={0.18} depthWrite={false} />
+          </mesh>
+          {[0, 1, 2].map((k) => (
+            <Box key={k} size={[0.05, 1.7, 0.2]} pos={[2.25, 0, 0]} rot={[prop * 7 + (k * Math.PI * 2) / 3, 0, 0]} color="#22221E" shadow={false} />
+          ))}
+          <Cyl r={0.08} h={0.9} pos={[-1.0, -0.62, 0.32]} rot={[0, 0, Math.PI / 2]} color="#2B2620" />
         </group>
       ))}
       {/* tail */}
-      <mesh geometry={tailH} position={[-10.4, 0.55, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow>
-        <Mat color={under} />
+      <mesh geometry={parts.sl} position={[-8.6, 0.25, -0.2]} castShadow>
+        {mat}
       </mesh>
-      <mesh geometry={fin} position={[-11.6, 0.6, 0]} castShadow>
-        <Mat color={body} />
+      <mesh geometry={parts.sr} position={[-8.6, 0.25, 0.2]} castShadow>
+        {mat}
       </mesh>
+      <mesh geometry={parts.fin} position={[-8.2, 0.45, 0]} castShadow>
+        {mat}
+      </mesh>
+      {/* aerial mast, tail wheel */}
+      <Box size={[0.06, 0.8, 0.06]} pos={[4.4, 1.6, 0]} rot={[0, 0, -0.3]} color="#2A2A26" />
+      <Cyl r={0.22} h={0.14} pos={[-8.8, -0.45, 0]} rot={[Math.PI / 2, 0, 0]} color="#1E1E1B" />
     </group>
   );
 };
@@ -335,12 +415,12 @@ export const Howitzer: React.FC<{ pos: V3; rotY?: number; elev?: number; recoil?
   );
 };
 
-/** Gun smoke and dust: low-poly puffs that grow, rise, drift and fade. t = seconds since the shot. */
+/** Gun smoke and dust: soft sprites that billow out, rise, drift and fade. t = seconds since the shot. */
 export const SmokeBurst: React.FC<{ origin: V3; dir: V3; t: number; n?: number; seed?: number; scale?: number; color?: string }> = ({
   origin,
   dir,
   t,
-  n = 26,
+  n = 40,
   seed = 7,
   scale = 1,
   color = C.smoke,
@@ -348,32 +428,30 @@ export const SmokeBurst: React.FC<{ origin: V3; dir: V3; t: number; n?: number; 
   const puffs = useMemo(() => {
     const r = rng(seed);
     return Array.from({ length: n }).map(() => ({
-      v: [dir[0] * (2 + r() * 7) + (r() - 0.5) * 2.5, dir[1] * 3 + r() * 1.4, dir[2] * (2 + r() * 7) + (r() - 0.5) * 2.5] as V3,
-      s: 0.35 + r() * 0.6,
+      v: [dir[0] * (2 + r() * 8) + (r() - 0.5) * 2.5, dir[1] * 3 + r() * 1.6, dir[2] * (2 + r() * 8) + (r() - 0.5) * 2.5] as V3,
+      s: 0.6 + r() * 0.9,
       delay: r() * 0.25,
-      shade: 0.85 + r() * 0.2,
+      shade: 0.85 + r() * 0.25,
       rot: r() * 6,
+      v4: Math.floor(r() * 4),
     }));
   }, [n, seed, dir]);
   if (t < 0) return null;
-  return (
-    <group position={origin} scale={scale}>
-      {puffs.map((p, i) => {
-        const tt = t - p.delay;
-        if (tt <= 0) return null;
-        const k = 1 - Math.exp(-tt * 2.2); // fast out, slow drift
-        const x = p.v[0] * k + tt * 0.6, y = p.v[1] * k + tt * 0.5, z = p.v[2] * k;
-        const s = p.s * (0.5 + 1.9 * (1 - Math.exp(-tt * 1.0)));
-        const a = Math.max(0, 0.6 * (1 - tt / 6));
-        return (
-          <mesh key={i} position={[x, y, z]} scale={s} rotation={[p.rot, p.rot * 0.7, 0]} layers={LAYER_FX} renderOrder={6}>
-            <icosahedronGeometry args={[1, 0]} />
-            <meshStandardMaterial color={shade(color, p.shade)} flatShading roughness={1} transparent opacity={a} depthWrite={false} />
-          </mesh>
-        );
-      })}
-    </group>
-  );
+  const items: Particle[] = [];
+  for (const p of puffs) {
+    const tt = t - p.delay;
+    if (tt <= 0 || tt > 7) continue;
+    const k = 1 - Math.exp(-tt * 2.2);
+    items.push({
+      p: [origin[0] + (p.v[0] * k + tt * 0.6) * scale, origin[1] + (p.v[1] * k + tt * 0.5) * scale, origin[2] + p.v[2] * k * scale],
+      size: p.s * scale * (0.8 + 2.4 * (1 - Math.exp(-tt * 1.0))),
+      rot: p.rot + tt * 0.2,
+      alpha: Math.min(1, tt * 8) * Math.max(0, 0.8 * (1 - tt / 7)),
+      variant: p.v4,
+      col: new THREE.Color(color).multiplyScalar(p.shade * 1.5),
+    });
+  }
+  return <SpriteCloud items={items} kind="smoke" max={n} />;
 };
 
 /** Muzzle flash: a short bright cone + light. k = 0..1 strength. */
@@ -383,11 +461,11 @@ export const Flash: React.FC<{ pos: V3; dir?: V3; k: number }> = ({ pos, k }) =>
     <group position={pos}>
       <mesh layers={LAYER_FX} scale={0.5 + k * 1.3}>
         <icosahedronGeometry args={[1, 0]} />
-        <meshBasicMaterial color="#FFE9B8" transparent opacity={k} depthWrite={false} toneMapped={false} />
+        <meshBasicMaterial color={new THREE.Color("#FFE9B8").multiplyScalar(8)} transparent opacity={k} depthWrite={false} toneMapped={false} />
       </mesh>
       <mesh layers={LAYER_FX} scale={1.2 + k * 2.5}>
         <icosahedronGeometry args={[1, 1]} />
-        <meshBasicMaterial color="#F2B562" transparent opacity={k * 0.35} depthWrite={false} toneMapped={false} />
+        <meshBasicMaterial color={new THREE.Color("#F2B562").multiplyScalar(4)} transparent opacity={k * 0.35} depthWrite={false} toneMapped={false} />
       </mesh>
       <pointLight intensity={600 * k} distance={40} decay={2} color="#FFD49A" />
     </group>
