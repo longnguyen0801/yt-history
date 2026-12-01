@@ -1,21 +1,21 @@
 # Tập 02: bộ thông tin đăng YouTube
 
-**Trạng thái (01/12/2026):** chủ kênh đã duyệt bản nháp (cổng 3). **Chưa đăng được** cho tới khi xong 3 việc ở mục "Còn thiếu".
+**Trạng thái (01/12/2026):** chủ kênh đã duyệt bản nháp (cổng 3). Sẵn sàng đăng sau khi chủ kênh xem lại thumbnail (mục "Còn thiếu").
 
 **Tiêu đề + thumbnail khi đăng:** cặp A, rồi chạy A/B test 3 cặp A, B, C (mục "A/B test" bên dưới).
 **Thumbnail:** out/ep02-thumb-A.png, out/ep02-thumb-B.png, out/ep02-thumb-C.png (Remotion: `Ep02ThumbA/B/C`,
 `remotion/src/episodes/ep02/Thumbnail.tsx`). Khuôn mặt: ảnh bà Bình, Bucharest 1971 (a08, bắt buộc ghi nguồn
 "The National Museum of Romanian History", đã có trong mô tả); C thêm chữ ký của bà trên Hiệp định (a06, public domain).
 Không ghi nơi, năm trên thumbnail vì ảnh chụp năm 1971 ở Bucharest.
-**Video:** out/ep02-final.mp4 (chưa xuất; bản nháp đã duyệt: out/ep02-full-draft.mp4, 20:23)
+**Video:** out/ep02-final.mp4 (20:23, xuất 01/12/2026 với nhạc thật; nhịp hình 93%, phút đầu 100%)
+**Nhạc nền:** YouTube Audio Library, không cần ghi công: "Pulsar", "Red Shift", "Singularity" (The Grey Room / Density & Time); xem assets.csv, music.json
 **Phụ đề:** episodes/02-nguyen-thi-binh/02-nguyen-thi-binh.en.srt (English)
 **Danh mục:** Education · **Ngôn ngữ video:** English · **Dành cho trẻ em:** Không
 **Nội dung có sự thay đổi / tổng hợp (altered or synthetic content):** Không (không có cảnh AI; giọng đọc tổng hợp có giấy phép thương mại, không mô phỏng người thật)
 **Tag:** Nguyen Thi Binh, Madame Binh, Paris Peace Accords, Paris peace talks, Provisional Revolutionary Government, Viet Cong, National Liberation Front, Vietnam War, Vietnam history, Kissinger, Le Duc Tho, diplomacy history
 
 ## Còn thiếu trước khi đăng
-1. **Nhạc nền thật:** video đang dùng nhạc tạm tự tổng hợp (`remotion/public/music/temp-ambient-20min.mp3`). Chủ kênh chọn một bài
-   trong YouTube Audio Library (tải về, ghi tên bài vào assets.csv), rồi đổi `MUSIC` trong `remotion/src/episodes/ep02/Ep02.tsx` và xuất bản cuối.
+1. ~~Nhạc nền thật~~: xong 01/12/2026 (3 bài YouTube Audio Library, không cần ghi công).
 2. **Thumbnail:** đã làm 3 bản (A, B, C); chủ kênh xem lại trước khi tải lên.
 3. **Chủ đề nhạy cảm:** tập có VNCH và tranh cãi về bản chất CPCMLT. Bật kiểm duyệt bình luận (đã bật Nghiêm ngặt từ tập 01), xem lại danh sách từ khóa chặn.
 

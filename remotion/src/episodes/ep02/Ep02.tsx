@@ -14,7 +14,7 @@ const END_CARD_S = 6; // silence after the last sentence, for the end card // di
 
 // TEMP music: self-made ambient bed (tools/temp_music.py). Replace with a YouTube Audio Library track
 // (and add its row to assets.csv) before publishing.
-const MUSIC = "music/temp-ambient-20min.mp3";
+const MUSIC = "episodes/02-nguyen-thi-binh/music-bed.mp3"; // tools/music_bed.py from episodes/02-nguyen-thi-binh/music.json (YouTube Audio Library)
 const UNDER = 0.45; // under narration
 const OPEN = 0.9; // in longer pauses (section breaks, chapter card)
 

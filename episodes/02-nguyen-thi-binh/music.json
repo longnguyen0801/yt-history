@@ -1,0 +1,10 @@
+{
+ "_note": "Nhạc nền tập 02 (YouTube Audio Library, không cần ghi công; xem assets.csv). Ghép bằng tools/music_bed.py.",
+ "tracks": [
+  {"file": "music/yal-pulsar-the-grey-room.mp3", "until_segment": 39, "parts": "Cold open, Part 1–2"},
+  {"file": "music/yal-red-shift-the-grey-room.mp3", "until_segment": 90, "parts": "Part 3–5"},
+  {"file": "music/yal-singularity-the-grey-room.mp3", "parts": "Part 6, Ending"}
+ ],
+ "crossfade": 4,
+ "lufs": -27
+}

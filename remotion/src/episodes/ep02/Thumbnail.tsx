@@ -43,22 +43,6 @@ const Face: React.FC<{ left: number; width: number; zoom?: number; fade?: "right
 
 // No date/place label on the thumbnail: the face photo is Bucharest 1971, so "PARIS · 1973" would mislabel it
 // (CLAUDE.md: never put an event's place/date on a photo taken elsewhere). The title carries "Vietnam 1973".
-const Year: React.FC<{ right?: boolean }> = ({ right }) => (
-  <div
-    style={{
-      position: "absolute",
-      [right ? "right" : "left"]: 44,
-      top: 36,
-      fontFamily: fonts.typewriter,
-      fontSize: 42,
-      letterSpacing: 8,
-      color: palette.gold,
-      textShadow: "0 2px 10px rgba(0,0,0,0.9)",
-    }}
-  >
-    PARIS · 1973
-  </div>
-);
 
 const Words: React.FC<{ children: React.ReactNode; right: number; size: number; top?: number; align?: "right" | "left" }> = ({ children, right, size, top = 200, align = "right" }) => (
   <div
