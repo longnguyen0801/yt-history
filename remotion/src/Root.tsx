@@ -2,6 +2,7 @@ import { Composition, Folder, Still } from "remotion";
 import { Ep01, calculateEp01Metadata } from "./episodes/ep01/Ep01";
 import { Ep01Thumbnail } from "./episodes/ep01/Thumbnail";
 import { Ep02, calculateEp02Metadata } from "./episodes/ep02/Ep02";
+import { Ep02ThumbA, Ep02ThumbB, Ep02ThumbC } from "./episodes/ep02/Thumbnail";
 import { Ep01Short, calculateEp01ShortMetadata } from "./episodes/ep01/Shorts";
 import { ChannelAvatar, ChannelBanner } from "./channel/ChannelArt";
 import { StyleA } from "./style-tests/StyleA";
@@ -14,6 +15,9 @@ export const RemotionRoot: React.FC = () => {
     <>
       <Folder name="Episodes">
 <Still id="Ep01Thumbnail" component={Ep01Thumbnail} width={1280} height={720} />
+        <Still id="Ep02ThumbA" component={Ep02ThumbA} width={1280} height={720} />
+        <Still id="Ep02ThumbB" component={Ep02ThumbB} width={1280} height={720} />
+        <Still id="Ep02ThumbC" component={Ep02ThumbC} width={1280} height={720} />
         <Still id="ChannelAvatar" component={ChannelAvatar} width={800} height={800} />
         <Still id="ChannelBanner" component={ChannelBanner} width={2560} height={1440} />
                 <Composition

@@ -2,10 +2,11 @@
 
 **Trạng thái (01/12/2026):** chủ kênh đã duyệt bản nháp (cổng 3). **Chưa đăng được** cho tới khi xong 3 việc ở mục "Còn thiếu".
 
-**Tiêu đề khi đăng:** A, và chạy A/B test với B, C (mục "A/B test tiêu đề" bên dưới).
-**Chữ thumbnail (một bản, dùng chung cho cả 3 tiêu đề):** 2 SIDES OR 4?
-
-**Thumbnail:** chưa làm (cần ảnh thật có giấy phép của bà Bình: hiện chỉ có a08 Bucharest 1971, a09 Hà Nội 2008)
+**Tiêu đề + thumbnail khi đăng:** cặp A, rồi chạy A/B test 3 cặp A, B, C (mục "A/B test" bên dưới).
+**Thumbnail:** out/ep02-thumb-A.png, out/ep02-thumb-B.png, out/ep02-thumb-C.png (Remotion: `Ep02ThumbA/B/C`,
+`remotion/src/episodes/ep02/Thumbnail.tsx`). Khuôn mặt: ảnh bà Bình, Bucharest 1971 (a08, bắt buộc ghi nguồn
+"The National Museum of Romanian History", đã có trong mô tả); C thêm chữ ký của bà trên Hiệp định (a06, public domain).
+Không ghi nơi, năm trên thumbnail vì ảnh chụp năm 1971 ở Bucharest.
 **Video:** out/ep02-final.mp4 (chưa xuất; bản nháp đã duyệt: out/ep02-full-draft.mp4, 20:23)
 **Phụ đề:** episodes/02-nguyen-thi-binh/02-nguyen-thi-binh.en.srt (English)
 **Danh mục:** Education · **Ngôn ngữ video:** English · **Dành cho trẻ em:** Không
@@ -15,30 +16,30 @@
 ## Còn thiếu trước khi đăng
 1. **Nhạc nền thật:** video đang dùng nhạc tạm tự tổng hợp (`remotion/public/music/temp-ambient-20min.mp3`). Chủ kênh chọn một bài
    trong YouTube Audio Library (tải về, ghi tên bài vào assets.csv), rồi đổi `MUSIC` trong `remotion/src/episodes/ep02/Ep02.tsx` và xuất bản cuối.
-2. **Làm thumbnail** chữ "2 SIDES OR 4?" (dùng chung cho A/B test tiêu đề) với ảnh thật có giấy phép của bà Bình.
+2. **Thumbnail:** đã làm 3 bản (A, B, C); chủ kênh xem lại trước khi tải lên.
 3. **Chủ đề nhạy cảm:** tập có VNCH và tranh cãi về bản chất CPCMLT. Bật kiểm duyệt bình luận (đã bật Nghiêm ngặt từ tập 01), xem lại danh sách từ khóa chặn.
 
-## A/B test tiêu đề (YouTube Studio → "Test & compare" / "Thử nghiệm và so sánh")
+## A/B test (YouTube Studio → "Test & compare" / "Thử nghiệm và so sánh")
 
-Thử **chỉ tiêu đề**, giữ **một thumbnail** ("2 SIDES OR 4?"), để biết chắc khác biệt đến từ tiêu đề. Đủ 3 phương án, đã soát
-bằng `.claude/skills/yt-package/title.py` (cả 3 không lặp chữ với thumbnail) và `tools/title_patterns.py`:
+Thử **3 cặp tiêu đề + thumbnail** (tối đa của YouTube là 3 phương án). Mỗi thumbnail viết cho đúng tiêu đề của nó, không lặp chữ
+với tiêu đề (đã soát bằng `.claude/skills/yt-package/title.py` và `tools/title_patterns.py`):
 
-| | Tiêu đề | Ký tự | Điểm | Thử điều gì |
+| | Tiêu đề | Thumbnail | Chữ thumbnail (đỏ) | Điểm tiêu đề |
 |---|---|---|---|---|
-| **A** (mặc định) | Vietnam 1973: The Only Woman at the Paris Peace Table | 53 | 98 | Tên tập; "người phụ nữ duy nhất" là điểm tò mò chính |
-| **B** | Vietnam 1973: Who Was Madame Binh Really Speaking For? | 54 | 100 | Câu hỏi mở, đúng câu hỏi trung tâm của tập; nhưng người xem nước ngoài chưa biết "Madame Binh" |
-| **C** | Vietnam 1973: Four Signatures, Two Pages, One Woman | 51 | 98 | Ba con số cụ thể, đúng chi tiết hai trang chữ ký |
+| **A** (mặc định) | Vietnam 1973: The Only Woman at the Paris Peace Table | out/ep02-thumb-A.png | 2 SIDES OR **4?** + bàn tròn bốn ghế | 98 |
+| **B** | Vietnam 1973: Who Was Madame Binh Really Speaking For? | out/ep02-thumb-B.png | THE **ONLY** WOMAN | 100 |
+| **C** | Vietnam 1973: Four Signatures, Two Pages, One Woman | out/ep02-thumb-C.png | **NOT** RECOGNIZED + chữ ký 1973 | 98 |
 
 Cách làm (thao tác tay trên Studio; giao diện có thể đổi, làm theo chữ trên màn hình):
-1. Đăng hoặc lên lịch với tiêu đề **A**.
-2. Studio → video → mục tiêu đề hoặc thumbnail → **Test & compare** → chọn thử **tiêu đề** (nếu Studio của kênh chưa có thử tiêu đề,
-   chỉ có thử thumbnail, thì để A và ghi lại vào đây; thử thumbnail sau khi có bản thứ hai).
-3. Nhập B và C. Không sửa video, thumbnail hay mô tả trong lúc đang thử, để kết quả không bị lẫn.
-4. Để YouTube chạy tới khi tự báo kết quả (thường tới khoảng 2 tuần). YouTube chọn theo **thời gian xem**, không phải CTR,
-   nên tiêu đề hút click nhưng làm người xem bỏ sớm sẽ không thắng. Kết quả "không khác biệt rõ" thì giữ A.
-5. Ghi kết quả (phương án thắng, tỉ lệ, ngày) vào mục "Kết quả A/B" dưới đây và vào `docs/packaging-review-*.md` để dùng cho tập sau.
+1. Đăng hoặc lên lịch với cặp **A** (tiêu đề A, thumbnail A).
+2. Studio → video → **Test & compare** → chọn thử **tiêu đề và thumbnail** (cặp). Nhập cặp B và C.
+   Nếu Studio của kênh chỉ có thử thumbnail: thử 3 thumbnail A, B, C với tiêu đề A (thumbnail B, C vẫn hợp với tiêu đề A).
+3. Không sửa video, mô tả trong lúc đang thử, để kết quả không bị lẫn.
+4. Để YouTube chạy tới khi tự báo kết quả (thường vài ngày tới khoảng 2 tuần). YouTube chọn theo **thời gian xem**, không phải CTR.
+   Kết quả "không khác biệt rõ" thì giữ A.
+5. Ghi kết quả (phương án thắng, tỉ lệ, ngày) vào mục "Kết quả A/B" và vào `docs/packaging-review-*.md` để dùng cho tập sau.
 
-**Lưu ý nội dung:** cả 3 tiêu đề đều đúng với video (không nói quá). Mô tả, thumbnail không phụ thuộc tiêu đề nào thắng.
+**Lưu ý nội dung:** cả 3 cặp đều đúng với video (không nói quá). Mô tả không phụ thuộc phương án nào thắng.
 
 ### Kết quả A/B
 (chưa chạy)
