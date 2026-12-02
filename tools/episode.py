@@ -6,7 +6,7 @@
     python3 tools/episode.py build 02-nguyen-thi-binh           # phần máy móc: xem trước giọng đọc, ghép lời, phụ đề, credit
     python3 tools/episode.py build 02-nguyen-thi-binh --yes-tts --render   # thu giọng thật (tốn credit) và render bản nháp
 
-Không phải công cụ "bấm một nút ra video" (CLAUDE.md, mục An toàn kênh): nghiên cứu, kịch bản, soát và chọn hình do agent
+Không phải công cụ "bấm một nút ra video" (CLAUDE.md, section "Channel safety"): nghiên cứu, kịch bản, soát và chọn hình do agent
 và chủ kênh làm ở từng bước; công cụ này chỉ cho biết đang ở đâu, chặn khi cổng chưa duyệt, và chạy lại các bước máy móc
 (mỗi bước bỏ qua nếu kết quả đã mới hơn đầu vào). Không tự thu giọng nếu thiếu --yes-tts.
 
