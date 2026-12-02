@@ -48,12 +48,12 @@ export const CIV_COLORS = {
   padded: ["#2F3A4A", "#2F3A4A", "#344052", "#5B5E3C", "#5A4632", "#2A2826"], // áo bông: mostly faded indigo ("xanh sĩ lâm")
   daican: ["#5B5E3C", "#666848", "#9A8F6E"], // cast-off officer's jacket, olive / khaki, faded
   // (light khaki trousers read as bare legs at dusk: khaki only on jackets/helmets)
-  manTrousers: ["#5B5E3C", "#2F3A4A", "#2A2826", "#6E6E68", "#4A4632"],
+  manTrousers: ["#5B5E3C", "#2F3A4A", "#2A2826", "#55554F", "#4A4632"],
   womanJacket: ["#2F3A4A", "#5A4632", "#2A2826", "#5B5E3C", "#4A4744"],
   womanTrousers: ["#1E1D1B", "#24221F"], // black
   // square headscarf: brown, dark blue, faded black — kept lighter than hair, or it reads as a bob haircut
   scarf: ["#5A4632", "#3A4658", "#4A4540", "#5E5246"],
-  neckScarf: ["#3A3733", "#2E3340", "#4A4038", "#55524C"],
+  neckScarf: ["#6E665C", "#5A6272", "#7A6A58", "#5E5A52", "#4E5A50"], // lighter than the jackets so the scarf reads
   shirtGrey: ["#6E6E68", "#76746C", "#64655F"], // grey-dyed shirt over a hand-knit sweater
   knit: ["#4A4038", "#56504A", "#3E4450", "#5E5648"],
   medicCoat: "#CFC9BA", // dusty white (unverified, §8.5)
@@ -70,12 +70,12 @@ const smooth = (a: number, b: number, x: number) => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
   return t * t * (3 - 2 * t);
 };
-type Cut = { hem: number; cuff: number; padded: number; quilt?: number; flare?: number };
+type Cut = { hem: number; cuff: number; padded: number; quilt?: number; flare?: number; wide?: number };
 const CUTS: Record<"padded" | "paddedW" | "daican" | "sweater" | "coat" | "work", Cut> = {
   // men's padded cotton jacket (áo bông): to the upper thigh, thick, stitched channels
-  padded: { hem: 0.8, cuff: 0.68, padded: 1, quilt: 24, flare: 0.012 },
-  // women's padded jacket: a little shorter and slimmer
-  paddedW: { hem: 0.84, cuff: 0.68, padded: 0.8, quilt: 26, flare: 0.008 },
+  padded: { hem: 0.76, cuff: 0.67, padded: 1.25, quilt: 18, flare: 0.04, wide: 1.1 },
+  // women's padded jacket: shorter (to the hip), fitted waist, wide black trousers below
+  paddedW: { hem: 0.88, cuff: 0.67, padded: 1.0, quilt: 20, flare: 0.022, wide: 1.45 },
   // cast-off officer's jacket (áo đại cán): hip length, four pockets, turned-down collar, faded olive/khaki
   daican: { hem: 0.86, cuff: 0.69, padded: 0.45 },
   // grey-dyed shirt worn over a hand-knit sweater (§8.3), tucked out to the hip
@@ -86,10 +86,20 @@ const CUTS: Record<"padded" | "paddedW" | "daican" | "sweater" | "coat" | "work"
   work: { hem: 0.88, cuff: 0.69, padded: 0.4 },
 };
 // cloth thickness (m): loose wide trousers; jacket thicker by `padded`, flaring a little towards the hem
-const TROUSER_INF = (torso: number) => 0.019 + 0.008 * torso;
+// (owner review 3/12: no "wetsuit") everything stands off the slimmed body: straight loose trousers, boxy jacket, wide sleeves
+const TROUSER_INF = (torso: number, wide = 1) => (0.026 + 0.008 * torso) * wide;
 const jacketInf = (cut: Cut, torso: number, y: number) => {
   const flare = cut.flare && y < 1.0 ? cut.flare * smooth(1.0, cut.hem, y) : 0;
-  return 0.013 + 0.016 * torso + cut.padded * (0.014 + 0.016 * torso) + flare;
+  return 0.016 + 0.016 * torso + cut.padded * (0.018 + 0.016 * torso) + flare;
+};
+/** a jacket below the waist hangs straight from the seat instead of clinging under it (back view showed the buttocks):
+ *  extra push growing downwards on the back and a little at the front */
+const drape = (cut: Cut, p: THREE.Vector3) => {
+  if (p.y > 0.95 || p.y < cut.hem - 0.01) return 0;
+  const d = 0.95 - p.y;
+  // back of the seat only, fading out towards the hip sides (pushing the sides made frills at the hem)
+  const side = 1 - smooth(0.09, 0.15, Math.abs(p.x));
+  return p.z < -0.03 ? Math.min(0.03, d * 0.2) * side : 0;
 };
 const garmentOf = (cut: Cut, extras: Garment["extras"]): Garment => ({
   region: (bone: string, p: THREE.Vector3, def: Region): Region => {
@@ -99,9 +109,10 @@ const garmentOf = (cut: Cut, extras: Garment["extras"]): Garment => ({
     if (def === "skin" && /^hand_/.test(bone) && Math.abs(p.x) < cut.cuff) return "jacket";
     return def;
   },
-  inflate: (kJ: number, kT: number, torso: number, p: THREE.Vector3) => kT * TROUSER_INF(torso) + kJ * jacketInf(cut, torso, p.y),
+  inflate: (kJ: number, kT: number, torso: number, p: THREE.Vector3) => kT * TROUSER_INF(torso, cut.wide) + kJ * (jacketInf(cut, torso, p.y) + drape(cut, p)),
   quilt: cut.quilt,
-  smooth: 8,
+  smooth: 24,
+  slim: 0.86,
   extras,
 });
 
@@ -255,6 +266,10 @@ export type CivLook = {
   neck: string | null;
   /** knit colour showing at the neck under a shirt (sweater preset) */
   knit?: string;
+  /** older person: grey hair, slight stoop, slower (callers pick the speed) */
+  old: boolean;
+  /** per-seed head proportions (Head bone scale x, y, z): faces are not all one face */
+  head: V3;
 };
 export const civLook = (preset: CivPreset, seed: number, headgear?: Headgear): CivLook => {
   const r = rng(seed * 17 + 3);
@@ -265,11 +280,11 @@ export const civLook = (preset: CivPreset, seed: number, headgear?: Headgear): C
     return x < 0.35 ? "bare" : x < 0.6 ? "pith" : x < 0.8 ? "beret" : "cap";
   };
   const hatCol = (h: Headgear) => (h === "pith" ? tone(pick(PITH)) : h === "beret" ? pick(CIV_COLORS.beret) : h === "scarf" ? tone(pick(CIV_COLORS.scarf)) : h === "bun" ? "#15110E" : pick(CIV_COLORS.cap));
-  const neck = () => (r() < 0.4 ? tone(pick(CIV_COLORS.neckScarf)) : null);
-  let L: Omit<CivLook, "hat">;
+  const neck = () => (r() < 0.6 ? tone(pick(CIV_COLORS.neckScarf)) : null);
+  let L: Omit<CivLook, "hat" | "old" | "head">;
   switch (preset) {
     case "woman":
-      L = { preset, female: true, jacket: tone(pick(CIV_COLORS.womanJacket)), trousers: pick(CIV_COLORS.womanTrousers), headgear: headgear ?? (r() < 0.8 ? "scarf" : "bun"), cut: CUTS.paddedW, neck: null };
+      L = { preset, female: true, jacket: tone(pick(CIV_COLORS.womanJacket)), trousers: pick(CIV_COLORS.womanTrousers), headgear: headgear ?? "scarf", cut: CUTS.paddedW, neck: null };
       break;
     case "daican":
       L = { preset, female: false, jacket: tone(pick(CIV_COLORS.daican)), trousers: tone(pick(CIV_COLORS.manTrousers.slice(1))), headgear: headgear ?? manHat(), cut: CUTS.daican, neck: neck() };
@@ -293,7 +308,10 @@ export const civLook = (preset: CivPreset, seed: number, headgear?: Headgear): C
     default:
       L = { preset, female: false, jacket: tone(pick(CIV_COLORS.padded)), trousers: tone(pick(CIV_COLORS.manTrousers)), headgear: headgear ?? manHat(), cut: CUTS.padded, neck: neck() };
   }
-  return { ...L, hat: hatCol(L.headgear) };
+  const h = rng(seed * 101 + 7);
+  const old = L.preset !== "militia" && L.preset !== "worker" && h() < 0.28;
+  const head: V3 = [0.93 + h() * 0.12, 0.96 + h() * 0.08, 0.96 + h() * 0.07];
+  return { ...L, old, head, hat: hatCol(L.headgear) } as CivLook;
 };
 
 /** four patch pockets with flaps of a cast-off officer's jacket (no insignia, no shoulder straps drawn) */
@@ -345,7 +363,21 @@ export const civDress = (L: CivLook, seed: number, more?: (o: THREE.Object3D, su
   const kit = L.preset === "militia" ? "militia1972" : L.preset === "medic" ? "medic" : L.preset === "worker" ? "worker" : "civilian";
   const extras: Garment["extras"] = (o, { surf, J }) => {
     // a woman's face: no stubble (upgradeFace runs once: Trooper's own later call is a no-op)
-    if (L.female) upgradeFace(o, { seed, stubble: 0 });
+    // faces vary per seed: stubble, iris, hair colour (grey for older people); upgradeFace runs once (Trooper's call is a no-op)
+    const fr = rng(seed * 53 + 1);
+    upgradeFace(o, {
+      seed,
+      stubble: L.female ? 0 : L.old ? 0.55 : [0, 0.2, 0.45][Math.floor(fr() * 3)],
+      iris: fr() < 0.5 ? "dark" : "brown",
+      hairColor: L.old ? ["#7E7A74", "#9A958C", "#5E5A55"][seed % 3] : undefined,
+    });
+    if (L.female && L.headgear === "scarf") {
+      // long hair gathered at the nape, showing below the scarf down the upper back
+      // (kept dark even for older women: a pale grey tail under the scarf read as a white tag at night)
+      const hair = new THREE.Mesh(new THREE.CapsuleGeometry(0.035, 0.14, 6, 10), cm(L.old ? "#3E3B38" : "#15110E", 0.7));
+      hair.scale.set(1.2, 1, 0.6);
+      hang(o, "Head", hair, [0, -0.1, -0.105]);
+    }
     if (L.cut === CUTS.padded || L.cut === CUTS.paddedW) {
       standCollar(o, J, L.female ? 0.09 : 0.096);
       placket(o, surf, L.cut, J, L.female ? 5 : 6);
@@ -573,6 +605,13 @@ export const Civilian: React.FC<{
   lookRef.current = look;
   const customPose = useCallback(
     (o: THREE.Object3D) => {
+      const hb = o.getObjectByName("Head");
+      if (hb) hb.scale.set(...L.head);
+      if (action === "walk" || action === "stand" || action === "lookUp") {
+        // free hands hang relaxed, half-open (the Idle/Walk clips close them into fists)
+        curlFingers(o, "l", 0.52);
+        curlFingers(o, "r", 0.5);
+      }
       if (action === "carry") carryPose(o);
       else if (action === "dig") digPose(o, t);
       else if (action === "lookUp") {
@@ -580,9 +619,9 @@ export const Civilian: React.FC<{
         turnHead(o, w.toArray() as V3, 0.85);
       }
     },
-    [action, t],
+    [action, t, L],
   );
-  const leanNow = lean + (action === "dig" ? digLean(t) : action === "carry" ? 0.06 : action === "lookUp" ? -0.06 : 0);
+  const leanNow = lean + (L.old ? 0.1 : 0) + (action === "dig" ? digLean(t) : action === "carry" ? 0.06 : action === "lookUp" ? -0.06 : 0);
   return (
     <Trooper
       side="pavn"
@@ -596,7 +635,7 @@ export const Civilian: React.FC<{
       scale={scale * (L.female ? 0.95 : 1)}
       dressOpts={dressOpts}
       lean={leanNow}
-      customPose={action === "walk" || action === "stand" ? undefined : customPose}
+      customPose={customPose}
     />
   );
 };

@@ -19,6 +19,8 @@ export type FaceOpts = {
   fill?: number;
   /** paint the brows on the skin and hide the stock brow cards (default on) */
   paintBrows?: boolean;
+  /** painted hair colour (e.g. grey for older civilians, 3/12/2026); default dark by seed */
+  hairColor?: string;
   /** dev: switch parts off to compare */
   paint?: boolean;
   lids?: boolean;
@@ -318,7 +320,7 @@ export const upgradeFace = (o: THREE.Object3D, opts: FaceOpts) => {
     });
   }
   const paint = facePaint(opts.seed, stubble);
-  const hair = new THREE.Color(["#17120E", "#1E1712", "#110E0B", "#231B14"][opts.seed % 4]);
+  const hair = new THREE.Color(opts.hairColor ?? ["#17120E", "#1E1712", "#110E0B", "#231B14"][opts.seed % 4]);
   const uni = {
     tFacePaint: { value: paint },
     fEyeA: { value: eyeC[0] },

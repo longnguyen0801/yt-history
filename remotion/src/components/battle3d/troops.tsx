@@ -124,7 +124,7 @@ const SLIM: Record<string, { to: string; k: number; kz?: number }> = {
   thigh_l: { to: "calf_l", k: 0.94 },
   thigh_r: { to: "calf_r", k: 0.94 },
 };
-const slimBody = (root: THREE.Object3D, sm: THREE.SkinnedMesh, g: THREE.BufferGeometry) => {
+const slimBody = (root: THREE.Object3D, sm: THREE.SkinnedMesh, g: THREE.BufferGeometry, extra = 1) => {
   root.updateMatrixWorld(true);
   const inv = new THREE.Matrix4().copy(sm.matrixWorld).invert();
   const local = (name: string) => {
@@ -137,7 +137,7 @@ const slimBody = (root: THREE.Object3D, sm: THREE.SkinnedMesh, g: THREE.BufferGe
     if (!S) return;
     const a = local(b.name), c = local(S.to);
     if (!a || !c) return;
-    axes.set(idx, { a, d: c.clone().sub(a).normalize(), k: S.k, kz: S.kz ?? S.k });
+    axes.set(idx, { a, d: c.clone().sub(a).normalize(), k: S.k * extra, kz: (S.kz ?? S.k) * extra });
   });
   const pos = g.attributes.position, si = g.attributes.skinIndex, sw = g.attributes.skinWeight;
   const p = new THREE.Vector3(), out = new THREE.Vector3(), off = new THREE.Vector3();
@@ -412,6 +412,8 @@ export type Garment = {
   region?: (bone: string, p: THREE.Vector3, def: Region) => Region;
   /** normal push (m) from the jacket weight kJ, trouser weight kT, torso weight and position (smooth body only) */
   inflate?: (kJ: number, kT: number, torso: number, p: THREE.Vector3) => number;
+  /** extra slimming of the base body under the clothes (multiplies the SLIM factors; 0.85 = slight build) */
+  slim?: number;
   /** Taubin smoothing passes over the cloth (bind pose) so a padded jacket or loose trousers hide the base body's
    *  sculpted muscles (pecs, shoulder blades, buttocks); skin is untouched. ~6–10 */
   smooth?: number;
@@ -457,7 +459,7 @@ export const dress = (o: THREE.Object3D, side: Side, seed: number, smoothBody = 
     if (/eye|hair|brow/i.test(mname)) return; // modelled eyes and eyebrows keep their own colours
     const g = sm.geometry.clone();
     const si = g.attributes.skinIndex, sw = g.attributes.skinWeight;
-    if (smoothBody) slimBody(o, sm, g);
+    if (smoothBody) slimBody(o, sm, g, G?.slim ?? 1);
     if (smoothBody && G?.smooth) clothSmooth(sm, g, G.smooth, (i, p) => {
       let k = 0;
       for (let q = 0; q < 4; q++) {
@@ -553,7 +555,7 @@ export const dress = (o: THREE.Object3D, side: Side, seed: number, smoothBody = 
             .replace("#include <common>", "#include <common>\nuniform float quiltScale;\nvarying float vQuilt;")
             .replace(
               "#include <color_fragment>",
-              "#include <color_fragment>\nif (vQuilt > 0.5) { float qv = (vQuilt > 1.5 ? abs(vObj.x) : vObj.y) * quiltScale; float qf = fract(qv); float qd = min(qf, 1.0 - qf) * 2.0; float qw = fwidth(qv) * 1.5 + 0.06; float seam = 1.0 - smoothstep(0.0, qw, qd); diffuseColor.rgb *= (0.9 + 0.1 * sin(qf * 3.14159)) * (1.0 - 0.38 * seam); }",
+              "#include <color_fragment>\nif (vQuilt > 0.5) { float qv = (vQuilt > 1.5 ? abs(vObj.x) : vObj.y) * quiltScale; float qf = fract(qv); float qd = min(qf, 1.0 - qf) * 2.0; float qw = fwidth(qv) * 1.2 + 0.03; float seam = 1.0 - smoothstep(0.0, qw, qd); diffuseColor.rgb *= (0.975 + 0.025 * sin(qf * 3.14159)) * (1.0 - 0.16 * seam); }",
             );
         }
         sh.vertexShader = sh.vertexShader

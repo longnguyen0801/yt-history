@@ -614,13 +614,20 @@ civilian crowd broke R2 even from behind. Now:
   `dig` (2.6 s cycle; the shovel is posed FROM the real right fist (`fistCentre`), the left hand grips the shaft at the
   point nearest its shoulder, blade tip into the ground), `lookUp` (head turned up, slight lean back), `stand`; `CivBike` = the
   1954 porter bike rig (`HaulBike` + pose "bike", hands on `gripRef`/`sackRef`).
+- Coordinator review 3/12 (no "wetsuit", no superhero): civilians get `garment.slim` 0.86 (thinner body under the clothes),
+  `smooth` 24 Taubin passes on the cloth, wider trouser inflate (`Cut.wide`, women 1.45), padded jacket over the hips with a
+  flared hem and a back `drape` (back of the seat only: pushing the hip sides made frills), subtle quilting (seam −16%).
+  Women always wear the square headscarf (dark hair tail at the nape below it). Faces vary per seed: Head bone proportions,
+  stubble, iris; ~28% are older (`hairColor` grey in `faces.tsx`, slight stoop). Free hands are relaxed (`curlFingers` ~0.5
+  every frame: the Idle/Walk clips clench fists).
 - Head pieces must avoid `SphereGeometry` with thetaLength in (0.45π, 0.6π): `upgradeFace` hides those as the old hair dome.
   A dark tight headscarf reads as a bob haircut: keep scarf colours lighter than hair and draw the half-ring under the chin.
 - Lab: composition `CivLab` (`shot` lineup | extras | act | close | crowd | walk, `view` front | back | three4, `light` dusk | night).
 - **Parts 1/3/4: copy these files VERBATIM from the coordinator worktree** (do not edit them in a part worktree; send fixes to
-  the INBOX): `remotion/src/components/battle3d/troops.tsx` and `remotion/src/components/battle3d/civilians.tsx`
+  the INBOX): `remotion/src/components/battle3d/troops.tsx`, `remotion/src/components/battle3d/civilians.tsx` and
+  `remotion/src/components/battle3d/faces.tsx` (new `hairColor`)
   (optionally `remotion/src/episodes/b02/lab/CivLab.tsx` + its `<Composition id="CivLab">` line in `Root.tsx`). Example:
-  `git -C <part worktree> checkout claude/battle-3d-prototype-0c7913 -- remotion/src/components/battle3d/troops.tsx remotion/src/components/battle3d/civilians.tsx`.
+  `git -C <part worktree> checkout claude/battle-3d-prototype-0c7913 -- remotion/src/components/battle3d/troops.tsx remotion/src/components/battle3d/civilians.tsx remotion/src/components/battle3d/faces.tsx`.
   Default figures (soldiers, porters) render exactly as before; only figures given a non-soldier `kit` change.
 
 ## Skill changelog

@@ -52,7 +52,7 @@ const LINEUP: { preset: CivPreset; seed: number; headgear?: Headgear }[] = [
   { preset: "daican", seed: 2, headgear: "beret" },
   { preset: "sweater", seed: 3, headgear: "cap" },
   { preset: "woman", seed: 6, headgear: "scarf" },
-  { preset: "woman", seed: 8, headgear: "bun" },
+  { preset: "woman", seed: 7 },
   { preset: "militia", seed: 5 },
   { preset: "militia", seed: 9 },
 ];
