@@ -103,24 +103,30 @@ const LAYOUT = samLayout({ az: 0.05, elev: 0.55 });
  *  looking up, 3 side long lens from the paddies, 4 rail close-up (missile nose and rail head). */
 export const ShotSamSlew: React.FC<{ dur: number; v?: number }> = ({ dur, v = 0 }) => {
   const t = useT(0);
-  const k = smooth(0.3, 3.4, t);
+  const k = v === 6 ? 1 : smooth(0.3, 3.4, t); // v6: the rail is already up (the lift is line 19's moment)
   const L0 = LAYOUT.launchers[0];
   const lay = { ...LAYOUT, launchers: LAYOUT.launchers.map((l, i) => (i === 0 ? { ...l, az: l.az - 0.9 * (1 - k), elev: 0.12 + (l.elev - 0.12) * k } : l)) };
-  const P = L0.pos;
+  const P = L0.pos, R = LAYOUT.radar;
   const cams: CamKeys[] = [
     { from: [P[0] - 24, 5.2, P[2] - 13], to: [P[0] - 22, 4.6, P[2] - 9], lookFrom: [P[0], 2.4, P[2] + 3], lookTo: [P[0], 3.6, P[2] + 5], fov: 40, ease: "inout", sway: 0.3, focus: 24, aperture: 0.04 },
     { from: [P[0] + 2, 46, P[2] - 6], to: [P[0] + 1, 42, P[2] - 3], lookFrom: [P[0], 0, P[2] + 1], lookTo: [P[0], 0, P[2] + 2], fov: 38, ease: "inout", sway: 0.2, focus: 44, aperture: 0.02 },
     { from: [P[0] + 2.6, 0.8, P[2] - 3.2], to: [P[0] + 2.4, 0.8, P[2] - 3.0], lookFrom: [P[0], 4.5, P[2] + 4], lookTo: [P[0], 5.2, P[2] + 5], fov: 60, ease: "inout", sway: 0.25, focus: 9, aperture: 0.05 },
     { from: [P[0] + 140, 2.2, P[2] + 30], to: [P[0] + 140, 2.2, P[2] + 26], lookFrom: [P[0], 3, P[2] + 2], lookTo: [P[0], 3.4, P[2] + 3], fov: 11, ease: "inout", sway: 0.4, focus: 140, aperture: 0.01 },
     { from: [P[0] - 3.2, 3.6, P[2] + 6.5], to: [P[0] - 3.0, 3.8, P[2] + 6.8], lookFrom: [P[0], 3.2, P[2] + 3.5], lookTo: [P[0], 4.0, P[2] + 4.2], fov: 44, ease: "inout", sway: 0.15, focus: 4, aperture: 0.08 },
+    // 5: the Fan Song guidance radar, low beside the trailer looking up at the scanners against the sky (line 16 "the radar sweeps")
+    { from: [R[0] - 13, 3.0, R[2] - 10], to: [R[0] - 11.5, 2.8, R[2] - 11], lookFrom: [R[0], 4.4, R[2]], lookTo: [R[0], 4.8, R[2] + 0.4], fov: 40, ease: "inout", sway: 0.2, focus: 16, aperture: 0.03 },
+    // 6: launcher from in front and below, the missile nose pointing past the lens into the sky (line 16 "radio commands")
+    { from: [P[0] + 8, 4.2, P[2] + 15], to: [P[0] + 7.2, 4.3, P[2] + 13.6], lookFrom: [P[0], 4.0, P[2] + 1], lookTo: [P[0], 4.6, P[2] + 1.5], fov: 40, ease: "inout", sway: 0.2, focus: 15, aperture: 0.03 },
   ];
   const cam = cams[v % cams.length];
+  // v5 sweeps the radar head (it searches, then holds on the cell); the other views keep the slow scan
+  const scan = v === 5 ? -0.6 + 0.9 * smooth(0.2, 2.6, t) : 0.05 + t * 0.03;
   return (
     <AbsoluteFill style={{ background: "#000" }}>
       <Stage look={lookGroundNight({ focus: cam.focus ?? 24, exposure: 1.6 })} cam={cam} dur={dur}>
         <SpriteLightContext.Provider value={{ smoke: new THREE.Color(NIGHT_SMOKE) }}>
           <SamGround layout={LAYOUT} />
-          <SamSite layout={lay} scan={0.05 + t * 0.03} />
+          <SamSite layout={lay} scan={scan} />
           <SamHorizonGlow center={[0, 0, 0]} az={-0.9} strength={0.5} />
         </SpriteLightContext.Provider>
       </Stage>

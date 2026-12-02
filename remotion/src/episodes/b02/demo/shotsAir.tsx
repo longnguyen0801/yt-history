@@ -103,7 +103,8 @@ export const ShotCellWide: React.FC<{ dur: number; v?: number }> = ({ dur, v = 0
     if (v === 1) {
       // v1: from straight below the cell, long lens up into the dark sky: three moonlit shapes and their trails overhead
       const q = CELL[1](tt);
-      return { pos: q.clone().add(new THREE.Vector3(0, -800, 0)).addScaledVector(new THREE.Vector3(...DIR), -350 + 30 * (tt - 20)), look: q.clone().addScaledVector(new THREE.Vector3(...DIR), -300), fov: 34 };
+      // (QA 2/12: subject ≥ 8 % of the width) camera 420 m under #2, slightly behind, aimed at it
+      return { pos: q.clone().add(new THREE.Vector3(0, -420, 0)).addScaledVector(new THREE.Vector3(...DIR), -260 + 25 * (tt - 20)), look: q.clone().addScaledVector(new THREE.Vector3(...DIR), 60), fov: 30 };
     }
     return { pos, look: p.clone().add(new THREE.Vector3(0, -900, 0)).addScaledVector(new THREE.Vector3(...DIR), 300), fov: 22 };
   };
@@ -144,6 +145,8 @@ export const ShotSide: React.FC<{ dur: number; v?: number }> = ({ dur, v = 0 }) 
   const cam = (tt: number): CamPose => {
     const k = (tt - 30) / (dur / 30);
     if (v === 1) return { pos: rel(LEAD, tt, [40 - 10 * k, 32, 95 - 10 * k]), look: rel(LEAD, tt, [0, -6, -40]), fov: 40 }; // v1: high front quarter, the cell behind over the deck
+    // v2: one bomber alone (#2), low front-left quarter looking back and up at the nose and wing root (line 18 "a bomber's own jamming")
+    if (v === 2) return { pos: rel(CELL_T[1], tt, [-38 + 6 * k, -12, 85 - 14 * k]), look: rel(CELL_T[1], tt, [0, 1, 4]), fov: 38 };
     return { pos: rel(LEAD, tt, [-50 + 5 * k, 9 - 2 * k, 40 - 30 * k]), look: rel(LEAD, tt, [6, -2, -14 - 6 * k]), fov: 46 };
   };
   return (
@@ -264,8 +267,9 @@ export const ShotClimbWide: React.FC<{ dur: number }> = ({ dur }) => {
     const tau = tt - ENG.miss.tL;
     const m = ENG.miss.tr.pos(tau), d = ENG.miss.tr.dir(tau);
     const side = new THREE.Vector3(-d.z, 0, d.x).normalize();
-    const pos = m.clone().addScaledVector(d, -90).addScaledVector(side, 22).add(new THREE.Vector3(0, 10, 0));
-    return { pos, look: ENG_CELL[2](tt).lerp(m, 0.45), fov: 40 };
+    // (QA 2/12) further back so the missile sits in frame (it was cut at the top-left edge) with the cell ahead of it
+    const pos = m.clone().addScaledVector(d, -170).addScaledVector(side, 24);
+    return { pos, look: m.clone().lerp(ENG_CELL[2](tt), 0.3), fov: 40 };
   };
   return (
     <Air dur={dur} exposure={1.3}>

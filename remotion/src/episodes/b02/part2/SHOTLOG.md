@@ -5,8 +5,8 @@ Total 6:02. R15: a subject's return must be a new angle/lens/moment; `REPEAT` ma
 | Time | s | Line | Shot | Subject | Angle / moment | Lens | Note |
 |---|---|---|---|---|---|---|---|
 | 0:00 | 5.9 | 1 | `title` | cloud sea, date card | skimming the moonlit tops, eastward | 52° normal |  |
-| 0:05 | 5.5 | 2 | `cellWide` | B-52 cell (3) | from the cloud tops, cell crossing high | 22° long |  |
-| 0:11 | 5.1 | 2 | `chase` | B-52 #3 + cell ahead | above-behind #3, gentle bank | 42° normal |  |
+| 0:05 | 4.5 | 2 | `chase` | B-52 #3 + cell ahead | above-behind #3, gentle bank | 42° normal |  |
+| 0:10 | 6.1 | 2 | `cellWide` | B-52 cell (3) | from the cloud tops, cell crossing high | 22° long |  |
 | 0:16 | 4.5 | 3 | `sideHigh` | B-52 lead | high front quarter, cell behind over deck | 40° normal |  |
 | 0:21 | 3.9 | 3 | `cellBelow` | B-52 cell (3) | straight below, dark sky, trails overhead | 26° long |  |
 | 0:24 | 4.5 | 4 | `map` | route map (war room) | top-down map, arrows synced to narration | flat |  |
@@ -18,7 +18,7 @@ Total 6:02. R15: a subject's return must be a new angle/lens/moment; `REPEAT` ma
 | 0:43 | 3.5 | 4 | `map` | route map (war room) | top-down map, arrows synced to narration | flat | continues the same clip after a cutaway |
 | 0:46 | 5.5 | 5 | `chaseLow` | B-52 #3 | low behind-below, belly and engines vs sky | 36° normal |  |
 | 0:52 | 5.7 | 5 | `cellNight` | B-52 lead | close ahead-right looking back (B-52 lab) | normal |  |
-| 0:58 | 5.0 | 6 | `roll-chase` | F-4 escort | chase, rolling (fighters lab) | normal |  |
+| 0:58 | 5.0 | 6 | `escortsA` | F-4 escorts | chase behind, weaving (no MiG: line 6 is the escort force) | 50° normal |  |
 | 1:03 | 6.2 | 7 | `chaff-corridor` | F-4s laying chaff | fighters lab staging | normal |  |
 | 1:09 | 2.0 | 8 | `eb66-jam` | EB-66 jammer | fighters lab staging | normal |  |
 | 1:11 | 2.1 | 8 | `scopeLow` | radar scope, jamming | low under the bezel looking up | 40°, shallow focus |  |
@@ -36,34 +36,34 @@ Total 6:02. R15: a subject's return must be a new angle/lens/moment; `REPEAT` ma
 | 2:01 | 4.0 | 15 | `explain-site` | SA-2 site diagram | SAM lab explainer | diagram |  |
 | 2:05 | 3.0 | 15 | `slewLow` | SA-2 launcher | low through the revetment opening, looking up | 52° wide |  |
 | 2:08 | 3.0 | 15 | `explain-site` | SA-2 site diagram | SAM lab explainer | diagram | continues the same clip after a cutaway |
-| 2:11 | 2.6 | 15 | `slewLong` | SA-2 launcher | side, from the paddies | 11° long lens |  |
-| 2:14 | 11.2 | 16 | `explain-beams` | two fan beams diagram | SAM lab explainer, beams lit as named | diagram |  |
+| 2:11 | 2.6 | 15 | `fanSong` | Fan Song guidance radar | low beside the trailer looking up, head slewing | 40° normal |  |
+| 2:14 | 7.4 | 16 | `explain-beams` | two fan beams diagram | SAM lab explainer, beams lit as named | diagram |  |
+| 2:21 | 3.8 | 16 | `railNose` | SA-2 on the raised rail | in front and below, missile nose past the lens | 34° |  |
 | 2:25 | 5.0 | 17 | `explain-3point` | three-point method | SAM lab explainer | diagram |  |
-| 2:30 | 2.9 | 17 | `climbC` | missile through the deck | from above the cloud tops | 52° normal |  |
+| 2:30 | 2.9 | 17 | `slewLong` | SA-2 launcher | side, from the paddies | 11° long lens |  |
 | 2:33 | 4.0 | 18 | `explain-halfangle` | half-angle lead | SAM lab explainer | diagram |  |
-| 2:37 | 2.8 | 18 | `climbWideC` | missile chase toward cell | behind the climbing missile | 40° |  |
+| 2:37 | 2.8 | 18 | `loneB52` | one B-52 alone (#2) | low front-left quarter, looking back up at nose and wing root | 38° |  |
 | 2:40 | 3.0 | 18 | `explain-halfangle` | half-angle lead | SAM lab explainer | diagram | continues the same clip after a cutaway |
 | 2:43 | 3.3 | 18 | `slewRail` | missile on the rail | rail-head close-up, elevating | 44° close |  |
 | 2:46 | 3.5 | 19 | `samSlew` | SA-2 launcher | medium from behind the berm, turning + rail lifting | 40° normal |  |
 | 2:49 | 4.0 | 20 | `crewCockpit` | B-52 nose, crew helmets | exterior close on the glazing (B-52 lab) | close |  |
-| 2:53 | 5.5 | 21 | `samLaunch` | SA-2 launch | paddies, ignition + dust, tilt up (SAM lab) | 24° long → 60° |  |
-| 2:59 | 3.5 | 21 | `trailUp` | missile trails rising | from inside a revetment looking up | 60° wide |  |
-| 3:02 | 3.1 | 21 | `samLaunch` | SA-2 launch | paddies, ignition + dust, tilt up (SAM lab) | 24° long → 60° | continues the same clip after a cutaway |
+| 2:53 | 4.0 | 21 | `launch-near` | SA-2 launch | inside the site, 48 m off: blast and dust rolling to the lens | 50° normal |  |
+| 2:57 | 8.1 | 21 | `samLaunch` | SA-2 launch (same missile) | paddies, tilting up after the missile (SAM lab) | 24° long → 60° |  |
 | 3:05 | 7.6 | 22 | `deckPunch` | missile punching through the deck | from above the cloud | 52° normal |  |
 | 3:13 | 5.4 | 23 | `climbWide` | missile chasing the cell | behind the missile | 40° |  |
 | 3:18 | 4.4 | 24 | `miss` | SAM miss behind #3 | below the bomber looking up | 50° normal |  |
 | 3:23 | 5.6 | 25 | `flak` | heavy flak below the cell | top-down over the cell | 44° normal |  |
 | 3:28 | 5.0 | 26 | `migTakeoff` | MiG-21 take-off | runway, afterburner (fighters lab) | 44° normal |  |
 | 3:33 | 3.8 | 26 | `afterburner` | MiG-21 climbing pass | camera overtaken close (fighters lab) | 52° normal |  |
-| 3:37 | 3.5 | 27 | `★gci-officer` | GCI controller (VN) | placeholder | — |  |
+| 3:37 | 3.5 | 27 | `migClimb` | MiG-21 out of the deck | from the cloud tops as it passes | 42° normal |  |
 | 3:41 | 3.7 | 27 | `migChase` | MiG-21 climbing | behind the MiG, escorts as glints | 52° normal |  |
 | 3:44 | 3.0 | 28 | `reverse` | MiG / bomber reverse angle | fighters lab staging | normal |  |
 | 3:47 | 2.0 | 29 | `headOnMig` | head-on, from behind the MiG | the F-4 a growing light ahead | 44° normal |  |
 | 3:49 | 2.6 | 29 | `headOn` | head-on pass | behind the F-4, whip-pan after the pass | 54° normal |  |
-| 3:52 | 4.4 | 29 | `splitY` | after the pass | high above: two trails break into a Y | 40° |  |
+| 3:52 | 4.4 | 29 | `break` | F-4 break turn | lagged level chase from below: roll then pull | 36° |  |
 | 3:56 | 2.9 | 30 | `migDive` | MiG-21 into the deck | above the tops, the dive | 42° |  |
-| 3:59 | 4.5 | 31 | `sizeCross` | B-52 + F-4 crossing behind | long lens side, F-4 perpendicular (not formation) | 13° long |  |
-| 4:04 | 4.3 | 31 | `moonCross` | B-52 across the moon | very long lens | 2° (≈600 mm) |  |
+| 3:59 | 6.0 | 31 | `sizeCross` | B-52 + F-4 crossing behind | long lens side, F-4 perpendicular (not formation) | 13° long |  |
+| 4:05 | 2.8 | 31 | `moonCross` | B-52 across the moon | very long lens | 2° (≈600 mm) |  |
 | 4:08 | 6.5 | 32 | `gunner-target` | tail guns firing at a MiG | fighters lab, tracers pass behind it | normal |  |
 | 4:15 | 7.1 | 32 | `gunner-reverse` | tail gunner reverse | fighters lab staging | normal |  |
 | 4:22 | 3.2 | 33 | `bayBelow` | open bomb bay | straight below the bay | 44° |  |
@@ -72,7 +72,7 @@ Total 6:02. R15: a subject's return must be a new angle/lens/moment; `REPEAT` ma
 | 4:29 | 5.1 | 34 | `yard-impact` | Yên Viên rail yard hit | 45 m up, ~210 m off: wagons, then the string walks in (sky lab) | — |  |
 | 4:35 | 5.0 | 35 | `cityFlashes` | flashes under the cloud | from above the broken deck | 44° normal |  |
 | 4:40 | 4.0 | 36 | `impact-wide` | bomb string landing, wide | sky lab staging | — |  |
-| 4:44 | 6.9 | 36 | `★uyno-morning` | Uy Nỗ next morning | placeholder | — |  |
+| 4:44 | 6.9 | 36 | `uyno-morning` | Uy Nỗ next morning (empty) | overcast day, from the dike along a string of water-filled craters | 46° normal |  |
 | 4:51 | 5.6 | 37 | `crewCockpit2` | B-52 nose (Charcoal 01) | close on the nose, instrument glow | 40° normal |  |
 | 4:56 | 5.6 | 37 | `hitApproach` | the hit missile climbing | side-on, cell above | 46° normal |  |
 | 5:02 | 5.9 | 38 | `burstWide` | burst beside #2 | near-horizon, wide, distant | 30° long |  |

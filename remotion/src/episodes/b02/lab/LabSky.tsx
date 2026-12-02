@@ -14,7 +14,7 @@ import {
 } from "../../../components/battle3d/air/sky";
 import { HanoiNight, GroundView, HANOI_PTS, Fire, fireEvents, ROOFTOP_EYE } from "../../../components/battle3d/air/hanoi";
 import { RailYard, Airfield, BombImpacts, bombString, impactEvents, impactShake, NightBombPlates, YardForeground } from "../../../components/battle3d/air/targets";
-import { PhuLoFields, fieldsGlowEvents, dikeX, DIKE_H, GLOW_AT } from "../../../components/battle3d/air/fields";
+import { PhuLoFields, dikeX, DIKE_H, GLOW_AT, Craters } from "../../../components/battle3d/air/fields";
 import { PoseCam, chaseCam, fromGroundLookingAt, CamPose } from "../../../components/battle3d/air/camera";
 
 const ALT = 10500; // ~34,500 ft (visual-spec §1.5)
@@ -195,14 +195,14 @@ export const LabSky: React.FC<{ shot?: string; quality?: "high" | "standard" }> 
     const air = shot === "airfield-impact";
     const imps = air
       ? bombString({ from: [-520, -260], dir: [0.55, 1], n: 34, step: 22, t0: 1.0, dt: 0.09, size: 1, fireRate: 0.15, seed: 4 })
-      : bombString({ from: [-200, -30], dir: [500, 45], n: 28, step: 18, t0: 1.0, dt: 0.1, size: 1, fireRate: 0.35, seed: 2 });
+      : bombString({ from: [-200, -30], dir: [500, 45], n: 28, step: 18, t0: shot === "yard-impact" ? 2.0 /* yard: 2 s of quiet wagons first */ : 1.0, dt: 0.1, size: 1, fireRate: 0.35, seed: 2 });
     const camPos: V3 = shot === "impact-wide" ? [-1200, 30, 2600] : air ? [-760, 70, 280] : [120, 45, 280];
     const look: V3 = shot === "impact-wide" ? [60, 90, 0] : air ? [-220, 0, -90] : [-20, -4, -20];
     const cam: CamKeys = { from: camPos, to: [camPos[0] - 3, camPos[1], camPos[2] - 1], lookFrom: look, lookTo: [look[0] + 20, look[1], look[2]], fov: shot === "impact-wide" ? 24 : shot === "yard-impact" ? 22 : 36, ease: "linear", sway: 0.5 };
     const ev = impactEvents(imps, 0.5);
     return (
       <AbsoluteFill style={{ background: "#000" }}>
-        <Stage look={{ ...AIR_LOOK({ moon, near: 0.5, far: 80000, exposure: 2.2 }), fog: "#0C0F15", fogDensity: shot === "impact-wide" ? 0.00012 : 0.00035, hemi: { sky: "#3A4866", ground: "#14130F", intensity: 0.9 } }} cam={cam} dur={300} quality={q} shake={impactShake(imps, camPos, 30, shot === "impact-wide" ? 0.01 : 0.05)}>
+        <Stage look={{ ...AIR_LOOK({ moon, near: 0.5, far: 80000, exposure: shot === "yard-impact" ? 3.8 : 2.2 }), fog: "#0C0F15", fogDensity: shot === "impact-wide" ? 0.00012 : 0.00035, hemi: { sky: "#3A4866", ground: "#14130F", intensity: 0.9 } }} cam={cam} dur={300} quality={q} shake={impactShake(imps, camPos, 30, shot === "impact-wide" ? 0.01 : 0.05)}>
           <NightSkyAir moon={moon} stars={0.3} cityGlow={0.03} />
           <CloudDeck base={2400} thick={1400} coverage={0.8} t={t} lights={ev} moon={moon} seed={5} belowK={0.4} />
           {air ? <Airfield /> : <RailYard impacts={imps} t={t} />}
@@ -214,7 +214,7 @@ export const LabSky: React.FC<{ shot?: string; quality?: "high" | "standard" }> 
     );
   }
 
-  if (shot === "phulo-fields") {
+  if (shot === "phulo-fields" || shot === "phulo-high") {
     // Phù Lỗ fields north of Hà Nội (script-p2 line 40): empty night fields, slow push along a dike at eye height, faint
     // glow far on the horizon (no people, no wreck: balance review)
     const flashes: LightEvent[] = [
@@ -222,7 +222,17 @@ export const LabSky: React.FC<{ shot?: string; quality?: "high" | "standard" }> 
       { pos: [3000, 300, -6000], t: 6.4, intensity: 0.3, color: "#E8EEFF", dur: 1.6, radius: 2600 },
     ];
     const z0 = 4, z1 = -2;
-    const cam: CamKeys = {
+    const high = shot === "phulo-high";
+    // phulo-high: a crane 40 → 48 m over the paddies left of the dike, tilted down, the glow on the far horizon (new angle)
+    const cam: CamKeys = high ? {
+      from: [dikeX(-30) - 40, 40, -30],
+      to: [dikeX(-50) - 36, 48, -50],
+      lookFrom: [GLOW_AT[0] * 0.12, 0, -420],
+      lookTo: [GLOW_AT[0] * 0.14, 0, -440],
+      fov: 50,
+      ease: "inout",
+      sway: 0.3,
+    } : {
       from: [dikeX(z0) + 0.4, DIKE_H + 1.6, z0],
       to: [dikeX(z1) + 0.4, DIKE_H + 1.6, z1],
       lookFrom: [GLOW_AT[0] * 0.08, DIKE_H + 2.2, -220],
@@ -234,10 +244,40 @@ export const LabSky: React.FC<{ shot?: string; quality?: "high" | "standard" }> 
     };
     return (
       <AbsoluteFill style={{ background: "#000" }}>
-        <Stage look={{ ...AIR_LOOK({ moon, near: 0.2, far: 60000, exposure: 2.9 }), fog: "#0C0E13", fogDensity: 0.0006, hemi: { sky: "#2C3448", ground: "#14120F", intensity: 0.5 } }} cam={cam} dur={300} quality={q}>
+        {/* QA 2/12 late (blocker): NO fire point or smoke column — a burning spot in the Phù Lỗ fields would answer the disputed,
+            unmatched claim the narration describes. Empty night fields only; exposure down from 2.9 (it read as dusk). */}
+        <Stage look={{ ...AIR_LOOK({ moon, near: 0.2, far: 60000, exposure: 2.2 }), fog: "#0C0E13", fogDensity: 0.0006, hemi: { sky: "#2C3448", ground: "#14120F", intensity: 0.5 } }} cam={cam} dur={300} quality={q}>
           <NightSkyAir moon={moon} stars={0.3} cityGlow={0.03} />
-          <CloudDeck base={900} thick={700} coverage={0.78} t={t} lights={[...fieldsGlowEvents(), ...flashes]} moon={moon} seed={11} belowK={0.6} moonK={0.8} />
-          <PhuLoFields t={t} />
+          <CloudDeck base={900} thick={700} coverage={0.78} t={t} lights={flashes} moon={moon} seed={11} belowK={0.6} moonK={0.8} />
+          <PhuLoFields t={t} glow={0} />
+        </Stage>
+      </AbsoluteFill>
+    );
+  }
+
+  if (shot === "uyno-morning") {
+    // Uy Nỗ the next morning (script-p2 line 36): grey overcast daylight over the paddies, strings of water-filled craters
+    // running towards a bamboo-ringed village, low mist, no people, no smoke (nothing sourced for fires that morning).
+    // Slow pan from the dike along the nearest string. Weather of 19 Dec 1972 morning is not sourced: flat, neutral overcast.
+    const z0 = 6, z1 = 2;
+    const cam: CamKeys = {
+      // a slow rising crane off the dike (6 → 22 m) so the strings read as lines across the paddies
+      from: [dikeX(z0) - 4, 6, z0 + 10],
+      to: [dikeX(z1) - 2, 22, z1 + 8],
+      lookFrom: [40, 0, -70],
+      lookTo: [60, 0, -110],
+      fov: 50,
+      ease: "inout",
+      sway: 0.4,
+    };
+    return (
+      <AbsoluteFill style={{ background: "#9EA4A8" }}>
+        <Stage
+          look={{ bg: "#A3A9AD", fog: "#A7ACAF", fogDensity: 0.0013, near: 0.3, far: 4000, exposure: 1.7, ink: 0, ao: 0.25, aperture: 0, focus: 100, bloom: 0.08, bloomThreshold: 1.2, godRays: 0, vignette: 0.35, saturation: 0.78,
+            sun: { pos: [-40, 70, -60], color: "#E2E4E6", intensity: 0.9, shadow: 160, target: [20, 0, -120] }, hemi: { sky: "#CDD2D6", ground: "#6E6858", intensity: 2.2 }, ambient: 0.1 }}
+          cam={cam} dur={300} quality={q}>
+          <PhuLoFields t={t} glow={0} moon={0} seed={9} />
+          <Craters />
         </Stage>
       </AbsoluteFill>
     );

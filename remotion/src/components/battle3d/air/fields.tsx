@@ -480,3 +480,79 @@ export const PhuLoFields: React.FC<PhuLoFieldsProps> = ({ t, people = false, wal
     </>
   );
 };
+
+// ---------------------------------------------------------------------------------------------------------------
+// Bomb craters left in the paddies (script-p2 line 36: Uy Nỗ the next morning, "more than five thousand bomb craters" as
+// recalled by a Nhân Dân reporter). Strings of craters, as a B-52 stick lands them: 20–34 craters per string, 12–20 m apart,
+// rims of thrown-up earth and clods, rain/ground water standing in the bowls (paddy water table is shallow). Sizes are
+// illustrative (≈ 8–13 m across); no people, no wreckage.
+export type CraterString = { from: [number, number]; dir: number; n: number; step: number; seed: number };
+export const UYNO_STRINGS: CraterString[] = [
+  // the near string crosses the paddies right of the dike, 15–40 m from the camera, running away towards the village
+  { from: [16, -6], dir: -0.32, n: 34, step: 14, seed: 1 },
+  { from: [60, -20], dir: -0.5, n: 30, step: 16, seed: 2 },
+  { from: [-40, -60], dir: -0.22, n: 28, step: 15, seed: 3 },
+  { from: [130, -90], dir: -0.62, n: 26, step: 17, seed: 4 },
+  { from: [-110, -180], dir: -0.4, n: 24, step: 16, seed: 5 },
+  // more strings crossing at other angles further out (several cells' sticks overlapping)
+  ...Array.from({ length: 9 }, (_, i) => {
+    const R = rng(500 + i);
+    return { from: [-260 + R() * 560, -60 - R() * 420] as [number, number], dir: -1.2 + R() * 2.4, n: 18 + Math.floor(R() * 14), step: 14 + R() * 5, seed: 10 + i };
+  }),
+];
+export const craterPoints = (strings: CraterString[]) => {
+  const pts: { x: number; z: number; r: number; ry: number }[] = [];
+  for (const s of strings) {
+    const R = rng(s.seed * 31 + 7);
+    for (let i = 0; i < s.n; i++) {
+      const d = i * s.step + (R() - 0.5) * 5, side = (R() - 0.5) * 9;
+      const x = s.from[0] + Math.sin(s.dir) * d * -1 + Math.cos(s.dir) * side, z = s.from[1] - Math.cos(s.dir) * d + Math.sin(s.dir) * side;
+      if (Math.abs(x - dikeX(z)) < DIKE_TOP / 2 + DIKE_RUN + 8) continue; // keep the dike itself whole
+      pts.push({ x, z, r: 4 + R() * 2.4, ry: R() * 6 });
+    }
+  }
+  return pts;
+};
+/** Craters: lathe rim (thrown-up earth), a water mirror in the bowl, clods scattered around. Instanced. */
+export const Craters: React.FC<{ strings?: CraterString[]; water?: string }> = ({ strings = UYNO_STRINGS, water = "#4A5156" }) => {
+  const pts = useMemo(() => craterPoints(strings), [strings]);
+  const meshes = useMemo(() => {
+    // rim profile (radius units of the crater radius): bowl wall up to the lip, then the ejecta apron sloping out
+    const prof = [[1.55, 0.0], [1.3, 0.08], [1.05, 0.22], [0.92, 0.34], [0.8, 0.26], [0.62, -0.1], [0.5, -0.5]].map(([x, y]) => new THREE.Vector2(x, y)); // outside → in: faces point up/out
+    const rimGeo = new THREE.LatheGeometry(prof, 28);
+    // roughen the lip so the rims are not perfect rings
+    const pos = rimGeo.attributes.position as THREE.BufferAttribute;
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i), z = pos.getZ(i), y = pos.getY(i);
+      const a = Math.atan2(z, x), n = 1 + 0.08 * Math.sin(a * 5 + 1) + 0.05 * Math.sin(a * 11);
+      pos.setXYZ(i, x * n, y > 0 ? y * (0.8 + 0.4 * (0.5 + 0.5 * Math.sin(a * 3 + 2))) : y, z * n);
+    }
+    rimGeo.computeVertexNormals();
+    const tx = earthTex().clone();
+    tx.needsUpdate = true;
+    tx.repeat.set(3, 1);
+    const rim = new THREE.InstancedMesh(rimGeo, new THREE.MeshStandardMaterial({ map: tx, color: "#7E705A", roughness: 1 }), pts.length);
+    const wat = new THREE.InstancedMesh(new THREE.CircleGeometry(0.66, 24).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: "#000000", emissive: water, emissiveIntensity: 1, roughness: 1 }), pts.length); // grey sky mirrored in still water
+    const R = rng(909);
+    const clodN = pts.length * 14;
+    const clods = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1, 0), new THREE.MeshStandardMaterial({ color: "#4A4235", roughness: 1 }), clodN);
+    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), p = new THREE.Vector3(), e = new THREE.Euler();
+    pts.forEach((c, i) => {
+      rim.setMatrixAt(i, m.compose(p.set(c.x, 0, c.z), q.setFromEuler(e.set(0, c.ry, 0)), sc.set(c.r, c.r * 0.55, c.r)));
+      wat.setMatrixAt(i, m.compose(p.set(c.x, 0.04, c.z), q.identity(), sc.set(c.r, 1, c.r)));
+      for (let k = 0; k < 14; k++) {
+        const a = R() * Math.PI * 2, d = c.r * (1.1 + R() * 1.6), s = 0.06 + R() * 0.16;
+        clods.setMatrixAt(i * 14 + k, m.compose(p.set(c.x + Math.cos(a) * d, s * 0.2, c.z + Math.sin(a) * d), q.setFromEuler(e.set(R() * 3, R() * 3, R() * 3)), sc.set(s, s * 0.5, s)));
+      }
+    });
+    rim.instanceMatrix.needsUpdate = wat.instanceMatrix.needsUpdate = clods.instanceMatrix.needsUpdate = true;
+    return { rim, wat, clods };
+  }, [pts, water]);
+  return (
+    <>
+      <primitive object={meshes.rim} />
+      <primitive object={meshes.wat} />
+      <primitive object={meshes.clods} />
+    </>
+  );
+};

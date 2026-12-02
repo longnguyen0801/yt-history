@@ -144,6 +144,7 @@ const Shot: React.FC<{ shot: string; quality: "high" | "standard"; cues?: BeamCu
 
   const data = useMemo(() => {
     if (shot === "launch") return { launches: [mkLaunch(0, 1.5, 1)] };
+    if (shot === "launch-near") return { launches: [mkLaunch(0, 1.0, 1)] };
     if (shot === "salvo") return { launches: [mkLaunch(0, 1.0, 1), mkLaunch(5, 4.0, 2), mkLaunch(1, 7.0, 3)] };
     if (shot === "trail-up") return { launches: [mkLaunch(0, -9, 1), mkLaunch(5, -5.5, 2), mkLaunch(1, -2.0, 3), mkLaunch(2, 4.5, 4)] };
     if (shot === "burst") {
@@ -181,6 +182,27 @@ const Shot: React.FC<{ shot: string; quality: "high" | "standard"; cues?: BeamCu
     };
     return (
       <Stage look={lookNight({ focus: 185, aperture: 0.015 })} cam={cam} dur={dur} quality={q} shake={shake}>
+        <SpriteLightContext.Provider value={{ smoke: new THREE.Color(NIGHT_SMOKE) }}>
+          <SamGround layout={LAYOUT} />
+          <SamSite layout={LAYOUT} empty={[0]} scan={0.05} />
+          <Launches list={data.launches} s={s} />
+          <SamHorizonGlow center={[0, 0, 0]} az={-0.9} strength={0.5} />
+        </SpriteLightContext.Provider>
+      </Stage>
+    );
+  }
+  if (shot === "launch-near") {
+    // the same single launch from inside the site: 48 m from launcher 0 towards the radar, low, the blast and dust rolling
+    // towards the lens (script-p2 line 21: ONE missile, the first of the night; no other trails in the sky)
+    const toC = new THREE.Vector3(-L0[0], 0, -L0[2]).normalize();
+    const c: V3 = [L0[0] + toC.x * 48 + toC.z * 14, 2.4, L0[2] + toC.z * 48 - toC.x * 14];
+    const cam: CamKeys = { from: c, to: [c[0], c[1] + 0.3, c[2]], lookFrom: [L0[0], 3.5, L0[2]], lookTo: [L0[0], 9, L0[2]], fov: 50, ease: "inout", sway: 0.4, focus: 48, aperture: 0.02 };
+    const shake = (f: number) => {
+      const t = f / FPS - 1.0;
+      return t > 0 ? 0.45 * Math.exp(-t * 1.6) * Math.min(1, t * 8) : 0;
+    };
+    return (
+      <Stage look={lookNight({ focus: 48, aperture: 0.02 })} cam={cam} dur={dur} quality={q} shake={shake}>
         <SpriteLightContext.Provider value={{ smoke: new THREE.Color(NIGHT_SMOKE) }}>
           <SamGround layout={LAYOUT} />
           <SamSite layout={LAYOUT} empty={[0]} scan={0.05} />
@@ -332,7 +354,7 @@ const ExplainShot: React.FC<{ shot: string; s: number; frame: number; dur: numbe
     const L = LAYOUT.launchers[3].pos;
     return (
       <>
-        <Stage look={lookExplain({ focus: 260, exposure: 2.4, hemi: { sky: "#8A9CBA", ground: "#3A4250", intensity: 1.8 } })} cam={cam} dur={dur} quality={q}>
+        <Stage look={lookExplain({ focus: 260, exposure: 3.2, hemi: { sky: "#8A9CBA", ground: "#3A4250", intensity: 1.8 } })} cam={cam} dur={dur} quality={q}>
           <SpriteLightContext.Provider value={{ smoke: new THREE.Color(NIGHT_SMOKE) }}>
             <SamGround layout={LAYOUT} />
             <SamSite layout={LAYOUT} scan={0.05 + s * 0.05} />

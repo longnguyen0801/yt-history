@@ -8,7 +8,7 @@ export const LINES: Line[] = [
   {"n": 3, "shots": [["chase", 5.0]], "text": "That night the U.S. Air Force sent a hundred and twenty-nine of them, in three waves, four to five hours apart."},
   {"n": 4, "shots": [["map", 9.0]], "text": "They fly in cells of three. On the map, the waves come in from the northwest, some cells over the Tam Đảo mountains, and run in on targets around Hanoi: first the airfield at Hòa Lạc, west of the city. After release, each cell turns and heads back out to the west and northwest."},
   {"n": 5, "shots": [["side", 5.0]], "text": "For about the last four minutes before release, the crews were ordered to hold straight and level, at around thirty thousand feet or more: no evasive turns."},
-  {"n": 6, "shots": [["roll-chase", 3.0]], "text": "Around them, a whole air force works to keep them alive."},
+  {"n": 6, "shots": [["escortsA", 3.0]], "text": "Around them, a whole air force works to keep them alive."},
   {"n": 7, "shots": [["chaff-corridor", 3.0]], "text": "F-4s lay corridors of chaff, strips of foil meant to blind radar."},
   {"n": 8, "shots": [["eb66-jam", 3.0]], "text": "Jamming aircraft flood the radar bands with noise."},
   {"n": 9, "shots": [["weasel", 3.0]], "text": "Wild Weasels hunt for the missile radars below."},
@@ -55,7 +55,7 @@ const ALT_SHOT: Record<string, string> = {};
  *  Map/diagram phases ≥ 2.5 s. Line 4 times follow the spoken words (northwest 4.6 s, Tam Đảo 6.9, Hòa Lạc 12.9, out 19.2). */
 const PLAN: Record<string, [string, number, boolean?][]> = {
   // R15 (owner 2/12): no clip reused for pacing; every return of a subject is a new angle / lens / moment (SHOTLOG.md)
-  "2": [["cellWide", 5.5], ["chase", 99]],
+  "2": [["chase", 4.5], ["cellWide", 99]],
   "3": [["sideHigh", 4.5], ["cellBelow", 99]],
   "4": [["map", 4.5], ["side", 7.0], ["map", 10.0, true], ["b52chaff", 12.8], ["map", 15.6, true], ["airfield-impact", 18.4], ["map", 99, true]],
   "5": [["chaseLow", 5.5], ["cellNight", 99]],
@@ -63,22 +63,29 @@ const PLAN: Record<string, [string, number, boolean?][]> = {
   "10": [["radarRoom", 3.0], ["scope", 7.0], ["slewTop", 11.0], ["scopeSide", 15.0], ["radarHands", 99]],
   "11": [["scopeMacro", 6.0], ["scopeHigh", 99]],
   "13": [["roofSiren", 99]],
-  "15": [["explain-site", 4.0], ["slewLow", 7.0], ["explain-site", 10.0, true], ["slewLong", 99]],
-  "17": [["explain-3point", 5.0], ["climbC", 99]],
-  "18": [["explain-halfangle", 4.0], ["climbWideC", 6.8], ["explain-halfangle", 9.8, true], ["slewRail", 99]],
-  "21": [["samLaunch", 5.5], ["trailUp", 9.0], ["samLaunch", 99, true]],
+  // line 16 (11.2 s diagram, pacing): the two beams lit as named, then the launcher with the missile up as "steers the
+  // missile by radio commands" is spoken (new night angle, ShotSamSlew v6)
+  "16": [["explain-beams", 7.4], ["railNose", 99]],
+  // "...ring a guidance radar": the Fan Song itself (night, ShotSamSlew v5) closes the line
+  "15": [["explain-site", 4.0], ["slewLow", 7.0], ["explain-site", 10.0, true], ["fanSong", 99]],
+  // climbC / climbWideC were the same clips as deckPunch / climbWide (lines 22–23): replaced by new pictures (R15, 2/12)
+  "17": [["explain-3point", 5.0], ["slewLong", 99]],
+  "18": [["explain-halfangle", 4.0], ["loneB52", 6.8], ["explain-halfangle", 9.8, true], ["slewRail", 99]],
+  // "the first missile of the night": ONE launch, two angles of the same event (trailUp showed several trails: dropped here)
+  "21": [["launch-near", 4.0], ["samLaunch", 99]],
   "26": [["migTakeoff", 5.0], ["afterburner", 99]],
   // §4.1 (variety study): GCI intercept and the tail gunner
-  "27": [["★gci-officer", 3.5], ["migChase", 99]],
+  // the GCI room has no source (and its line is not recorded): the MiG climbing out of the deck under the moon instead
+  "27": [["migClimb", 3.5], ["migChase", 99]],
   "28": [["reverse", 99]],
-  "29": [["headOnMig", 2.0], ["headOn", 4.6], ["splitY", 99]],
-  "31": [["sizeCross", 4.5], ["moonCross", 99]],
+  "29": [["headOnMig", 2.0], ["headOn", 4.6], ["break", 99]] /* splitY dropped: subject < 8 % (QA 2/12) */,
+  "31": [["sizeCross", 6.0], ["moonCross", 99]],
   "32": [["gunner-target", 6.5], ["gunner-reverse", 99]],
   // §4.2: bombs → the ground (≥ 2 ground shots per release)
   "33": [["bayBelow", 99]],
   "34": [["bayRacks", 2.0], ["bombString", 4.5], ["yard-impact", 99]],
   "35": [["cityFlashes", 99]],
-  "36": [["impact-wide", 4.0], ["★uyno-morning", 99]],
+  "36": [["impact-wide", 4.0], ["uyno-morning", 99]],
   "43": [["panorama", 2.5], ["mapEnd", 99]],
   "44": [["phulo-fields", 7.0], ["roofRumble", 12.5], ["phulo-fields", 99, true]],
 };

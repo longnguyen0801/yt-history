@@ -31,6 +31,8 @@ import { layout, MAP_CUES } from "./script";
 import { ShotHeadOnMig, ShotSplitY, ShotSizeCross, ShotMoonCross, ShotBayBelow, ShotStringWide } from "./shotsP2";
 
 type C = React.FC<{ dur: number }>;
+/** per-shot brightness lift (default 1.75): moonlit close-ups whose aircraft would blow out */
+const BRIGHT: Record<string, number> = { break: 1.2, roofRumble: 2.15 };
 const SHOTS: Record<string, { C: C; tag?: Tag }> = {
   title: { C: ShotTitle },
   cellWide: { C: ShotCellWide, tag: "scale" },
@@ -46,7 +48,9 @@ const SHOTS: Record<string, { C: C; tag?: Tag }> = {
   roofSiren: { C: RoofSiren },
   samSlew: { C: ShotSamSlew },
   cockpit: { C: ShotCockpitExt },
-  samLaunch: { C: SamLaunchC },
+  // line 21: the same launch as "launch-near" (ignition at 1.0 s there, 1.5 s here): enters at 4.5 s of its clock, mid tilt-up
+  samLaunch: { C: (p) => (<Sequence from={-135} layout="none"><SamLaunchC dur={p.dur + 135} /></Sequence>) },
+  "launch-near": { C: (p) => <SamLabC {...p} shot="launch-near" /> },
   trailUp: { C: ShotTrailUp },
   deckPunch: { C: ShotDeckPunch, tag: "scale" },
   climbWide: { C: ShotClimbWide, tag: "scale" },
@@ -74,6 +78,7 @@ const SHOTS: Record<string, { C: C; tag?: Tag }> = {
   panoramaEnd: { C: ShotPanorama },
   // builders' delivered shots (staging in the labs), reused as is
   "phulo-fields": { C: (p) => <SkyLab {...p} shot="phulo-fields" />, tag: "scale" },
+  "phulo-high": { C: (p) => <SkyLab {...p} shot="phulo-high" /> },
   "eb66-jam": { C: (p) => <FtrLab {...p} shot="eb66-jam" />, tag: "scale" },
   weasel: { C: (p) => <FtrLab {...p} shot="weasel" />, tag: "scale" },
   "chaff-corridor": { C: (p) => <FtrLab {...p} shot="chaff-corridor" />, tag: "scale" },
@@ -82,7 +87,10 @@ const SHOTS: Record<string, { C: C; tag?: Tag }> = {
   // "side to side" (voice json, line 16); the site shot runs again under the first half of the line.
   "explain-site": { C: (p) => <SamLabC {...p} shot="explain-site" /> },
   "explain-site2": { C: (p) => <SamLabC {...p} shot="explain-site" /> },
+  // line 16 opens on the diagram (cut to the launcher at 7.4 s, before the command link would draw)
   "explain-beams": { C: (p) => <SamLabC {...p} shot="explain-beams" hAt={0.15 + 4.69} vAt={0.15 + 6.2} linkAt={0.15 + 9.0} /> },
+  fanSong: { C: (p) => <ShotSamSlew {...p} v={5} /> },
+  railNose: { C: (p) => <ShotSamSlew {...p} v={6} /> },
   "explain-3point": { C: (p) => <SamLabC {...p} shot="explain-3point" /> },
   "explain-halfangle": { C: (p) => <SamLabC {...p} shot="explain-halfangle" /> },
   bellyMoonB: { C: ShotBellyMoon },
@@ -107,6 +115,7 @@ const SHOTS: Record<string, { C: C; tag?: Tag }> = {
   bellyMoonF: { C: ShotBellyMoon },
   // R15 variants: new angle on each return
   sideHigh: { C: (p) => <ShotSide {...p} v={1} /> },
+  loneB52: { C: (p) => <ShotSide {...p} v={2} /> },
   headOnMig: { C: ShotHeadOnMig },
   splitY: { C: ShotSplitY, tag: "scale" },
   sizeCross: { C: ShotSizeCross },
@@ -117,6 +126,7 @@ const SHOTS: Record<string, { C: C; tag?: Tag }> = {
   "airfield-impact": { C: (p) => <SkyLab {...p} shot="airfield-impact" />, tag: "scale" },
   "impact-wide": { C: (p) => <SkyLab {...p} shot="impact-wide" />, tag: "scale" },
   "yard-impact": { C: (p) => <SkyLab {...p} shot="yard-impact" />, tag: "scale" },
+  "uyno-morning": { C: (p) => <SkyLab {...p} shot="uyno-morning" />, tag: "scale" },
   titleBack: { C: (p) => <ShotTitle {...p} v={1} /> },
   "roll-chase": { C: (p) => <FtrLab {...p} shot="roll-chase" />, tag: "scale" },
   chaseLow: { C: (p) => <ShotChase {...p} v={1} /> },
@@ -212,8 +222,13 @@ export const B02Part2: React.FC<{ quality: QualityName; captions?: boolean; only
   const frame = useCurrentFrame();
   const { lines, segs, total: TOTAL } = layout(30);
   const starts: Record<string, number> = {};
-  for (const s of segs) if (starts[s.id] === undefined || s.id === "escorts") starts[s.id] = s.from;
-  starts.twoRows = starts.size; // the demo's cue sheet spans to "twoRows" (not in Part 2): end those beds at "size"
+  for (const s of segs) if (starts[s.id] === undefined) starts[s.id] = s.from;
+  // the SFX cue sheet (demo/sound.tsx) is keyed on the demo's shot ids: map them to the Part 2 shots that replaced them
+  // (QA 2/12 late: unmapped ids dropped whole beds → 1.4 s of digital silence at 3:46, no bomb-rack sound)
+  const alias: Record<string, string> = { escorts: "reverse", size: "sizeCross", twoRows: "sizeCross", tailGun: "gunner-target", bayDoors: "bayBelow", cockpit: "crewCockpit" };
+  for (const [demo, p2] of Object.entries(alias)) if (starts[p2] !== undefined) starts[demo] = starts[p2];
+  // the launch sound (+1.5 s after "samLaunch" in the cue sheet) must land on the ignition in "launch-near" (+1.0 s)
+  if (starts["launch-near"] !== undefined) starts.samLaunch = starts["launch-near"] - 15;
   const black = interpolate(frame, [0, 14, TOTAL - 20, TOTAL], [1, 0, 0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
   const voice = (t: number) => {
     const f = t * 30;
@@ -234,7 +249,7 @@ export const B02Part2: React.FC<{ quality: QualityName; captions?: boolean; only
                 <Placeholder id={s.id} />
               ) : (
                 <>
-                  <AbsoluteFill style={{ filter: s.id.startsWith("map") || s.id.startsWith("explain") || s.id.includes("phulo") || s.id.includes("impact") ? undefined : "brightness(1.75) contrast(0.86) saturate(0.92)" }}>
+                  <AbsoluteFill style={{ filter: s.id.startsWith("map") || s.id.startsWith("explain") || s.id.includes("phulo") || s.id.includes("impact") || s.id.includes("uyno") ? undefined : `brightness(${BRIGHT[s.id] ?? 1.75}) contrast(0.86) saturate(0.92)` }}>
                     {s.offset ? (
                       // continuation of a clip cut away from: its own clock carries on where it left off
                       <Sequence from={-s.offset} layout="none">

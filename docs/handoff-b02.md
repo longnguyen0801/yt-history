@@ -1,6 +1,21 @@
 # Bàn giao: tập b02 "Hà Nội 12/1972" (cập nhật 2/12/2026, khoảng 21:50)
 
-## CẬP NHẬT CUỐI (21:50): mọi agent đã dừng theo yêu cầu chủ kênh, đã commit
+## CẬP NHẬT 2/12 khuya (phiên tiếp theo): đã làm mục 1–3 của "việc ngay tiếp theo"
+- Nhịp hình đo trước bằng ảnh tĩnh (`remotion/scripts/pacing-stills.mjs`, xem skill "Pacing gate"): 66% → **89%**, phút đầu 100%.
+- `★uyno-morning` đã dựng (`LabSky` "uyno-morning", `Craters` trong `air/fields.tsx`): sáng u ám, chuỗi hố bom đọng nước, không người, không khói.
+- `★gci-officer` bỏ, thay `migClimb`. Câu 15 kết bằng radar Fan Song (`fanSong`), câu 16 sơ đồ 7,4 s rồi tên lửa trên ray (`railNose`).
+- Câu 21: một lần phóng, hai góc (`launch-near` rồi `samLaunch` khớp đồng hồ); bỏ `trailUp` (ba vệt tên lửa lúc lời đọc nói "quả đầu tiên").
+- Hai cảnh chen chiếu lại y hệt (`climbC` = `deckPunch`, `climbWideC` = `climbWide`) thay bằng `slewLong` và `loneB52` (mới).
+- Chủ thể nhỏ: `cellBelow` và `climbWide` siết lại; `splitY` thay bằng `break`. `moonCross` giữ (B-52 ≈ 23% khi qua trăng).
+- Agent kiểm tra độc lập (22:30): báo cáo `side-session-notes/.../qa-b02-p2-late.md` (2 BLOCKER, 16 FIX). Đã sửa: B1 (`roll-chase` MiG bắn F-4
+  ở câu 6 → `escortsA`), B2 (điểm cháy + khói ở ruộng Phù Lỗ → bỏ), âm thanh (tên cảnh demo không khớp → 1,4 s im lặng, mất tiếng khoang bom),
+  nhãn Uy Nỗ. **CHƯA sửa (FIX còn lại):** chấm radar thành một đốm (câu 11), buồng lái B-52 như lồng cháy (2:49, 4:51), vệt khói `launch-near` thành chuỗi hạt,
+  `samLaunch` tên lửa gần nằm ngang rồi trời trống, nổ `miss` đĩa phẳng, `reverse` vành mũ buồng lái che 40%, `headOn` không thấy đối thủ, đạn vạch
+  như gạch (4:10), `gunner-reverse` vệt thành chùm đèn + đỏ, chủ thể tối/nhỏ (slewRail, slewLong, slewTop, migDive, hitApproach, impact-wide),
+  mặt đất phẳng kẻ ô (Hòa Lạc, impact-wide, Uy Nỗ, Phù Lỗ), quy tắc 6 (mới 1 cảnh mặt đất sau thả bom), giữ hình 11,8 s ở 5:47, chữ thẻ cuối khó đọc,
+  nhãn "not to scale" thiếu ở vài cảnh đuổi bám.
+
+## CẬP NHẬT (21:50): mọi agent đã dừng theo yêu cầu chủ kênh, đã commit
 - Bản Phần 2 mới nhất: `remotion/out/b02-part2-720p.mp4` (bản "dựng lại theo thực đơn cảnh", 6:02): **81 cảnh / 74 kiểu, lặp 9%** (đạt ≤ 20%),
   kiểu cảnh mới mỗi phút 12/14/13/14/12/9 (đạt ≥ 8), luma 73,5, −14,7 LUFS, flash đạt. Sổ ghi cảnh: `remotion/src/episodes/b02/part2/SHOTLOG.md`.
 - **Chưa đạt (việc ngay tiếp theo):**

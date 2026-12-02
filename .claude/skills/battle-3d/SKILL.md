@@ -204,6 +204,14 @@ npx remotion still out/bundle TroopLineup out/stills/x.png --frame=10 --gl=angle
 | A5 | River from altitude renders as white checkered band | fine ripple detail aliasing at distance | drop ripple detail with distance; dark water + soft moon sheen |
 | A6 | Contrails read as light beams | additive bright ribbon | `Contrail` from sky.tsx: soft, widens and fades with age, moonlit |
 | A7 | SAM launch on an empty orange plane | no terrain, ground lit permanently | dark paddies/dikes/water, flash lights the ground ~1 s only |
+| A8 | Same footage twice under two shot ids (`climbC`/`deckPunch`, `climbWideC`/`climbWide`) | cutaway entries pointed at an already-used component, same clock | rule 8 above: new camera variant or a different moment |
+| A9 | Picture contradicts the narration ("first missile" over three trails) | pacing cutaway picked for looks, not for the line | rule 9 above; read the line before choosing a cutaway |
+| A10 | Missile cut off at the frame edge, cell three dots (`climbWide`) | camera 90 m behind a steeply climbing missile | camera 170 m back, aim between missile and cell |
+| A11 | Water-filled craters rendered as black pits / white discs | lathe profile drawn inside→out (normals down); water with metalness and no env map | profile outside→in; water as emissive grey sky colour |
+| A13 | MiG firing an R-3S at an F-4 under "a whole air force works to keep them alive" (`roll-chase`), dawn band in a night part | lab staging reused for a line it contradicts; no illustration label | escort shot (`escortsA`); any fighter-vs-fighter firing only inside the labelled illustration beat |
+| A14 | Fire point + smoke column in the Phù Lỗ fields | `PhuLoFields` default `glow=1` | `glow={0}`: a burning spot answers the disputed, unmatched claim (balance review) |
+| A15 | Digital silence / missing bomb-rack sound in Part 2 | the SFX cue sheet (`demo/sound.tsx`) is keyed on demo shot ids; renamed/replaced shots drop whole beds | alias table in `Part2.tsx`; after any shot rename, check `silencedetect` and the cue ids |
+| A12 | Long-lens chase of two jets (`splitY` tightened) loses both aircraft in 2 s | 250 m/s jets leave a narrow frame | for subject size use a chase camera (`break`), keep wide shots for the Y |
 
 ## Lessons from review 1/12/2026 (`docs/3d-prototype-review-2026-12-01.md` in the main checkout)
 - Open with a strong 3–5 second moment (artillery firing with flash, shake, smoke), the map comes after.
@@ -352,6 +360,21 @@ npx remotion still out/bundle TroopLineup out/stills/x.png --frame=10 --gl=angle
      in the same direction for more than 1 s.
   6. Every bomb release: ≥ 2 shots at the ground target (before/during/after from the same camera) before returning to the sky.
   7. Every shot: median luma ≥ 60; subject ≥ 8% of frame width except deliberate scale shots.
+  8. **Different ids are not different shots.** Two SHOTS entries that point to the same component with the same props and clock
+     (Part 2 had `climbC` = `deckPunch`, `climbWideC` = `climbWide`) replay the same footage; the shot log cannot see it. Check the
+     SHOTS table for duplicate components before each render; a reuse needs a new camera variant (`v=`) or a different moment.
+  9. **The picture must not contradict the line.** "The first missile of the night" over a shot with three trails already in the sky
+     (`trailUp`) is wrong; one event shown from two angles must stay one event (same launch, clocks matched: `launch-near` ignition 1.0 s,
+     `samLaunch` entered at 4.5 s of its clock).
+- **Pacing gate before the full render** (2/12/2026): the channel's `pacing_check.py` samples one 32×18 grey frame every 10 s at
+  t = 5, 15, 25 … s and counts a change when the mean difference is > 28. Render only those frames as stills with
+  `remotion/scripts/pacing-stills.mjs` (one browser, ~1 min for 36 frames; matched the real video to ±1), diff them, and fix the failing pairs
+  before rendering. Dark night shots 10 s apart often fail: what fixes them honestly is a real new picture at that moment (a new angle,
+  a ground shot between two sky shots, a bright event such as the launch blast), not a brightness hack. Part 2 went 66% → 89%.
+  ```bash
+  cd remotion && npx remotion bundle src/index.ts --out-dir build
+  node scripts/pacing-stills.mjs build B02Part2Standard <dir> '{}' $(python3 -c "print(','.join(str(150+300*i) for i in range(36)))")
+  ```
 
 ## Continuous narration (owner 2/12/2026: "always have explanation and storytelling" ("luôn có lời giải thích và kể chuyện"))
 - Owner, 2/12/2026 (b02): **the voice never stops**. If not telling history, it narrates what the picture shows. **Moving maps are always
@@ -444,6 +467,10 @@ Record render time and file size in `docs/battle-3d-style.md`.
 - Crude crew interiors (sphere helmets) look worse than none: B-52 crew is implied by a nose close-up with the instrument glow.
 
 ## Skill changelog
+- 2/12/2026 (late): Part 2 continued from `docs/handoff-b02.md`: `uyno-morning` built (overcast morning, strings of water-filled
+  craters `Craters`/`UYNO_STRINGS` in `air/fields.tsx`, no people, no smoke); GCI placeholder dropped for `migClimb`; new night angles
+  `ShotSamSlew` v5 (Fan Song radar) / v6 (missile on the raised rail), `ShotSide` v2 (one B-52 alone), LabSam `launch-near`;
+  `cellBelow` and `climbWide` reframed (subject ≥ 8%); `splitY` replaced by `break`; pacing gate with `scripts/pacing-stills.mjs`; rules 8–9, A8–A12.
 - 1/12/2026: skill created from the Điện Biên Phủ prototype (engine, DEM, animated maps, characters with faces and side-specific
   uniforms, IK, gun hauling with shoulder ropes, assault, bombing, smoke/fire sprites, bloom, Blender plate, flash check). Fixed:
   porters (dân công) walk on the left of the bike, lean, left hand gripping across the handlebar, right hand on the rice sack
