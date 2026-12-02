@@ -19,7 +19,7 @@ const SKIN = ["#A77E5C", "#9A7352", "#B38966", "#8E6849"];
 const mat = (c: string, rough = 0.95) => new THREE.MeshStandardMaterial({ color: c, roughness: rough, metalness: 0 });
 
 /** Hang an object on a bone so that, in the bind pose, it sits at `offset` (world metres) from the bone, upright. */
-const hang = (root: THREE.Object3D, boneName: string, obj: THREE.Object3D, offset: V3) => {
+export const hang = (root: THREE.Object3D, boneName: string, obj: THREE.Object3D, offset: V3) => {
   root.updateMatrixWorld(true);
   const bone = root.getObjectByName(boneName);
   if (!bone) return;
@@ -35,17 +35,17 @@ const hang = (root: THREE.Object3D, boneName: string, obj: THREE.Object3D, offse
 
 // ---------- uniforms: rigid cloth pieces fitted bone-to-bone in the bind pose, so they follow every animation ----------
 const matCache = new Map<string, THREE.MeshStandardMaterial>();
-const cm = (c: string, rough = 0.95) => {
+export const cm = (c: string, rough = 0.95) => {
   const k = c + rough;
   if (!matCache.has(k)) matCache.set(k, mat(c, rough));
   return matCache.get(k)!;
 };
-const wpos = (root: THREE.Object3D, name: string) => {
+export const wpos = (root: THREE.Object3D, name: string) => {
   const b = root.getObjectByName(name);
   return b ? new THREE.Vector3().setFromMatrixPosition(b.matrixWorld) : null;
 };
 /** parent `obj` (built in world metres, bind pose) to a bone without moving it */
-const attachWorld = (root: THREE.Object3D, boneName: string, obj: THREE.Object3D) => {
+export const attachWorld = (root: THREE.Object3D, boneName: string, obj: THREE.Object3D) => {
   const bone = root.getObjectByName(boneName);
   if (!bone) return;
   obj.updateMatrix();
@@ -91,7 +91,7 @@ const segment = (root: THREE.Object3D, s: Seg) => {
   g.add(mesh);
   attachWorld(root, s.bone, g);
 };
-const piece = (root: THREE.Object3D, bone: string, geo: THREE.BufferGeometry, color: string, at: THREE.Vector3, rot: [number, number, number] = [0, 0, 0], rough = 0.95) => {
+export const piece = (root: THREE.Object3D, bone: string, geo: THREE.BufferGeometry, color: string, at: THREE.Vector3, rot: [number, number, number] = [0, 0, 0], rough = 0.95) => {
   const m = new THREE.Mesh(geo, cm(color, rough));
   m.castShadow = true;
   m.position.copy(at);
@@ -161,6 +161,80 @@ const slimBody = (root: THREE.Object3D, sm: THREE.SkinnedMesh, g: THREE.BufferGe
   pos.needsUpdate = true;
 };
 
+/** (3/12/2026) Taubin λ/μ smoothing of the cloth vertices (weight from `clothW`, 0 = skin, left alone); vertices split
+ *  at UV seams are welded by position so no cracks open. Bind-pose geometry only: skinning is unchanged. */
+const clothSmooth = (sm: THREE.SkinnedMesh, g: THREE.BufferGeometry, passes: number, clothW: (i: number, p: THREE.Vector3) => number) => {
+  const pos = g.attributes.position;
+  const n = pos.count;
+  const key = new Map<string, number>(), weld = new Int32Array(n);
+  const v = new THREE.Vector3();
+  for (let i = 0; i < n; i++) {
+    v.fromBufferAttribute(pos, i);
+    const k = `${Math.round(v.x * 2e4)},${Math.round(v.y * 2e4)},${Math.round(v.z * 2e4)}`;
+    if (!key.has(k)) key.set(k, i);
+    weld[i] = key.get(k)!;
+  }
+  const nb: Set<number>[] = Array.from({ length: n }, () => new Set<number>());
+  const idx = g.index;
+  const tri = idx ? idx.count : n;
+  for (let t = 0; t < tri; t += 3) {
+    const a = weld[idx ? idx.getX(t) : t], b = weld[idx ? idx.getX(t + 1) : t + 1], c = weld[idx ? idx.getX(t + 2) : t + 2];
+    nb[a].add(b).add(c);
+    nb[b].add(a).add(c);
+    nb[c].add(a).add(b);
+  }
+  const wv = new Float32Array(n);
+  for (let i = 0; i < n; i++) if (weld[i] === i) wv[i] = Math.min(1, clothW(i, v.fromBufferAttribute(pos, i).applyMatrix4(sm.matrixWorld)));
+  const P = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) P.set([pos.getX(i), pos.getY(i), pos.getZ(i)], i * 3);
+  const step = (lam: number) => {
+    const Q = P.slice();
+    for (let i = 0; i < n; i++) {
+      if (weld[i] !== i || wv[i] <= 0 || nb[i].size < 3) continue;
+      let x = 0, y = 0, z = 0;
+      for (const j of nb[i]) {
+        x += P[j * 3];
+        y += P[j * 3 + 1];
+        z += P[j * 3 + 2];
+      }
+      const m = nb[i].size, k = lam * wv[i];
+      Q[i * 3] += k * (x / m - P[i * 3]);
+      Q[i * 3 + 1] += k * (y / m - P[i * 3 + 1]);
+      Q[i * 3 + 2] += k * (z / m - P[i * 3 + 2]);
+    }
+    P.set(Q);
+  };
+  for (let p = 0; p < passes; p++) {
+    step(0.5);
+    step(-0.53);
+  }
+  for (let i = 0; i < n; i++) {
+    const r = weld[i];
+    pos.setXYZ(i, P[r * 3], P[r * 3 + 1], P[r * 3 + 2]);
+  }
+  pos.needsUpdate = true;
+  // new normals on the cloth only (averaged over welded seam copies); skin keeps the model's own normals
+  const old = g.attributes.normal.clone();
+  g.computeVertexNormals();
+  const nr = g.attributes.normal;
+  const acc = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    const r = weld[i];
+    acc[r * 3] += nr.getX(i);
+    acc[r * 3 + 1] += nr.getY(i);
+    acc[r * 3 + 2] += nr.getZ(i);
+  }
+  for (let i = 0; i < n; i++) {
+    const r = weld[i];
+    if (wv[r] <= 0) nr.setXYZ(i, old.getX(i), old.getY(i), old.getZ(i));
+    else {
+      v.set(acc[r * 3], acc[r * 3 + 1], acc[r * 3 + 2]).normalize();
+      nr.setXYZ(i, v.x, v.y, v.z);
+    }
+  }
+  nr.needsUpdate = true;
+};
+
 /** Simple, generic face (no likeness): eyes, brows, nose, mouth, ears, hair, fitted to the head of this mesh. */
 const face = (o: THREE.Object3D, seed: number, skin: THREE.Color, hairOnly = false) => {
   const r = rng(seed * 31 + 7);
@@ -204,8 +278,8 @@ const face = (o: THREE.Object3D, seed: number, skin: THREE.Color, hairOnly = fal
 };
 
 // ---------- gear fitted to the body's own surface (fix 5, 2/12/2026) ----------
-type Surf = { p: THREE.Vector3; bone: string }[];
-const tubeMesh = (pts: THREE.Vector3[], r: number, color: string) => {
+export type Surf = { p: THREE.Vector3; bone: string }[];
+export const tubeMesh = (pts: THREE.Vector3[], r: number, color: string) => {
   const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), Math.max(8, pts.length * 4), r, 6), cm(color, 0.85));
   m.castShadow = true;
   return m;
@@ -300,7 +374,7 @@ const sandal = (o: THREE.Object3D, s: string, surf: Surf, color: string) => {
   return true;
 };
 /** front (max z) or back (min z) of the torso skin near (x, y), bind pose; null if no body verts there */
-const torsoZ = (surf: Surf, x: number, y: number, front: boolean) => {
+export const torsoZ = (surf: Surf, x: number, y: number, front: boolean) => {
   let best = front ? -1e9 : 1e9;
   for (const q of surf) {
     if (!/^(spine|pelvis|clavicle)/.test(q.bone) || Math.abs(q.p.x - x) > 0.025 || Math.abs(q.p.y - y) > 0.025) continue;
@@ -327,9 +401,31 @@ const strapLine = (o: THREE.Object3D, pts: THREE.Vector3[], w: number, t: number
 
 /** optional dress overrides (2/12/2026, interiors): darker cloth under warm lamp light, a shirt collar and button placket
  *  so a plain jacket reads as cloth, not skin, in close-ups. Defaults leave every existing figure unchanged. */
-export type DressOpts = { jacket?: string; trousers?: string; collar?: boolean };
+/** (3/12/2026, R2) which outfit family: "soldier1954" (default, unchanged) adds belt, canteen, chest pockets and webbing
+ *  (and lets Trooper hang its pack/rifle); every other kit skips ALL soldier gear. Garments come from `garment`
+ *  (presets in civilians.tsx). */
+export type DressKit = "soldier1954" | "civilian" | "militia1972" | "medic" | "worker";
+export type Region = "skin" | "jacket" | "trousers" | "feet";
+/** garment hooks (civilians.tsx): repaint regions by bind-pose position (hems, long coats), cloth thickness, quilting, extras */
+export type Garment = {
+  /** region of a vertex (bind-pose world position `p`) for one of its bones; `def` = the default by bone */
+  region?: (bone: string, p: THREE.Vector3, def: Region) => Region;
+  /** normal push (m) from the jacket weight kJ, trouser weight kT, torso weight and position (smooth body only) */
+  inflate?: (kJ: number, kT: number, torso: number, p: THREE.Vector3) => number;
+  /** Taubin smoothing passes over the cloth (bind pose) so a padded jacket or loose trousers hide the base body's
+   *  sculpted muscles (pecs, shoulder blades, buttocks); skin is untouched. ~6–10 */
+  smooth?: number;
+  /** quilted stitch lines per body height on the jacket (padded cotton jacket), 0/undefined = none */
+  quilt?: number;
+  /** extra pieces hung on the bones in the bind pose (collar, placket, headgear, hair bun) */
+  extras?: (o: THREE.Object3D, ctx: { surf: Surf; J: string; T: string; skin: THREE.Color; smoothBody: boolean; seed: number }) => void;
+};
+export type DressOpts = { jacket?: string; trousers?: string; collar?: boolean; kit?: DressKit; garment?: Garment };
 export const dress = (o: THREE.Object3D, side: Side, seed: number, smoothBody = false, opts: DressOpts = {}) => {
   const r = rng(seed * 13 + 5);
+  const soldierKit = (opts.kit ?? "soldier1954") === "soldier1954";
+  const G = opts.garment;
+  const quiltOn = !!G?.quilt;
   const U = { ...UNIFORM[side], ...(opts.jacket ? { jacket: opts.jacket } : {}), ...(opts.trousers ? { trousers: opts.trousers } : {}) };
   const J = shade(U.jacket, 0.9 + r() * 0.2).getStyle(), T = shade(U.trousers, 0.9 + r() * 0.2).getStyle();
   o.updateMatrixWorld(true);
@@ -346,6 +442,14 @@ export const dress = (o: THREE.Object3D, side: Side, seed: number, smoothBody = 
     if (bone.startsWith("foot") || bone.startsWith("ball")) return U.boot === "boot" ? cB : skin;
     return cT; // pelvis, thighs, root
   };
+  // garment override by bind-pose position (identity when no garment: default figures unchanged)
+  const regionAt = (bone: string, p: THREE.Vector3 | null): THREE.Color => {
+    const c = regionColor(bone);
+    if (!G?.region || !p) return c;
+    const def: Region = c === cJ ? "jacket" : c === cT ? "trousers" : /^(foot|ball)/.test(bone) ? "feet" : "skin";
+    const rg = G.region(bone, p, def);
+    return rg === "jacket" ? cJ : rg === "trousers" ? cT : rg === "skin" ? skin : U.boot === "boot" ? cB : skin;
+  };
   o.traverse((m) => {
     const sm = m as THREE.SkinnedMesh;
     if (!sm.isSkinnedMesh) return;
@@ -354,6 +458,16 @@ export const dress = (o: THREE.Object3D, side: Side, seed: number, smoothBody = 
     const g = sm.geometry.clone();
     const si = g.attributes.skinIndex, sw = g.attributes.skinWeight;
     if (smoothBody) slimBody(o, sm, g);
+    if (smoothBody && G?.smooth) clothSmooth(sm, g, G.smooth, (i, p) => {
+      let k = 0;
+      for (let q = 0; q < 4; q++) {
+        const w = sw.getComponent(i, q);
+        const b = sm.skeleton.bones[si.getComponent(i, q)];
+        const rc = w > 0 ? regionAt(b ? b.name : "", p) : null;
+        if (rc === cJ || rc === cT) k += w;
+      }
+      return k;
+    });
     {
       // (fix 5) remember the body's own surface (after slimming) for gear that must lie ON it: sandals, straps, bundle
       const ps = g.attributes.position, v = new THREE.Vector3();
@@ -367,13 +481,17 @@ export const dress = (o: THREE.Object3D, side: Side, seed: number, smoothBody = 
     }
     const col = new Float32Array(si.count * 3);
     const c = new THREE.Color();
+    // bind-pose world position of vertex i (only computed for garments that repaint by position)
+    const gp = g.attributes.position, gv = new THREE.Vector3();
+    const vAt = (i: number) => (G?.region || G?.inflate ? gv.fromBufferAttribute(gp, i).applyMatrix4(sm.matrixWorld) : null);
     for (let i = 0; i < si.count; i++) {
       c.setRGB(0, 0, 0);
+      const pv = vAt(i);
       for (let k = 0; k < 4; k++) {
         const w = sw.getComponent(i, k);
         if (w <= 0) continue;
         const b = sm.skeleton.bones[si.getComponent(i, k)];
-        c.add(regionColor(b ? b.name : "").clone().multiplyScalar(w));
+        c.add(regionAt(b ? b.name : "", pv).clone().multiplyScalar(w));
       }
       col.set([c.r, c.g, c.b], i * 3);
     }
@@ -388,20 +506,33 @@ export const dress = (o: THREE.Object3D, side: Side, seed: number, smoothBody = 
       }
     }
     g.setAttribute("camo", new THREE.BufferAttribute(cam, 1));
+    // quilting mask (padded jacket): 1 = torso (stitch lines across the body), 2 = sleeves (lines round the arm)
+    const qlt = new Float32Array(si.count);
+    if (quiltOn) {
+      for (let i = 0; i < si.count; i++) {
+        const b = sm.skeleton.bones[si.getComponent(i, 0)];
+        const bn = b ? b.name : "";
+        if (regionAt(bn, vAt(i)) !== cJ) continue;
+        qlt[i] = /^(upperarm|lowerarm)/.test(bn) ? 2 : 1;
+      }
+      g.setAttribute("quilt", new THREE.BufferAttribute(qlt, 1));
+    }
     // cloth thickness: push jacket and trousers out along the normal so they read as fabric over the body,
     // not paint on the muscles (more on the torso, where the base body is most sculpted)
     const inf = new Float32Array(si.count);
     for (let i = 0; i < si.count; i++) {
-      let k = 0, torso = 0;
+      let k = 0, torso = 0, kJ = 0;
+      const pv = vAt(i);
       for (let q = 0; q < 4; q++) {
         const w = sw.getComponent(i, q);
         if (w <= 0) continue;
         const b = sm.skeleton.bones[si.getComponent(i, q)];
-        const rc = regionColor(b ? b.name : "");
+        const rc = regionAt(b ? b.name : "", pv);
         if (rc === cJ || rc === cT) k += w;
+        if (rc === cJ) kJ += w;
         if (b && /spine|clavicle|pelvis/.test(b.name)) torso += w;
       }
-      inf[i] = smoothBody ? k * (0.012 + 0.016 * torso) : 0;
+      inf[i] = !smoothBody ? 0 : G?.inflate && pv ? G.inflate(kJ, k - kJ, torso, pv) : k * (0.012 + 0.016 * torso);
     }
     g.setAttribute("inflate", new THREE.BufferAttribute(inf, 1));
     g.computeBoundingBox();
@@ -412,6 +543,19 @@ export const dress = (o: THREE.Object3D, side: Side, seed: number, smoothBody = 
       mm.onBeforeCompile = (sh) => {
         sh.uniforms.tCamo = { value: tex };
         sh.uniforms.camoScale = { value: 3.2 / hgt };
+        sh.uniforms.quiltScale = { value: (G?.quilt ?? 0) / hgt };
+        if (quiltOn) {
+          // padded cotton jacket: stitched channels (dark seam, slightly puffed cloth between seams); shading only
+          sh.vertexShader = sh.vertexShader
+            .replace("#include <common>", "#include <common>\nattribute float quilt;\nvarying float vQuilt;")
+            .replace("#include <begin_vertex>", "#include <begin_vertex>\nvQuilt = quilt;");
+          sh.fragmentShader = sh.fragmentShader
+            .replace("#include <common>", "#include <common>\nuniform float quiltScale;\nvarying float vQuilt;")
+            .replace(
+              "#include <color_fragment>",
+              "#include <color_fragment>\nif (vQuilt > 0.5) { float qv = (vQuilt > 1.5 ? abs(vObj.x) : vObj.y) * quiltScale; float qf = fract(qv); float qd = min(qf, 1.0 - qf) * 2.0; float qw = fwidth(qv) * 1.5 + 0.06; float seam = 1.0 - smoothstep(0.0, qw, qd); diffuseColor.rgb *= (0.9 + 0.1 * sin(qf * 3.14159)) * (1.0 - 0.38 * seam); }",
+            );
+        }
         sh.vertexShader = sh.vertexShader
           .replace("#include <common>", "#include <common>\nattribute float camo;\nattribute float inflate;\nvarying float vCamo;\nvarying vec3 vObj;")
           .replace("#include <begin_vertex>", "#include <begin_vertex>\ntransformed += objectNormal * inflate;\nvCamo = camo;\nvObj = position;");
@@ -422,7 +566,7 @@ export const dress = (o: THREE.Object3D, side: Side, seed: number, smoothBody = 
             camoOn ? "#include <color_fragment>\nif (vCamo > 0.5) { vec2 cu = vec2(vObj.y, vObj.x + vObj.z * 0.7) * camoScale; /* French TAP 47 lizard: strokes run vertically */ diffuseColor.rgb = texture2D(tCamo, cu).rgb; }" : "#include <color_fragment>",
           );
       };
-      mm.customProgramCacheKey = () => (camoOn ? "cloth-lizard" : "cloth");
+      mm.customProgramCacheKey = () => (camoOn ? "cloth-lizard" : quiltOn ? "cloth-quilt" : "cloth");
     }
     const mats = Array.isArray(sm.material) ? sm.material : [sm.material];
     for (const mm of mats) {
@@ -483,9 +627,9 @@ export const dress = (o: THREE.Object3D, side: Side, seed: number, smoothBody = 
       }
     }
   }
-  // belt, pouches, canteen
+  // belt, pouches, canteen (soldier kit only: civilians, militia, medics, workers get none of it, R2)
   const sp = wpos(o, "spine_01"), pv = wpos(o, "pelvis"), ch = wpos(o, "spine_03"), nk = wpos(o, "neck_01");
-  if (sp && pv) {
+  if (sp && pv && soldierKit) {
     const bp = sp.clone().lerp(pv, 0.35);
     const belt = new THREE.Mesh(new THREE.TorusGeometry(0.155, 0.022, 6, 20), cm(U.belt, 0.7));
     belt.scale.set(1.2, 0.86, 1);
@@ -510,7 +654,9 @@ export const dress = (o: THREE.Object3D, side: Side, seed: number, smoothBody = 
     g.position.copy(ch.clone().lerp(nk, 0.85));
     g.add(collar);
     if (!smoothBody) attachWorld(o, "spine_03", g);
-    if (side !== "porter") {
+    if (!soldierKit) {
+      // no chest pockets, webbing or porter bundle: the garment's own extras below
+    } else if (side !== "porter") {
       // chest pockets and webbing straps
       for (const dx of [-0.075, 0.075]) piece(o, "spine_03", new THREE.BoxGeometry(0.09, 0.1, 0.03), shade(J, 0.85).getStyle(), ch.clone().add(new THREE.Vector3(dx, -0.02, 0.13)));
       // webbing straps from the belt up the chest (N2, fix 5): laid on the jacket surface in short pieces, each on the spine
@@ -580,6 +726,7 @@ export const dress = (o: THREE.Object3D, side: Side, seed: number, smoothBody = 
       piece(o, "spine_03", new THREE.SphereGeometry(0.022, 10, 8), tie, new THREE.Vector3(0, yb + 0.01, (torsoZ(surf, 0, yb + 0.01, true) ?? ch.z + 0.12) + (smoothBody ? 0.036 : 0.028) + 0.005));
     }
   }
+  G?.extras?.(o, { surf, J, T, skin, smoothBody, seed });
 };
 
 // US-pattern M1 steel helmet (deep dome, small lip) with a net; or the soft "chapeau de brousse" bush hat
@@ -666,7 +813,7 @@ const conicalHat = () => {
   return m;
 };
 /** (fix 5, N7) polished steel parts (MAS-36 bayonet knob at the muzzle) read as a white dot at figure scale: satin them */
-const dullBright = (g: THREE.Object3D) =>
+export const dullBright = (g: THREE.Object3D) =>
   g.traverse((m) => {
     const me = m as THREE.Mesh;
     const mt = me.material as THREE.MeshStandardMaterial | undefined;
@@ -694,7 +841,7 @@ const aimBone = (root: THREE.Object3D, bone: string, child: string, target: THRE
 /** which period weapon a figure carries: French Union mostly MAS-36, some MAT-49 (NCOs); Việt Minh captured MAS-36 /
  *  MAT-49 (level V). The Mosin M44 / K44 is modelled but NOT used until it is sourced (skill: "Súng bộ binh"). */
 const gunKind = (side: string, seed: number): WeaponKind => (side === "french" ? (seed % 4 === 3 ? "mat49" : "mas36") : seed % 3 === 2 ? "mat49" : "mas36");
-const boneLocal = (root: THREE.Object3D, name: string) => {
+export const boneLocal = (root: THREE.Object3D, name: string) => {
   const b = root.getObjectByName(name);
   if (!b) return new THREE.Vector3();
   return root.worldToLocal(new THREE.Vector3().setFromMatrixPosition(b.matrixWorld));
@@ -713,7 +860,7 @@ const devMark = (o: THREE.Object3D, name: string, p: THREE.Vector3, color: strin
   m.position.copy(p);
 };
 /** chest frame in the character's space, following the bent spine: shoulders, "up" along the upper spine, forward */
-const chestFrame = (o: THREE.Object3D) => {
+export const chestFrame = (o: THREE.Object3D) => {
   const s2 = boneLocal(o, "spine_02"), hd = boneLocal(o, "neck_01");
   const up = hd.clone().sub(s2).normalize();
   const fwd = new THREE.Vector3(0, 0, 1).addScaledVector(up, -up.z).normalize();
@@ -730,7 +877,7 @@ const armsTo = (root: THREE.Object3D, targets: { l: { elbow: V3; hand: V3 }; r: 
   }
 };
 /** two-bone IK: put the hand at `target` (character space), elbow bending towards `pole` (character space) */
-const ikArm = (root: THREE.Object3D, side: "l" | "r", target: V3, pole: V3, palm = 0) => {
+export const ikArm = (root: THREE.Object3D, side: "l" | "r", target: V3, pole: V3, palm = 0) => {
   root.updateWorldMatrix(true, true);
   const S = boneLocal(root, `upperarm_${side}`), E0 = boneLocal(root, `lowerarm_${side}`), H0 = boneLocal(root, `hand_${side}`);
   const a = S.distanceTo(E0), b = E0.distanceTo(H0);
@@ -856,7 +1003,7 @@ const rotateBoneChar = (o: THREE.Object3D, b: THREE.Object3D, qChar: THREE.Quate
   b.updateWorldMatrix(false, true);
 };
 /** curl the fingers (0 = open, 1 = fist); `open` fingers stay straight (e.g. the index when pointing) */
-const curlFingers = (o: THREE.Object3D, side: "l" | "r", k: number, open: string[] = [], fromBind = true) => {
+export const curlFingers = (o: THREE.Object3D, side: "l" | "r", k: number, open: string[] = [], fromBind = true) => {
   const w = o.userData.work as ReturnType<typeof Object> & { curl: { bone: THREE.Object3D; axis: THREE.Vector3; k: number; finger: string; bind: THREE.Quaternion; last: THREE.Quaternion }[] };
   if (!w) return;
   for (const c of w.curl) {
@@ -871,7 +1018,7 @@ const curlFingers = (o: THREE.Object3D, side: "l" | "r", k: number, open: string
   }
 };
 /** turn a hand (character space) so its fingers point along `dir` and its palm faces `palm` as nearly as possible */
-const orientHand = (o: THREE.Object3D, side: "l" | "r", dir: THREE.Vector3, palm: THREE.Vector3) => {
+export const orientHand = (o: THREE.Object3D, side: "l" | "r", dir: THREE.Vector3, palm: THREE.Vector3) => {
   const bh = (o.userData.bindHand as Record<string, THREE.Quaternion> | undefined)?.[side];
   const fd = (o.userData.work?.fdir as Record<string, THREE.Vector3> | undefined)?.[side];
   const h = o.getObjectByName(`hand_${side}`);
@@ -942,7 +1089,7 @@ export const POINTER_REACH = 0.075 + 0.26 + 0.3;
 type Reach = { l?: React.RefObject<THREE.Object3D | null>; r?: React.RefObject<THREE.Object3D | null> };
 const _hq = new THREE.Quaternion();
 /** turn the head towards a world point; never accumulates frame to frame (starts from the clip or bind rotation) */
-const turnHead = (o: THREE.Object3D, look: V3, k: number) => {
+export const turnHead = (o: THREE.Object3D, look: V3, k: number) => {
   const h = o.getObjectByName("Head");
   const w = o.userData.work as { head?: { bind: THREE.Quaternion; rel: THREE.Quaternion; last: THREE.Quaternion } } | undefined;
   if (!h || !h.parent || !w?.head) return;
@@ -1158,7 +1305,11 @@ export const Trooper: React.FC<{
   /** crossfade to a second clip on the same clock (0 = clip, 1 = clipB); ramp over ~0.35 s for a soft stand <-> crouch */
   clipB?: string;
   blend?: number;
-}> = ({ side, pos, rotY = 0, clip, t, seed = 1, hat = true, scale = 1, pose, lean = 0, shootEvery, reach, holds, kit = true, look, lookK = 0.7, holdRef, dressOpts, clipB, blend, poseK = 1 }) => {
+  /** (3/12/2026, civilians.tsx) own pose run every frame after the clip and `lean` (IK helpers exported above);
+   *  replaces `pose`. Pass a memoised function. */
+  customPose?: (o: THREE.Object3D, t: number) => void;
+}> = ({ side, pos, rotY = 0, clip, t, seed = 1, hat = true, scale = 1, pose, lean = 0, shootEvery, reach, holds, kit = true, look, lookK = 0.7, holdRef, dressOpts, clipB, blend, poseK = 1, customPose }) => {
+  const soldierKit = (dressOpts?.kit ?? "soldier1954") === "soldier1954";
   const r = rng(seed * 7 + 3);
   const cloth = SKIN[seed % SKIN.length]; // the mannequin is the body; the uniform is dressed on top
   const joints = shade(cloth, 0.92).getStyle();
@@ -1173,7 +1324,7 @@ export const Trooper: React.FC<{
         if (h) bindHand[s2] = h.getWorldQuaternion(new THREE.Quaternion());
       }
       o.userData.bindHand = bindHand;
-      if (pose && (WORK_POSES.includes(pose as WorkPose) || IK_POSES[pose] || pose === "aim" || pose === "port")) bindWork(o);
+      if (customPose || (pose && (WORK_POSES.includes(pose as WorkPose) || IK_POSES[pose] || pose === "aim" || pose === "port"))) bindWork(o);
       if (holds) {
         heldProp(o, holds);
         if (holdRef) holdRef.current = o.getObjectByName("heldProp") ?? null;
@@ -1226,7 +1377,7 @@ export const Trooper: React.FC<{
         rifle.add(flash);
         o.add(rifle);
       }
-      if (side !== "porter" && kit) {
+      if (side !== "porter" && kit && soldierKit) {
         const p = pack(shade(side === "french" ? "#4B4E3A" : "#6F6A48", 0.9 + r() * 0.2).getStyle());
         hang(o, "spine_03", p, [0, 0.02, -0.17]);
         const roll = new THREE.Mesh(new THREE.CapsuleGeometry(0.05, 0.3, 4, 8), mat(side === "french" ? "#5C5A45" : "#8A8466"));
@@ -1253,11 +1404,11 @@ export const Trooper: React.FC<{
       }
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [side, seed, hat, pose, holds, kit, dressOpts],
+    [side, seed, hat, pose, holds, kit, dressOpts, !!customPose],
   );
   const poseFn = useCallback(
     (o: THREE.Object3D, tt: number) => {
-      if (!pose) return;
+      if (!pose && !customPose) return;
       if (lean) {
         // lean = bend at the hips and back only; legs stay on the ground (tilting the whole body pushed the front foot into the earth)
         o.updateWorldMatrix(true, true);
@@ -1270,6 +1421,11 @@ export const Trooper: React.FC<{
           b.updateWorldMatrix(false, true);
         }
       }
+      if (customPose) {
+        customPose(o, tt);
+        return;
+      }
+      if (!pose) return;
       if (WORK_POSES.includes(pose as WorkPose)) {
         workPose(o, pose as WorkPose, tt, seed, reach, holds, look, lookK, poseK);
         if (pose === "ears") setEyesShut(o, poseK > 0.6, new THREE.Color(SKIN[seed % SKIN.length]));
@@ -1487,11 +1643,11 @@ export const Trooper: React.FC<{
         }
       }
     },
-    [pose, shootEvery, seed, lean, reach, holds, look, lookK, poseK],
+    [pose, shootEvery, seed, lean, reach, holds, look, lookK, poseK, customPose],
   );
   return (
     <group position={pos} rotation={[0, rotY, 0]}>
-      <Model file={BASE_BODY ?? MANNEQUIN} animFile={MANNEQUIN} scale={scale * (0.95 + ((seed * 37) % 10) * 0.01)} clip={clip} clipB={clipB} blend={blend} t={t} recolor={recolor} attach={attach} pose={pose ? poseFn : undefined} />
+      <Model file={BASE_BODY ?? MANNEQUIN} animFile={MANNEQUIN} scale={scale * (0.95 + ((seed * 37) % 10) * 0.01)} clip={clip} clipB={clipB} blend={blend} t={t} recolor={recolor} attach={attach} pose={pose || customPose ? poseFn : undefined} />
     </group>
   );
 };

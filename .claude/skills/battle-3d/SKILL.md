@@ -591,7 +591,41 @@ Record render time and file size in `docs/battle-3d-style.md`.
 - (3/12 02:20, Part 3 QA1) Map footer ("Schematic map …") overlaps place labels/coast near the bottom (map-feetwet "Gulf of Tonkin") → keep labels out of the footer band or give the footer a solid box
 - (3/12 02:20, Part 3 QA1) Cards with unsourced specifics: clock cards with exact local times (Hanoi 19:00/22:00) and a number card adding "over the whole campaign" → every time/qualifier on a card needs its source row, or drop it
 
+## Civilian and militia dress (b02 Hà Nội 12/1972, 3/12/2026, R2)
+`Trooper` used to add the 1954 soldier kit (belt, canteen, chest pockets, webbing, pack, slung rifle) to EVERY figure, so a
+civilian crowd broke R2 even from behind. Now:
+- `troops.tsx`: `DressOpts.kit` = `"soldier1954"` (default, unchanged) | `"civilian"` | `"militia1972"` | `"medic"` | `"worker"`;
+  any non-soldier kit skips belt/canteen/pockets/webbing/porter bundle AND Trooper's pack + slung rifle. `DressOpts.garment`
+  hooks: `region` (repaint by bind-pose position: jacket hem below the waist, cuffs), `inflate` (cloth thickness), `smooth`
+  (Taubin smoothing of the cloth in the bind pose: hides the base body's pecs/shoulder blades/buttocks; skin untouched, seams
+  welded), `quilt` (stitched channels of a padded jacket, shader only), `extras` (collar, placket, pockets, headgear).
+  `Trooper.customPose(o, t)` runs your own IK after the clip and `lean`; the IK helpers (`ikArm`, `orientHand`, `curlFingers`,
+  `turnHead`, `boneLocal`, `hang`, `attachWorld`, `piece`, `torsoZ`...) are exported.
+- `civilians.tsx`: `<Civilian preset seed pos rotY action t dist? headgear? rifle? look?/>` and `<CivBike preset seed pos rotY dist/>`.
+  Presets (visual-spec §8): `man` (padded áo bông, mostly faded indigo, stand collar, 6 buttons, quilted), `daican` (cast-off
+  olive/khaki 4-pocket jacket, no insignia), `sweater` (grey-dyed shirt with the hand-knit sweater at the neck), `woman` (padded
+  jacket, black trousers, square headscarf tied under the chin, or hair bun), `militia` (civilian clothes + plain mũ cối, no
+  badge/leaves/armband; every 3rd seed a woman). `medic` (white coat) and `worker` (dark blue/olive + mũ cối) are **unverified
+  (§8.5): options only, never default**. `rifle` (militia, slung) uses the m44 as a stand-in: the 1972 militia rifle type is
+  unsourced → keep it OFF in the edit. Headgear: bare, cap, beret, scarf, bun, pith. Seed varies colours ±10%, hats, neck scarf.
+  Palette = §8.6 (olive, indigo, earth brown, faded black, khaki, grey); **no red**; no light-khaki trousers (read as bare legs).
+- Actions: `walk` (pass `dist` = metres walked: clip time = `gaitTime(dist / figureScale)`, feet do not slide; checked on a
+  12-frame run against ground ticks), `carry` (bundle hugged at the chest, both palms IK'd on its sides; bundle on spine_03),
+  `dig` (2.6 s cycle; the shovel is posed FROM the real right fist (`fistCentre`), the left hand grips the shaft at the
+  point nearest its shoulder, blade tip into the ground), `lookUp` (head turned up, slight lean back), `stand`; `CivBike` = the
+  1954 porter bike rig (`HaulBike` + pose "bike", hands on `gripRef`/`sackRef`).
+- Head pieces must avoid `SphereGeometry` with thetaLength in (0.45π, 0.6π): `upgradeFace` hides those as the old hair dome.
+  A dark tight headscarf reads as a bob haircut: keep scarf colours lighter than hair and draw the half-ring under the chin.
+- Lab: composition `CivLab` (`shot` lineup | extras | act | close | crowd | walk, `view` front | back | three4, `light` dusk | night).
+- **Parts 1/3/4: copy these files VERBATIM from the coordinator worktree** (do not edit them in a part worktree; send fixes to
+  the INBOX): `remotion/src/components/battle3d/troops.tsx` and `remotion/src/components/battle3d/civilians.tsx`
+  (optionally `remotion/src/episodes/b02/lab/CivLab.tsx` + its `<Composition id="CivLab">` line in `Root.tsx`). Example:
+  `git -C <part worktree> checkout claude/battle-3d-prototype-0c7913 -- remotion/src/components/battle3d/troops.tsx remotion/src/components/battle3d/civilians.tsx`.
+  Default figures (soldiers, porters) render exactly as before; only figures given a non-soldier `kit` change.
+
 ## Skill changelog
+- 3/12/2026: civilian and 1972 militia dress (`DressOpts.kit`/`garment`, `Trooper.customPose`, `civilians.tsx`, `CivLab`);
+  section "Civilian and militia dress" (INBOX Part 4 R2 row).
 - 3/12/2026: shared war-room map `map/warRoomMap.tsx` + data prep `scripts/warroom_map_prep.py` + `MapLab` (4 part maps redrawn);
   section "Shared war-room map"; CLAUDE.md map rule.
 - 2/12/2026 (late): Part 2 continued from `docs/handoff-b02.md`: `uyno-morning` built (overcast morning, strings of water-filled

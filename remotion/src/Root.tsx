@@ -15,6 +15,7 @@ import { WeaponsLineup } from "./episodes/b01/demo/WeaponsLineup";
 import { FaceLab } from "./episodes/b01/demo/FaceLab";
 import { AirLab } from "./episodes/b02/lab/AirLab";
 import { MapLab } from "./episodes/b02/lab/MapLab";
+import { CivLab } from "./episodes/b02/lab/CivLab";
 import { AirDemo, airFrames } from "./episodes/b02/demo/AirDemo";
 import { B02Part2 } from "./episodes/b02/part2/Part2";
 import { part2Frames } from "./episodes/b02/part2/script";
@@ -128,6 +129,7 @@ export const RemotionRoot: React.FC = () => {
         <Composition id="DbpProto" component={DbpProto} durationInFrames={DBP_PROTO_FRAMES} fps={30} width={1920} height={1080} defaultProps={{ only: "" }} />
         <Composition id="DbpDemo" component={DbpDemo} durationInFrames={demoFrames()} fps={30} width={1920} height={1080} defaultProps={{ quality: "high" as const, only: "" }} />
         <Composition id="AirLab" component={AirLab} durationInFrames={300} fps={30} width={1920} height={1080} defaultProps={{ part: "b52" as const, shot: "", quality: "standard" as const }} />
+        <Composition id="CivLab" component={CivLab} durationInFrames={150} fps={30} width={1920} height={1080} defaultProps={{ shot: "lineup" as const, view: "front" as const, light: "dusk" as const }} />
         <Composition id="MapLab" component={MapLab} durationInFrames={300} fps={30} width={1920} height={1080} defaultProps={{ shot: "p2" as const }} />
         <Composition id="AirDemo" component={AirDemo} durationInFrames={airFrames()} fps={30} width={1920} height={1080} defaultProps={{ quality: "high" as const, only: "" }} />
         <Composition id="AirDemoStandard" component={AirDemo} durationInFrames={airFrames()} fps={30} width={1920} height={1080} defaultProps={{ quality: "standard" as const, only: "" }} />

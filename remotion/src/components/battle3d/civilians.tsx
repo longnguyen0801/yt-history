@@ -1,0 +1,639 @@
+// Generic civilians and 1972 self-defence militia (tự vệ) for b02 Hà Nội, December 1972 (3/12/2026, R2).
+// Wraps `Trooper` (troops.tsx) with a non-soldier `dressOpts.kit`, so NO 1954 field kit (belt, canteen, chest pockets,
+// webbing, pack) is ever added. Garments are painted on the same continuous body by bind-pose position (hems below the
+// waist, long coats), inflated as cloth, and the padded jacket is quilted.
+// Never a real person: generic faces (faces.tsx), no names, no insignia, no badges, no armbands.
+// Colours, cuts, headgear follow episodes/b02-hanoi-1972/visual-spec.md §8 (3/12/2026): worn, faded, layered; men in an
+// indigo/olive padded jacket (áo bông) or a cast-off olive "đại cán" jacket (no insignia), hand-knit sweater worn UNDER a
+// grey-dyed shirt, dark neck scarf; women in a square headscarf tied under the chin and black trousers; plain mũ cối
+// (olive or light khaki), beret, soft peaked cap; strap sandals. NO red anywhere. Militia (tự vệ) = the same civilian
+// clothes + plain mũ cối, no badge, no leaf camouflage, no armband (§8.4). The rifle type is unsourced (§8.4: generic
+// wooden stock) -> `rifle` stays off. "medic" (white coat over the padded jacket) and "worker" (electrician/line repair,
+// dark blue/olive + mũ cối) are UNVERIFIED (§8.5): options only, never used by default.
+import React, { useCallback, useMemo, useRef } from "react";
+import * as THREE from "three";
+import { V3 } from "./Stage";
+import { rng, shade } from "./tex";
+import { buildWeapon } from "./weapons";
+import { upgradeFace } from "./faces";
+import { HaulBike, fistCentre } from "./kit2";
+import {
+  Trooper,
+  DressOpts,
+  Garment,
+  Region,
+  Surf,
+  hang,
+  attachWorld,
+  piece,
+  cm,
+  torsoZ,
+  tubeMesh,
+  dullBright,
+  boneLocal,
+  ikArm,
+  orientHand,
+  curlFingers,
+  turnHead,
+  gaitTime,
+} from "./troops";
+
+export type CivPreset = "man" | "daican" | "woman" | "sweater" | "medic" | "worker" | "militia";
+export type CivAction = "walk" | "stand" | "carry" | "dig" | "lookUp";
+export type Headgear = "bare" | "cap" | "beret" | "scarf" | "bun" | "pith";
+
+/** §8.6 palette (chosen for building, not measured): olive #5B5E3C, indigo #2F3A4A, earth brown #5A4632, faded black
+ *  #2A2826, khaki #9A8F6E, grey #6E6E68; no red. Varied ±10% per figure ("worn, faded"). */
+export const CIV_COLORS = {
+  padded: ["#2F3A4A", "#2F3A4A", "#344052", "#5B5E3C", "#5A4632", "#2A2826"], // áo bông: mostly faded indigo ("xanh sĩ lâm")
+  daican: ["#5B5E3C", "#666848", "#9A8F6E"], // cast-off officer's jacket, olive / khaki, faded
+  // (light khaki trousers read as bare legs at dusk: khaki only on jackets/helmets)
+  manTrousers: ["#5B5E3C", "#2F3A4A", "#2A2826", "#6E6E68", "#4A4632"],
+  womanJacket: ["#2F3A4A", "#5A4632", "#2A2826", "#5B5E3C", "#4A4744"],
+  womanTrousers: ["#1E1D1B", "#24221F"], // black
+  // square headscarf: brown, dark blue, faded black — kept lighter than hair, or it reads as a bob haircut
+  scarf: ["#5A4632", "#3A4658", "#4A4540", "#5E5246"],
+  neckScarf: ["#3A3733", "#2E3340", "#4A4038", "#55524C"],
+  shirtGrey: ["#6E6E68", "#76746C", "#64655F"], // grey-dyed shirt over a hand-knit sweater
+  knit: ["#4A4038", "#56504A", "#3E4450", "#5E5648"],
+  medicCoat: "#CFC9BA", // dusty white (unverified, §8.5)
+  worker: ["#2F3A4A", "#5B5E3C"], // unverified (§8.5)
+  cap: ["#55524C", "#3E3A36", "#2F3A4A"],
+  beret: ["#2A2826", "#2F3A4A", "#3A3733"],
+};
+/** pith helmet (mũ cối) colour: olive drab, no badge (militia; unit insignia not drawn) */
+export const PITH = ["#5B5E3C", "#626446", "#9A8F6E"];
+
+// ---- bind-pose heights of the base body (char_base_male.glb, metres, T-pose): pelvis 0.95, knee 0.54, spine_01 1.07,
+// spine_02 1.18, spine_03 1.31, neck 1.52, Head bone 1.60, shoulder joint 1.455, wrist x ±0.706 ----
+const smooth = (a: number, b: number, x: number) => {
+  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+type Cut = { hem: number; cuff: number; padded: number; quilt?: number; flare?: number };
+const CUTS: Record<"padded" | "paddedW" | "daican" | "sweater" | "coat" | "work", Cut> = {
+  // men's padded cotton jacket (áo bông): to the upper thigh, thick, stitched channels
+  padded: { hem: 0.8, cuff: 0.68, padded: 1, quilt: 24, flare: 0.012 },
+  // women's padded jacket: a little shorter and slimmer
+  paddedW: { hem: 0.84, cuff: 0.68, padded: 0.8, quilt: 26, flare: 0.008 },
+  // cast-off officer's jacket (áo đại cán): hip length, four pockets, turned-down collar, faded olive/khaki
+  daican: { hem: 0.86, cuff: 0.69, padded: 0.45 },
+  // grey-dyed shirt worn over a hand-knit sweater (§8.3), tucked out to the hip
+  sweater: { hem: 0.9, cuff: 0.69, padded: 0.45 },
+  // white medical coat to just above the knee
+  coat: { hem: 0.6, cuff: 0.69, padded: 0.35, flare: 0.016 },
+  // work jacket to the hip
+  work: { hem: 0.88, cuff: 0.69, padded: 0.4 },
+};
+// cloth thickness (m): loose wide trousers; jacket thicker by `padded`, flaring a little towards the hem
+const TROUSER_INF = (torso: number) => 0.019 + 0.008 * torso;
+const jacketInf = (cut: Cut, torso: number, y: number) => {
+  const flare = cut.flare && y < 1.0 ? cut.flare * smooth(1.0, cut.hem, y) : 0;
+  return 0.013 + 0.016 * torso + cut.padded * (0.014 + 0.016 * torso) + flare;
+};
+const garmentOf = (cut: Cut, extras: Garment["extras"]): Garment => ({
+  region: (bone: string, p: THREE.Vector3, def: Region): Region => {
+    // jacket hangs over the trousers down to the hem; sleeves cover the wrist (cuff)
+    if (def === "trousers" && /^(pelvis|thigh|root)/.test(bone) && p.y > cut.hem) return "jacket";
+    if (def === "trousers" && /^calf/.test(bone) && p.y > cut.hem) return "jacket";
+    if (def === "skin" && /^hand_/.test(bone) && Math.abs(p.x) < cut.cuff) return "jacket";
+    return def;
+  },
+  inflate: (kJ: number, kT: number, torso: number, p: THREE.Vector3) => kT * TROUSER_INF(torso) + kJ * jacketInf(cut, torso, p.y),
+  quilt: cut.quilt,
+  smooth: 8,
+  extras,
+});
+
+/** front of the dressed torso at height y (bind pose), cloth included */
+const frontAt = (surf: Surf, y: number, cut: Cut) => {
+  const z = torsoZ(surf, 0, y, true) ?? 0.12;
+  return z + jacketInf(cut, y > 1.0 ? 1 : 0.5, y) + 0.004;
+};
+const boneAtY = (y: number) => (y < 1.0 ? "pelvis" : y < 1.12 ? "spine_01" : y < 1.25 ? "spine_02" : "spine_03");
+
+/** buttoned front opening from the collar to the hem: a seam line (one tube per spine bone so it bends) and buttons */
+const placket = (o: THREE.Object3D, surf: Surf, cut: Cut, J: string, buttons: number, button = "#2A2723") => {
+  const top = 1.45, bot = cut.hem + 0.03;
+  const pts: THREE.Vector3[] = [];
+  for (let y = top; y >= bot - 1e-6; y -= 0.025) pts.push(new THREE.Vector3(0.006, y, frontAt(surf, y, cut)));
+  const seam = shade(J, 0.7).getStyle();
+  let cur: THREE.Vector3[] = [];
+  let bn = boneAtY(pts[0].y);
+  for (const p of pts) {
+    const b = boneAtY(p.y);
+    if (b !== bn && cur.length > 1) {
+      attachWorld(o, bn, tubeMesh([...cur, p], 0.0035, seam));
+      cur = [];
+    }
+    bn = b;
+    cur.push(p);
+  }
+  if (cur.length > 1) attachWorld(o, bn, tubeMesh(cur, 0.0035, seam));
+  for (let i = 0; i < buttons; i++) {
+    const y = top - 0.06 - ((top - 0.06 - (bot + 0.05)) * i) / Math.max(1, buttons - 1);
+    piece(o, boneAtY(y), new THREE.SphereGeometry(0.009, 8, 6), button, new THREE.Vector3(-0.012, y, frontAt(surf, y, cut) + 0.002), [0, 0, 0], 0.6);
+  }
+};
+/** stand collar of a padded jacket (an open short tube round the base of the neck) */
+const standCollar = (o: THREE.Object3D, J: string, r0 = 0.096, h = 0.07) => {
+  const g = new THREE.CylinderGeometry(r0, r0 + 0.008, h, 22, 1, true);
+  const m = new THREE.Mesh(g, cm(shade(J, 0.92).getStyle()));
+  (m.material as THREE.MeshStandardMaterial).side = THREE.DoubleSide;
+  m.castShadow = true;
+  m.scale.set(1.08, 1, 1.12);
+  m.position.set(0, 1.5, -0.02);
+  m.rotation.x = 0.2; // the neck leans forward a little
+  attachWorld(o, "spine_03", m);
+};
+/** ribbed round neck of a pullover, with a shirt collar showing above it */
+const crewNeck = (o: THREE.Object3D, J: string, shirt: string) => {
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.078, 0.014, 6, 22), cm(shade(J, 0.85).getStyle()));
+  ring.rotation.x = Math.PI / 2 - 0.2;
+  ring.scale.set(1.1, 1.22, 1);
+  ring.position.set(0, 1.475, -0.01);
+  attachWorld(o, "spine_03", ring);
+  for (const sx of [-1, 1]) piece(o, "spine_03", new THREE.BoxGeometry(0.05, 0.04, 0.008), shirt, new THREE.Vector3(sx * 0.03, 1.47, 0.07), [0.5, 0, sx * 0.55]);
+};
+/** turned-down lapels of an open coat */
+const lapels = (o: THREE.Object3D, surf: Surf, cut: Cut, J: string) => {
+  for (const sx of [-1, 1]) {
+    const y = 1.39;
+    piece(o, "spine_03", new THREE.BoxGeometry(0.07, 0.14, 0.008), shade(J, 0.94).getStyle(), new THREE.Vector3(sx * 0.05, y, frontAt(surf, y, cut) + 0.004), [0.12, 0, -sx * 0.32]);
+  }
+};
+
+// ---------- headgear (hung on the Head bone in the bind pose; Head bone at y 1.60, eyes ~1.70, crown ~1.81) ----------
+const lathe = (pts: [number, number][], c: string, seg = 28) => {
+  const m = new THREE.Mesh(new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), seg), cm(c, 0.85));
+  (m.material as THREE.MeshStandardMaterial).side = THREE.DoubleSide;
+  m.castShadow = true;
+  return m;
+};
+/** mũ cối: oval dome with a sloping brim all round, small vent knob on top; no badge */
+const pithHelmet = (c: string) => {
+  const g = new THREE.Group();
+  const shell = lathe([[0.0, 0.128], [0.04, 0.125], [0.075, 0.11], [0.1, 0.086], [0.116, 0.055], [0.122, 0.02], [0.124, 0.0], [0.15, -0.018], [0.172, -0.031], [0.18, -0.036]], c);
+  g.add(shell);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.004, 4, 36), cm(shade(c, 0.8).getStyle(), 0.8));
+  rim.rotation.x = Math.PI / 2;
+  rim.position.y = -0.036;
+  g.add(rim);
+  const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.018, 0.012, 10), cm(shade(c, 0.85).getStyle(), 0.8));
+  knob.position.y = 0.132;
+  g.add(knob);
+  g.scale.set(1, 1, 1.12);
+  return g;
+};
+/** soft cloth cap with a short peak */
+const clothCap = (c: string) => {
+  const g = new THREE.Group();
+  g.add(lathe([[0.0, 0.07], [0.06, 0.07], [0.098, 0.06], [0.108, 0.035], [0.104, 0.0]], c, 24));
+  const peak = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.006, 20, 1, false, -0.9, 1.8), cm(shade(c, 0.85).getStyle()));
+  peak.position.set(0, 0.002, 0.07);
+  peak.rotation.x = 0.22;
+  peak.scale.set(1.05, 1, 0.75);
+  g.add(peak);
+  g.scale.set(1, 1, 1.1);
+  return g;
+};
+/** headscarf over the hair and round the face, tied under the chin (opening at the front) */
+const scarf = (c: string) => {
+  const g = new THREE.Group();
+  // thetaLength 0.72π: NOT in the 0.45–0.6π range that upgradeFace hides as the old hair dome
+  const s = new THREE.Mesh(new THREE.SphereGeometry(0.126, 22, 16, Math.PI / 2 + 0.8, Math.PI * 2 - 1.6, 0, Math.PI * 0.8), cm(c));
+  (s.material as THREE.MeshStandardMaterial).side = THREE.DoubleSide;
+  s.scale.set(0.97, 1.12, 1.13);
+  s.castShadow = true;
+  g.add(s);
+  // band across the forehead (the square scarf covers the hairline); theta 0.3π: not the hidden hair-dome range
+  const top = new THREE.Mesh(new THREE.SphereGeometry(0.129, 22, 8, 0, Math.PI * 2, 0, Math.PI * 0.3), cm(c));
+  top.scale.set(1.0, 1.1, 1.13);
+  top.rotation.x = 0.45;
+  top.castShadow = true;
+  g.add(top);
+  // the cloth framing the face and passing under the chin (a lower half-ring round the face)
+  const chin = new THREE.Mesh(new THREE.TorusGeometry(0.098, 0.024, 8, 20, Math.PI * 1.15), cm(shade(c, 0.96).getStyle()));
+  chin.rotation.set(-0.25, 0, Math.PI - (Math.PI * 0.15) / 2);
+  chin.scale.set(0.95, 1.2, 1);
+  chin.position.set(0, -0.02, 0.045);
+  chin.castShadow = true;
+  g.add(chin);
+  const knot = new THREE.Mesh(new THREE.SphereGeometry(0.022, 10, 8), cm(shade(c, 0.9).getStyle()));
+  knot.position.set(0, -0.112, 0.07);
+  g.add(knot);
+  // the two loose corners under the knot, and the back corner of the folded square over the nape
+  for (const sx of [-1, 1]) {
+    const end = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.06, 0.008), cm(shade(c, 0.9).getStyle()));
+    end.position.set(sx * 0.014, -0.15, 0.072);
+    end.rotation.z = sx * 0.3;
+    g.add(end);
+  }
+  const tail = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.12, 3), cm(shade(c, 0.95).getStyle()));
+  tail.scale.set(1, 1, 0.25);
+  tail.rotation.set(Math.PI + 0.25, Math.PI / 6, 0);
+  tail.position.set(0, -0.08, -0.12);
+  g.add(tail);
+  return g;
+};
+const hairBun = () => {
+  const m = new THREE.Mesh(new THREE.SphereGeometry(0.042, 14, 10), cm("#15110E", 0.7));
+  m.scale.set(1.15, 0.9, 0.85);
+  return m;
+};
+
+/** what a figure wears: preset + seed-based variation of colours and headgear */
+export type CivLook = {
+  preset: CivPreset;
+  female: boolean;
+  jacket: string;
+  trousers: string;
+  headgear: Headgear;
+  hat: string;
+  cut: Cut;
+  /** dark wool neck scarf (§8.3), or null */
+  neck: string | null;
+  /** knit colour showing at the neck under a shirt (sweater preset) */
+  knit?: string;
+};
+export const civLook = (preset: CivPreset, seed: number, headgear?: Headgear): CivLook => {
+  const r = rng(seed * 17 + 3);
+  const pick = <T,>(a: T[]) => a[Math.floor(r() * a.length) % a.length];
+  const tone = (c: string) => shade(c, 0.88 + r() * 0.22).getStyle();
+  const manHat = (): Headgear => {
+    const x = r();
+    return x < 0.35 ? "bare" : x < 0.6 ? "pith" : x < 0.8 ? "beret" : "cap";
+  };
+  const hatCol = (h: Headgear) => (h === "pith" ? tone(pick(PITH)) : h === "beret" ? pick(CIV_COLORS.beret) : h === "scarf" ? tone(pick(CIV_COLORS.scarf)) : h === "bun" ? "#15110E" : pick(CIV_COLORS.cap));
+  const neck = () => (r() < 0.4 ? tone(pick(CIV_COLORS.neckScarf)) : null);
+  let L: Omit<CivLook, "hat">;
+  switch (preset) {
+    case "woman":
+      L = { preset, female: true, jacket: tone(pick(CIV_COLORS.womanJacket)), trousers: pick(CIV_COLORS.womanTrousers), headgear: headgear ?? (r() < 0.8 ? "scarf" : "bun"), cut: CUTS.paddedW, neck: null };
+      break;
+    case "daican":
+      L = { preset, female: false, jacket: tone(pick(CIV_COLORS.daican)), trousers: tone(pick(CIV_COLORS.manTrousers.slice(1))), headgear: headgear ?? manHat(), cut: CUTS.daican, neck: neck() };
+      break;
+    case "sweater":
+      L = { preset, female: false, jacket: tone(pick(CIV_COLORS.shirtGrey)), trousers: tone(pick(CIV_COLORS.manTrousers)), headgear: headgear ?? manHat(), cut: CUTS.sweater, neck: neck(), knit: tone(pick(CIV_COLORS.knit)) };
+      break;
+    case "medic":
+      L = { preset, female: seed % 2 === 0, jacket: CIV_COLORS.medicCoat, trousers: tone(pick(CIV_COLORS.manTrousers)), headgear: headgear ?? (seed % 2 === 0 ? "bun" : "bare"), cut: CUTS.coat, neck: null };
+      break;
+    case "worker": {
+      const c = pick(CIV_COLORS.worker);
+      L = { preset, female: false, jacket: tone(c), trousers: tone(c), headgear: headgear ?? "pith", cut: CUTS.work, neck: null };
+      break;
+    }
+    case "militia": {
+      const f = seed % 3 === 0;
+      L = { preset, female: f, jacket: tone(pick(f ? CIV_COLORS.womanJacket : CIV_COLORS.padded)), trousers: f ? pick(CIV_COLORS.womanTrousers) : tone(pick(CIV_COLORS.manTrousers)), headgear: headgear ?? "pith", cut: f ? CUTS.paddedW : CUTS.padded, neck: f ? null : neck() };
+      break;
+    }
+    default:
+      L = { preset, female: false, jacket: tone(pick(CIV_COLORS.padded)), trousers: tone(pick(CIV_COLORS.manTrousers)), headgear: headgear ?? manHat(), cut: CUTS.padded, neck: neck() };
+  }
+  return { ...L, hat: hatCol(L.headgear) };
+};
+
+/** four patch pockets with flaps of a cast-off officer's jacket (no insignia, no shoulder straps drawn) */
+const fourPockets = (o: THREE.Object3D, surf: Surf, cut: Cut, J: string) => {
+  const c = shade(J, 0.9).getStyle(), f = shade(J, 0.8).getStyle();
+  for (const sx of [-1, 1]) {
+    for (const [y, w, h] of [[1.36, 0.1, 0.11], [cut.hem + 0.12, 0.14, 0.15]] as const) {
+      const x = sx * (y > 1.2 ? 0.085 : 0.1);
+      const z = (torsoZ(surf, x, y, true) ?? 0.12) + jacketInf(cut, y > 1.0 ? 1 : 0.5, y) + 0.005;
+      piece(o, boneAtY(y), new THREE.BoxGeometry(w, h, 0.01), c, new THREE.Vector3(x, y, z));
+      piece(o, boneAtY(y), new THREE.BoxGeometry(w + 0.01, 0.035, 0.012), f, new THREE.Vector3(x, y + h / 2 - 0.012, z + 0.004));
+    }
+  }
+};
+/** turned-down collar of a jacket */
+const foldCollar = (o: THREE.Object3D, J: string) => {
+  const col = new THREE.Mesh(new THREE.TorusGeometry(0.082, 0.015, 6, 20), cm(shade(J, 0.9).getStyle()));
+  col.rotation.x = Math.PI / 2 - 0.25;
+  col.scale.set(1.1, 1.25, 1);
+  col.position.set(0, 1.47, -0.005);
+  attachWorld(o, "spine_03", col);
+  for (const sx of [-1, 1]) piece(o, "spine_03", new THREE.BoxGeometry(0.065, 0.055, 0.012), shade(J, 0.9).getStyle(), new THREE.Vector3(sx * 0.04, 1.44, 0.085), [0.35, 0, sx * 0.5]);
+};
+/** wool scarf wound round the neck, one end hanging down the front */
+const neckScarf = (o: THREE.Object3D, c: string) => {
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.085, 0.03, 8, 22), cm(c));
+  ring.rotation.x = Math.PI / 2 - 0.2;
+  ring.scale.set(1.08, 1.2, 1);
+  ring.position.set(0, 1.5, -0.02);
+  ring.castShadow = true;
+  attachWorld(o, "spine_03", ring);
+  // the end tucked into the jacket front (a short visible fold, not a flap standing off the chest)
+  piece(o, "spine_03", new THREE.BoxGeometry(0.055, 0.1, 0.018), shade(c, 0.95).getStyle(), new THREE.Vector3(0.04, 1.43, 0.115), [0.35, 0, 0.08]);
+};
+/** soft beret (mũ nồi) */
+const beret = (c: string) => {
+  const m = new THREE.Mesh(new THREE.SphereGeometry(0.12, 18, 10), cm(c));
+  m.scale.set(1.0, 0.38, 1.05);
+  m.position.set(0.012, 0.02, -0.01);
+  m.rotation.z = -0.12;
+  m.castShadow = true;
+  const g = new THREE.Group();
+  g.add(m);
+  return g;
+};
+
+/** the dress options for a look: kit (no soldier gear), colours, garment painting + extras (collar, buttons, headgear) */
+export const civDress = (L: CivLook, seed: number, more?: (o: THREE.Object3D, surf: Surf) => void, rifle = false): DressOpts => {
+  const kit = L.preset === "militia" ? "militia1972" : L.preset === "medic" ? "medic" : L.preset === "worker" ? "worker" : "civilian";
+  const extras: Garment["extras"] = (o, { surf, J }) => {
+    // a woman's face: no stubble (upgradeFace runs once: Trooper's own later call is a no-op)
+    if (L.female) upgradeFace(o, { seed, stubble: 0 });
+    if (L.cut === CUTS.padded || L.cut === CUTS.paddedW) {
+      standCollar(o, J, L.female ? 0.09 : 0.096);
+      placket(o, surf, L.cut, J, L.female ? 5 : 6);
+    } else if (L.cut === CUTS.daican) {
+      foldCollar(o, J);
+      placket(o, surf, L.cut, J, 5);
+      fourPockets(o, surf, L.cut, J);
+    } else if (L.cut === CUTS.sweater) {
+      // grey-dyed shirt with the hand-knit sweater showing at the neck
+      crewNeck(o, L.knit ?? "#4A4038", shade(J, 0.95).getStyle());
+      placket(o, surf, L.cut, J, 5, "#8A877E");
+    } else if (L.cut === CUTS.coat) {
+      lapels(o, surf, L.cut, J);
+      placket(o, surf, L.cut, J, 4, "#B5AF9F");
+    }
+    if (L.neck) neckScarf(o, L.neck);
+    const hg = L.headgear;
+    if (hg === "pith") hang(o, "Head", pithHelmet(L.hat), [0, 0.158, -0.008]);
+    else if (hg === "cap") hang(o, "Head", clothCap(L.hat), [0, 0.158, -0.01]);
+    else if (hg === "beret") hang(o, "Head", beret(L.hat), [0, 0.175, -0.012]);
+    else if (hg === "scarf") hang(o, "Head", scarf(L.hat), [0, 0.105, -0.004]);
+    else if (hg === "bun") hang(o, "Head", hairBun(), [0, 0.075, -0.125]);
+    if (rifle) {
+      // slung across the back, muzzle up (no hands on it). §8.4: militia carried an infantry rifle, TYPE UNSOURCED
+      // (generic wooden stock, no bayonet detail, no AK). Stand-in model: weapons.tsx "m44" -> keep `rifle` off in the edit.
+      const g = new THREE.Group();
+      const w = buildWeapon("m44");
+      dullBright(w);
+      w.scale.x = -1;
+      w.rotation.x = -Math.PI / 2;
+      w.position.y = 0.05;
+      g.add(w);
+      g.rotation.z = -0.32;
+      hang(o, "spine_03", g, [0, -0.08, -0.2]);
+    }
+    more?.(o, surf);
+  };
+  // the work jacket gets the plain shirt collar + placket of DressOpts.collar
+  return { kit, jacket: L.jacket, trousers: L.trousers, collar: L.preset === "worker", garment: garmentOf(L.cut, extras) };
+};
+
+/** figure scale exactly as Trooper computes it (for gait: stride grows with the figure) */
+export const civScale = (seed: number, scale = 1) => scale * (0.95 + ((seed * 37) % 10) * 0.01);
+
+const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+const loc = (o: THREE.Object3D, w: THREE.Vector3) => o.worldToLocal(w.clone());
+
+// ---------- carry: a cloth bundle hugged in front of the chest, both palms on its sides ----------
+const BUNDLE = { w: 0.4, h: 0.26, d: 0.24 };
+const addBundle = (o: THREE.Object3D, surf: Surf, color: string) => {
+  const y = 1.24;
+  const z = frontAt(surf, y, CUTS.padded) + BUNDLE.d / 2 - 0.005;
+  const geo = new THREE.CapsuleGeometry(BUNDLE.h / 2, BUNDLE.w - BUNDLE.h, 6, 16);
+  geo.rotateZ(Math.PI / 2);
+  geo.scale(1, 1, BUNDLE.d / BUNDLE.h);
+  const m = new THREE.Mesh(geo, cm(color));
+  m.castShadow = true;
+  m.position.set(0, y, z);
+  const g = new THREE.Group();
+  g.name = "civBundle";
+  g.position.set(0, y, z);
+  m.position.set(0, 0, 0);
+  g.add(m);
+  // tied corners on top
+  const knot = new THREE.Mesh(new THREE.SphereGeometry(0.035, 10, 8), cm(shade(color, 0.85).getStyle()));
+  knot.position.set(0, BUNDLE.h / 2 - 0.005, 0);
+  knot.scale.set(1.3, 0.8, 1);
+  g.add(knot);
+  attachWorld(o, "spine_03", g);
+};
+const carryPose = (o: THREE.Object3D) => {
+  const b = o.getObjectByName("civBundle");
+  if (!b) return;
+  b.updateWorldMatrix(true, false);
+  const c = loc(o, b.getWorldPosition(V(0, 0, 0)));
+  const q = o.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(b.getWorldQuaternion(new THREE.Quaternion()));
+  const X = V(1, 0, 0).applyQuaternion(q), Y = V(0, 1, 0).applyQuaternion(q), Z = V(0, 0, 1).applyQuaternion(q);
+  for (const s of ["l", "r"] as const) {
+    const sx = s === "l" ? 1 : -1;
+    // palm on the side of the bundle, a little below its middle; fingers forward and down round it
+    const palmC = c.clone().addScaledVector(X, sx * (BUNDLE.w / 2 - 0.02)).addScaledVector(Y, -0.04).addScaledVector(Z, 0.0);
+    const P = X.clone().multiplyScalar(-sx);
+    const F = Z.clone().addScaledVector(Y, -0.35).normalize();
+    const wrist = palmC.clone().addScaledVector(F, -0.075).addScaledVector(P, -0.028);
+    const sh = boneLocal(o, `upperarm_${s}`);
+    ikArm(o, s, wrist.toArray() as V3, sh.clone().add(V(sx * 0.2, -0.45, -0.2)).toArray() as V3, 0);
+    orientHand(o, s, F, P);
+    curlFingers(o, s, 0.35);
+  }
+};
+
+// ---------- dig: two hands on a shovel; the shovel follows the real fist (never a hand holding air) ----------
+const SHOVEL_L = 1.1;
+export const DIG_PERIOD = 2.6;
+const addShovel = (o: THREE.Object3D) => {
+  // built along +y from the blade tip (y = 0) to the end of the handle (y = L)
+  const g = new THREE.Group();
+  g.name = "civShovel";
+  const wood = cm("#6E5236", 0.8), steel = cm("#4A4B4C", 0.55);
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.018, SHOVEL_L - 0.22, 8), wood);
+  shaft.position.y = 0.22 + (SHOVEL_L - 0.22) / 2;
+  shaft.castShadow = true;
+  const bladeShape = new THREE.Shape();
+  bladeShape.moveTo(-0.11, 0.26);
+  bladeShape.lineTo(0.11, 0.26);
+  bladeShape.lineTo(0.105, 0.06);
+  bladeShape.quadraticCurveTo(0.06, -0.01, 0, -0.0);
+  bladeShape.quadraticCurveTo(-0.06, -0.01, -0.105, 0.06);
+  bladeShape.closePath();
+  const blade = new THREE.Mesh(new THREE.ExtrudeGeometry(bladeShape, { depth: 0.004, bevelEnabled: false }), steel);
+  blade.position.z = -0.012;
+  blade.castShadow = true;
+  const socket = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.03, 0.09, 8), steel);
+  socket.position.y = 0.27;
+  g.add(shaft, blade, socket);
+  o.add(g);
+};
+type DigKey = { u: number; hand: V3; tip: V3; lean: number };
+// hand = right fist relative to the right shoulder (character space, facing +z, right = -x); tip = blade tip, absolute
+const DIG_KEYS: DigKey[] = [
+  { u: 0.0, hand: [0.1, -0.36, 0.22], tip: [-0.04, 0.14, 0.78], lean: 0.42 },
+  { u: 0.24, hand: [0.1, -0.42, 0.28], tip: [-0.04, -0.1, 0.76], lean: 0.58 },
+  { u: 0.42, hand: [0.06, -0.3, 0.1], tip: [-0.04, -0.06, 0.8], lean: 0.5 },
+  { u: 0.62, hand: [0.06, -0.3, 0.16], tip: [-0.1, 0.32, 0.8], lean: 0.44 },
+  { u: 0.8, hand: [0.0, -0.3, 0.16], tip: [-0.55, 0.42, 0.58], lean: 0.4 },
+  { u: 1.0, hand: [0.1, -0.36, 0.22], tip: [-0.04, 0.14, 0.78], lean: 0.42 },
+];
+const digKey = (tt: number) => {
+  const u = (((tt / DIG_PERIOD) % 1) + 1) % 1;
+  let i = 0;
+  while (i < DIG_KEYS.length - 2 && u > DIG_KEYS[i + 1].u) i++;
+  const a = DIG_KEYS[i], b = DIG_KEYS[i + 1];
+  const k = smooth(0, 1, (u - a.u) / (b.u - a.u));
+  const mix = (p: V3, q: V3): V3 => [p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k, p[2] + (q[2] - p[2]) * k];
+  return { hand: mix(a.hand, b.hand), tip: mix(a.tip, b.tip), lean: a.lean + (b.lean - a.lean) * k };
+};
+export const digLean = (tt: number) => digKey(tt).lean;
+/** fist round a shaft along D: fingers across the shaft, palm towards `toward`; returns the wrist target for a hole at H */
+const gripOn = (o: THREE.Object3D, s: "l" | "r", H: THREE.Vector3, D: THREE.Vector3, toward: THREE.Vector3, pole: THREE.Vector3) => {
+  const P = toward.clone().addScaledVector(D, -toward.dot(D)).normalize();
+  let F = new THREE.Vector3().crossVectors(P, D).normalize();
+  // right hand's fingers point to the body's left (+x), left hand's to the right
+  if ((s === "r" && F.x < 0) || (s === "l" && F.x > 0)) F = F.negate();
+  const wrist = H.clone().addScaledVector(F, -0.075).addScaledVector(P, -0.03);
+  ikArm(o, s, wrist.toArray() as V3, pole.toArray() as V3, 0);
+  orientHand(o, s, F, P);
+  curlFingers(o, s, 0.95);
+};
+const digPose = (o: THREE.Object3D, tt: number) => {
+  const sh = o.getObjectByName("civShovel");
+  if (!sh) return;
+  o.updateWorldMatrix(true, true);
+  const k = digKey(tt);
+  const shR = boneLocal(o, "upperarm_r"), shL = boneLocal(o, "upperarm_l");
+  const chest = shR.clone().add(shL).multiplyScalar(0.5).add(V(0, -0.15, 0));
+  // 1) right fist toward its key target
+  const tip = V(...k.tip);
+  const H0 = shR.clone().add(V(...k.hand));
+  const D0 = tip.clone().sub(H0).normalize();
+  gripOn(o, "r", H0, D0, chest.clone().sub(H0), shR.clone().add(V(-0.4, -0.3, -0.25)));
+  o.updateWorldMatrix(true, true);
+  // 2) the shovel hangs from where the fist really is
+  const fr = fistCentre(o, "r");
+  const Hr = fr ? loc(o, fr) : H0;
+  const D = tip.clone().sub(Hr).normalize();
+  const top = Hr.clone().addScaledVector(D, -0.05);
+  const tipNow = top.clone().addScaledVector(D, SHOVEL_L);
+  sh.position.copy(tipNow);
+  sh.quaternion.setFromUnitVectors(V(0, 1, 0), D.clone().negate());
+  // blade face towards the digger (rotate about the shaft so the blade's +z faces the body side)
+  {
+    const bz = V(0, 0, 1).applyQuaternion(sh.quaternion);
+    const want = chest.clone().sub(tipNow);
+    want.addScaledVector(D, -want.dot(D)).normalize();
+    bz.addScaledVector(D, -bz.dot(D)).normalize();
+    const ang = Math.atan2(new THREE.Vector3().crossVectors(bz, want).dot(D.clone().negate()), bz.dot(want));
+    sh.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(D.clone().negate(), ang));
+  }
+  sh.updateWorldMatrix(false, true);
+  // 3) left hand on the shaft, at the point nearest its shoulder (within the lower half of the handle)
+  const rel = shL.clone().sub(top);
+  const s = Math.min(0.62, Math.max(0.3, rel.dot(D)));
+  const Hl = top.clone().addScaledVector(D, s);
+  gripOn(o, "l", Hl, D, chest.clone().sub(Hl), shL.clone().add(V(0.45, -0.35, -0.1)));
+};
+
+export const Civilian: React.FC<{
+  preset: CivPreset;
+  seed?: number;
+  pos: V3;
+  rotY?: number;
+  action?: CivAction;
+  /** seconds (stand, dig, lookUp; also the clip clock if `dist` is not given) */
+  t: number;
+  /** metres walked so far (walk, carry): the clip runs at exactly the walking speed, no foot sliding */
+  dist?: number;
+  headgear?: Headgear;
+  /** militia only: carbine slung on the back (unsourced model: keep off until sourced) */
+  rifle?: boolean;
+  /** lookUp: world point the head turns to (default: high in front) */
+  look?: V3;
+  scale?: number;
+  /** extra forward lean (rad) */
+  lean?: number;
+}> = ({ preset, seed = 1, pos, rotY = 0, action = "walk", t, dist, headgear, rifle = false, look, scale = 1, lean = 0 }) => {
+  const L = useMemo(() => civLook(preset, seed, headgear), [preset, seed, headgear]);
+  const dressOpts = useMemo(
+    () =>
+      civDress(
+        L,
+        seed,
+        (o, surf) => {
+          if (action === "carry") addBundle(o, surf, ["#6B5E4A", "#4F5560", "#5E5348"][seed % 3]);
+          if (action === "dig") addShovel(o);
+        },
+        rifle && preset === "militia",
+      ),
+    [L, seed, action, rifle, preset],
+  );
+  const s = civScale(seed, scale);
+  const walking = action === "walk" || action === "carry";
+  const clip = walking ? "Walk_Loop" : "Idle_Loop";
+  const ct = walking ? (dist !== undefined ? gaitTime("Walk_Loop", dist / s) : t) : action === "dig" ? t * 0.5 : t;
+  const lookRef = useRef(look);
+  lookRef.current = look;
+  const customPose = useCallback(
+    (o: THREE.Object3D) => {
+      if (action === "carry") carryPose(o);
+      else if (action === "dig") digPose(o, t);
+      else if (action === "lookUp") {
+        const w = lookRef.current ? V(...lookRef.current) : o.localToWorld(V(0, 9, 7));
+        turnHead(o, w.toArray() as V3, 0.85);
+      }
+    },
+    [action, t],
+  );
+  const leanNow = lean + (action === "dig" ? digLean(t) : action === "carry" ? 0.06 : action === "lookUp" ? -0.06 : 0);
+  return (
+    <Trooper
+      side="pavn"
+      pos={pos}
+      rotY={rotY}
+      clip={clip}
+      t={ct}
+      seed={seed}
+      hat={false}
+      kit={false}
+      scale={scale * (L.female ? 0.95 : 1)}
+      dressOpts={dressOpts}
+      lean={leanNow}
+      customPose={action === "walk" || action === "stand" ? undefined : customPose}
+    />
+  );
+};
+
+/** a civilian pushing a loaded bicycle, walking on its left (same rig as the 1954 porters: hands IK'd on `gripRef`/`sackRef`) */
+export const CivBike: React.FC<{ preset?: CivPreset; seed?: number; pos: V3; rotY?: number; dist: number; headgear?: Headgear; sackColor?: string }> = ({
+  preset = "man",
+  seed = 2,
+  pos,
+  rotY = 0,
+  dist,
+  headgear,
+  sackColor = "#8C7F66",
+}) => {
+  const gripRef = useRef<THREE.Object3D>(null);
+  const sackRef = useRef<THREE.Object3D>(null);
+  const reach = useMemo(() => ({ l: gripRef, r: sackRef }), []);
+  const L = useMemo(() => civLook(preset, seed, headgear), [preset, seed, headgear]);
+  const dressOpts = useMemo(() => civDress(L, seed), [L, seed]);
+  const sc = L.female ? 0.95 : 1;
+  const s = civScale(seed, sc);
+  return (
+    <group position={pos} rotation={[0, rotY, 0]}>
+      <group position={[0, 0, dist]}>
+        <HaulBike
+          dist={dist}
+          gripRef={gripRef}
+          sackRef={sackRef}
+          sack={
+            <mesh position={[0.25, 0.8, -0.1]} rotation={[Math.PI / 2, 0, 0.07]} scale={[0.8, 1, 1.1]} castShadow>
+              <capsuleGeometry args={[0.16, 0.48, 6, 12]} />
+              <meshStandardMaterial color={sackColor} roughness={0.95} />
+            </mesh>
+          }
+        />
+        <Trooper reach={reach} side="pavn" pos={[0.5, 0, 0.1]} clip="Walk_Loop" t={gaitTime("Walk_Loop", dist / s)} seed={seed} pose="bike" lean={0.22} hat={false} kit={false} scale={sc} dressOpts={dressOpts} />
+      </group>
+    </group>
+  );
+};
