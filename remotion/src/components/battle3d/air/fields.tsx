@@ -495,7 +495,8 @@ export const UYNO_STRINGS: CraterString[] = [
   { from: [130, -90], dir: -0.62, n: 26, step: 17, seed: 4 },
   { from: [-110, -180], dir: -0.4, n: 24, step: 16, seed: 5 },
   // more strings crossing at other angles further out (several cells' sticks overlapping)
-  ...Array.from({ length: 9 }, (_, i) => {
+  // "more than five thousand craters" (line 36): many overlapping sticks across the whole view (QA 2/12: ~6 visible read as too few)
+  ...Array.from({ length: 26 }, (_, i) => {
     const R = rng(500 + i);
     return { from: [-260 + R() * 560, -60 - R() * 420] as [number, number], dir: -1.2 + R() * 2.4, n: 18 + Math.floor(R() * 14), step: 14 + R() * 5, seed: 10 + i };
   }),
@@ -555,4 +556,56 @@ export const Craters: React.FC<{ strings?: CraterString[]; water?: string }> = (
       <primitive object={meshes.clods} />
     </>
   );
+};
+
+// ---------------------------------------------------------------------------------------------------------------
+// Near-field detail for eye-height shots (owner 2/12/2026 on Phù Lỗ at 5:56: "bland, nothing in it"):
+// rice stubble (rạ) left in rows after the 10th-month harvest, and low ground mist drifting over the paddies at night.
+/** Stubble tufts in rows over the paddies near the camera (|x - dike| > 6 m, z from z0 to z1). Instanced crossed cards. */
+export const Stubble: React.FC<{ z0?: number; z1?: number; width?: number; seed?: number; color?: string }> = ({ z0 = 20, z1 = -160, width = 70, seed = 3, color = "#968A6C" }) => {
+  const im = useMemo(() => {
+    const r = rng(seed * 13 + 5);
+    const pts: [number, number, number, number][] = [];
+    for (let z = z0; z > z1; z -= 0.55 + r() * 0.1) {
+      const dk = dikeX(z);
+      for (let x = -width; x < width; x += 0.45 + r() * 0.15) {
+        if (Math.abs(x) < DIKE_TOP / 2 + DIKE_RUN + 2) continue;
+        if (r() < 0.18) continue; // gaps, trampled patches
+        pts.push([dk + x + (r() - 0.5) * 0.12, z + (r() - 0.5) * 0.12, 0.16 + r() * 0.1, r() * 3]);
+      }
+    }
+    // a tuft (khóm rạ): 9 thin cut stems from one root, fanning out a little (not a solid cone: read as stakes at eye height)
+    const g = new THREE.BufferGeometry();
+    const v: number[] = [];
+    const rb = rng(seed + 77);
+    for (let k = 0; k < 9; k++) {
+      const a = (k / 9) * Math.PI * 2 + rb() * 0.5, d = 0.02 + rb() * 0.03, lean = 0.12 + rb() * 0.25, w = 0.006;
+      const bx = Math.cos(a) * d, bz = Math.sin(a) * d, tx = bx + Math.cos(a) * lean, tz = bz + Math.sin(a) * lean, h = 0.75 + rb() * 0.35;
+      const px = -Math.sin(a) * w, pz = Math.cos(a) * w;
+      v.push(bx - px, 0, bz - pz, bx + px, 0, bz + pz, tx + px, h, tz + pz, bx - px, 0, bz - pz, tx + px, h, tz + pz, tx - px, h, tz - pz);
+    }
+    g.setAttribute("position", new THREE.Float32BufferAttribute(v, 3));
+    g.computeVertexNormals();
+    const mesh = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ color, roughness: 1, side: THREE.DoubleSide }), pts.length);
+    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), p = new THREE.Vector3(), e = new THREE.Euler();
+    pts.forEach(([x, z, h, ry], i) => mesh.setMatrixAt(i, m.compose(p.set(x, 0, z), q.setFromEuler(e.set((ry - 1.5) * 0.08, ry, 0)), sc.set(h, h, h))));
+    mesh.instanceMatrix.needsUpdate = true;
+    return mesh;
+  }, [z0, z1, width, seed, color]);
+  return <primitive object={im} />;
+};
+
+/** Low ground mist: soft pale sprites lying 1–6 m over the paddies, drifting slowly sideways (deterministic from t). */
+export const GroundMist: React.FC<{ t: number; z0?: number; z1?: number; width?: number; n?: number; alpha?: number; color?: string; seed?: number }> = ({
+  t, z0 = -30, z1 = -700, width = 500, n = 90, alpha = 0.16, color = "#8A96AE", seed = 6,
+}) => {
+  const R = rng(seed);
+  const items: Particle[] = [];
+  const col = new THREE.Color(color);
+  for (let i = 0; i < n; i++) {
+    const x0 = (R() - 0.5) * 2 * width, z = z0 + (z1 - z0) * R(), sz = 40 + R() * 70;
+    const x = ((x0 + t * (0.8 + R() * 0.6) + width) % (2 * width)) - width;
+    items.push({ p: [x, 2 + R() * 4, z], size: sz, rot: R() * 6, alpha: alpha * (0.5 + R() * 0.5), variant: Math.floor(R() * 4), col });
+  }
+  return <SpriteCloud items={items} kind="smoke" max={n} selfLit />;
 };

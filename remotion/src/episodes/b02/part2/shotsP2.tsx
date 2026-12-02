@@ -8,6 +8,7 @@ import { F4, MiG21, OnPath, Vortices, F4_TIPS, MIG21_TIPS } from "../../../compo
 import { maneuver, level, breakTurn, Maneuver } from "../../../components/battle3d/air/maneuvers";
 import { CamPose, PoseCam } from "../../../components/battle3d/air/camera";
 import { Air, Env, DECK } from "../demo/shotsAir";
+import { PointGlint } from "../demo/shotsCombat";
 import { ALT, MOON_DIR, MoonLights, NightEnv, SPEED, rel, useT } from "../demo/kit";
 
 const HI = 9700;
@@ -25,14 +26,17 @@ const ManJet: React.FC<{ kind: "mig" | "f4"; m: Maneuver; t: number; ab?: number
   );
 };
 
-// F-3: behind the MiG, the F-4 a growing light ahead, closing head-on (the reverse of ShotHeadOn's camera)
+// F-3: behind the MiG on a long lens, the F-4 a growing light ahead (moon glint), then a shape, closing head-on; it flashes
+//      past at the very end of the shot (the reverse of ShotHeadOn's camera). QA b02-p2-late #9: the old 44° lens never
+//      showed the F-4 at all.
+const HM_PASS = 1.72;
 const HM_MIG = linePath([0, HI, 0], [0, 0, 1], 290);
-const HM_F4 = linePath([14, HI - 6, 290 * 2.2 + 250 * 2.2], [0, 0, -1], 250);
+const HM_F4 = linePath([14, HI - 6, (290 + 250) * HM_PASS], [0, 0, -1], 250);
 export const ShotHeadOnMig: React.FC<{ dur: number }> = ({ dur }) => {
   const t = useT(0);
   const cam = (tt: number): CamPose => {
     const p = HM_MIG(tt);
-    return { pos: p.clone().add(new THREE.Vector3(4, 2.2, -19)), look: p.clone().add(new THREE.Vector3(0, 0, 300)).lerp(HM_F4(tt), 0.2), fov: 44 };
+    return { pos: p.clone().add(new THREE.Vector3(5, 3.4, -72)), look: p.clone().add(new THREE.Vector3(2, 2.5, 400)), fov: 16 };
   };
   return (
     <Air dur={dur} exposure={1.45} bloom={0.5} near={0.5}>
@@ -46,6 +50,7 @@ export const ShotHeadOnMig: React.FC<{ dur: number }> = ({ dur }) => {
       <OnPath path={HM_F4} t={t}>
         <F4 t={t} ab={0.4} detail="high" tanks={false} navLights={false} />
       </OnPath>
+      {t < HM_PASS - 0.3 ? <PointGlint path={HM_F4} t={t} /> : null}
     </Air>
   );
 };

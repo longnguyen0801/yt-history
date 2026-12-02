@@ -1016,32 +1016,47 @@ const PursuitShot: React.FC<P> = ({ quality }) => {
     </AbsoluteFill>
   );
 };
+// ---- reverse (line 28, "the F-4 crews search with radar, ahead of the bomber stream"): camera ahead of an F-4 pair,
+//      looking back past them; the cell's contrails stretch behind them kilometres back (QA b02-p2-late #8: the old
+//      back-seat view was 40% canopy ring and did not read). Two-ship in trail, crews in the cockpits; no radar beam drawn (R9).
+const REV = (() => {
+  const H = 10350, v = 250;
+  const f4a = linePath([0, H, 0], [0, 0, 1], v);
+  const f4b = linePath([-75, H + 18, -110], [0, 0, 1], v);
+  // the cell 3–4 km behind, 350 m lower, slower: the escorts open the gap ahead of it
+  const cell = [0, 1, 2].map((i) => linePath([900 + 160 * i, H - 650 - 20 * i, -2600 - 500 * i], [0, 0, 1], 230));
+  return { H, f4a, f4b, cell };
+})();
 const ReverseShot: React.FC<P> = ({ quality }) => {
   const frame = useCurrentFrame();
   const { fps, durationInFrames } = useVideoConfig();
   const t = frame / fps;
   const det = quality === "standard" ? "standard" : "high";
   const camFn: CamFn = (tt) => {
-    // the back-seater's eyes, looking back over the right shoulder at the MiG closing from behind-low; canopy frame in front
-    const pf = PUR.f4.pose(tt), pm = PUR.mig.pose(tt);
-    const pos = new THREE.Vector3(-0.18, 1.02, 2.55).applyQuaternion(pf.quat).add(pf.pos);
-    const up = Y.clone().applyQuaternion(pf.quat);
-    const look = pm.pos.clone().lerp(new THREE.Vector3(-6, -2, -30).applyQuaternion(pf.quat).add(pf.pos), 0.35);
-    return { pos, look: look.add(shake(tt, shakeK(pf) * 0.6, 8)), up, fov: 62 };
+    // ahead-right of the lead, a little above, drifting back along it (the lead slides toward frame centre)
+    const pa = REV.f4a(tt);
+    const pos = pa.clone().add(new THREE.Vector3(16 - 1.5 * tt, 5.5, 46 - 5 * tt));
+    const look = pa.clone().lerp(REV.cell[1](tt), 0.012).add(new THREE.Vector3(0, 1.5, 0));
+    return { pos, look: look.add(shake(tt, 0.35, 12)), fov: 40 };
   };
+  const pf = (path: FlightPath) => flightPose(path, t);
   return (
     <AbsoluteFill>
-      <Stage look={nightLook({ near: 0.08, far: 40000, focus: 200 })} cam={{ from: [0, PUR.H, 0], to: [0, PUR.H, 0], lookFrom: [0, PUR.H, 100] }} dur={durationInFrames} quality={QUALITY[quality ?? "high"]}>
-        <NightSkyAir moon={MOON_1972} altitude={PUR.H} />
+      <Stage look={nightLook({ near: 0.5, far: 60000, focus: 50 })} cam={{ from: [0, REV.H, 0], to: [0, REV.H, 0], lookFrom: [0, REV.H, 100] }} dur={durationInFrames} quality={QUALITY[quality ?? "high"]}>
+        <NightSkyAir moon={MOON_1972} altitude={REV.H} />
         <SkyEnv kind="night" intensity={1} />
         <CamCtl fn={camFn} />
+        <Rim fn={camFn} t={t} color="#B4C4E0" intensity={1.4} />
         <SkyCloudDeck base={5200} thick={1200} coverage={0.75} t={t} moon={MOON_1972} />
-        <OnPose p={PUR.f4.pose(t)}>
-          <F4 t={t} ab={t > 3.4 ? 1 : 0.2} controls={PUR.f4.controls(t)} detail={det} tanks={false} pilots={false} speed={PUR.f4.pose(t).speed} />
-        </OnPose>
-        <OnPose p={PUR.mig.pose(t)}>
-          <MiG21 t={t} ab={1} controls={PUR.mig.controls(t)} detail={det} speed={PUR.mig.pose(t).speed} />
-        </OnPose>
+        <SpeedField cam={(tt) => camFn(tt).pos} t={t} alpha={0.14} />
+        {[REV.f4a, REV.f4b].map((path, i) => (
+          <group key={i} position={pf(path).pos} quaternion={pf(path).quat}>
+            <F4 t={t} ab={0} controls={controlsFromPath(path, t)} detail={det} tanks speed={250} />
+          </group>
+        ))}
+        {REV.cell.map((path, i) => (
+          <B52 key={i} path={path} t={t} engineGlow={0.3} smokeLight={0.35} />
+        ))}
       </Stage>
     </AbsoluteFill>
   );
@@ -1052,7 +1067,9 @@ const ReverseShot: React.FC<P> = ({ quality }) => {
 const GUN = (() => {
   const H = 10000, v = 230;
   const b52 = linePath([0, H, 0], [0, 0, 1], v);
-  const mig = maneuver({ pos: [55, H - 210, -720], speed: 310, climb: 0.15 }, [{ dur: 3.6, n: 1 }, { dur: 0.45, roll: 2.6, n: 0.4 }, { dur: 3, n: 5.5, acc: -20 }]);
+  // climb 0.08 (was 0.15): the MiG stays ~120 m under the bomber's contrails, so the reverse camera never sits in the contrail
+  // plane (seen end-on they read as a searchlight cone, QA b02-p2-late #11)
+  const mig = maneuver({ pos: [55, H - 210, -720], speed: 310, climb: 0.08 }, [{ dur: 3.6, n: 1 }, { dur: 0.45, roll: 2.6, n: 0.4 }, { dur: 3, n: 5.5, acc: -20 }]);
   const bursts: [number, number][] = [
     [1.4, 1.1],
     [3.0, 1.3],
@@ -1075,15 +1092,19 @@ const GunnerShot: React.FC<P & { reverse?: boolean }> = ({ quality, reverse }) =
     const bp = flightPose(GUN.b52, tt);
     const pm = GUN.mig.pose(tt);
     if (!reverse) {
-      // from the tail turret, looking aft and a little down: the attacker comes up from astern-low
-      // just aft of the turret (behind the gun muzzles), looking aft and a little down
-      const pos = new THREE.Vector3(5.5, 3.5, -25.5).applyQuaternion(bp.quat).add(bp.pos); // beside and above the turret, clear of the gun line
-      const look = pm.pos.clone().lerp(new THREE.Vector3(0, -40, -400).applyQuaternion(bp.quat).add(bp.pos), 0.08);
-      return { pos, look, fov: 16 }; // long lens: the attacker reads (R3) with the tracer stream converging on it
+      // beside and above the tail turret, clear of the gun line, looking aft at the attacker coming up from astern-low.
+      // Long lens that follows the range so the MiG stays ~10% of frame width (QA #10, rule 7); aimed at the MiG itself.
+      const pos = new THREE.Vector3(5.5, 3.5, -25.5).applyQuaternion(bp.quat).add(bp.pos);
+      const d = pos.distanceTo(pm.pos);
+      const vfov = THREE.MathUtils.clamp((2 * Math.atan(32 / (d * 1.778)) * 180) / Math.PI, 2.6, 22); // 7 m span → ~11% wide
+      const look = pm.pos.clone().add(new THREE.Vector3(0, -3, 0));
+      return { pos, look, fov: vfov };
     }
-    // beside the attacker, looking forward at the B-52's tail: the tracers come back at the camera
-    // behind and left of the attacker: the MiG in the right foreground, the B-52's tail ahead, tracers coming back at us
-    const pos = new THREE.Vector3(6, 2.5, -15).applyQuaternion(pm.quat).add(pm.pos);
+    // reverse: behind-left of the attacker (world frame, so its roll does not swing the camera), looking forward at the B-52's
+    // tail; the tracers come back at us. After the break (4.0 s) the camera flies on straight and the MiG pulls away below.
+    const TB = 4.0;
+    const pb = GUN.mig.pose(Math.min(tt, TB));
+    const pos = pb.pos.clone().add(new THREE.Vector3(6, 2.0, -15)).addScaledVector(pb.vel, Math.max(0, tt - TB));
     const look = bp.pos.clone().add(new THREE.Vector3(0, 0, -25)).lerp(pm.pos, 0.25);
     return { pos, look: look.add(shake(tt, shakeK(pm), 30)), fov: 44 };
   };
@@ -1099,7 +1120,7 @@ const GunnerShot: React.FC<P & { reverse?: boolean }> = ({ quality, reverse }) =
         {/* four .50 guns: thin tracer streaks (GunBurst) instead of b52.tsx TailGunFire, whose rods read thick near the lens */}
         {[0, 1, 2, 3].flatMap((gi) =>
           GUN.bursts.map(([b0, bd], bi) => (
-            <GunBurst key={gi * 10 + bi} muzzle={tailMuzzle(gi)} t={t} t0={b0 + gi * 0.03} t1={b0 + bd} color={FIGHTER_SPEC.tracer.us} rate={7} mv={870} life={2.2} streak={22} width={0.03} seed={gi * 7 + bi} smoke={false} />
+            <GunBurst key={gi * 10 + bi} muzzle={tailMuzzle(gi)} t={t} t0={b0 + gi * 0.03} t1={b0 + bd} color={FIGHTER_SPEC.tracer.us} rate={7} mv={870} life={2.2} streak={100} width={0.03} seed={gi * 7 + bi} smoke={false} glowW={reverse ? 2.5 : 1.6} core={2.6} segs={5} nearFade={reverse ? 90 : 420} camAt={(x) => camFn(x).pos} />
           )),
         )}
         <OnPose p={GUN.mig.pose(t)}>

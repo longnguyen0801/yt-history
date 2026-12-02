@@ -10,7 +10,7 @@ import { F4, MiG21, OnPath, Vortices, SpeedField, AirMissile, simulateMissile, M
 import { CamPose, PoseCam, chaseCam } from "../../../components/battle3d/air/camera";
 import { Maneuver, maneuver, level, breakTurn } from "../../../components/battle3d/air/maneuvers";
 import { Air, Env, Glints, BurstGlow, DECK } from "./shotsAir";
-import { CloudWisps } from "../../../components/battle3d/air/sky";
+import { CloudWisps, Glows } from "../../../components/battle3d/air/sky";
 import { MoonLights, NightEnv, clamp01, useT } from "./kit";
 
 const TOP = DECK.base + DECK.thick; // cloud tops
@@ -72,7 +72,12 @@ export const ShotMigClimb: React.FC<{ dur: number }> = ({ dur }) => {
   const eye = new THREE.Vector3(70, TOP + 40, 420);
   const cam = (tt: number): CamPose => {
     const p = CLIMB(tt + 0.06);
-    return { pos: eye.clone().add(new THREE.Vector3(0, 6 * tt, 0)), look: p, fov: 42 };
+    const pos = eye.clone().add(new THREE.Vector3(0, 6 * tt, 0));
+    // the lens follows the range once the MiG is past, so it stays ~10% of frame width instead of shrinking to a dot in
+    // empty sky for the last 1.5 s (QA b02-p2-late #12, ~3:40)
+    const d = pos.distanceTo(CLIMB(tt));
+    const fov = THREE.MathUtils.clamp((2 * Math.atan(40 / (d * 1.778)) * 180) / Math.PI, 3, 42); // tail-on span 7 m → ~9%
+    return { pos, look: p, fov };
   };
   return (
     <Fight dur={dur} t={t} at={CLIMB(t)} cam={cam}>
@@ -102,25 +107,36 @@ export const ShotMigChase: React.FC<{ dur: number }> = ({ dur }) => {
   );
 };
 
-// C4. Head-on: from behind the F-4, the MiG grows and flashes past ~25 m off; the camera whip-pans after it
+/** A small moonlight glint on a far jet (a light, not a halo: Glints' 6 m glow blooms into a disc on a long lens). */
+export const PointGlint: React.FC<{ path: FlightPath; t: number; k?: number }> = ({ path, t, k = 1 }) => {
+  const q = path(t);
+  return <Glows items={[{ p: [q.x, q.y + 1, q.z], size: 0.9, color: new THREE.Color("#C8D4EC"), intensity: 1.3 * k, minPx: 2.5, core: 0.85 }]} max={2} />;
+};
+
+// C4. Head-on: over the F-4's shoulder on a long lens, the MiG a growing light then a shape ahead; it flashes past ~12 m off
+//     the F-4 and the camera whip-pans (widening) after it. No near-field cloud wisps (they read as cotton balls in the pan,
+//     QA b02-p2-late #9); speed comes from the specks and the pan itself.
+const HO_PASS = 1.95; // the MiG passes the F-4
 const HO_F4 = linePath([0, HI, 0], [0, 0, 1], 250);
-const HO_MIG = linePath([-12, HI + 6, 250 * 1.6 + 290 * 1.6], [0, 0, -1], 290);
+const HO_MIG = linePath([-12, HI + 6, (250 + 290) * HO_PASS], [0, 0, -1], 290);
 export const ShotHeadOn: React.FC<{ dur: number }> = ({ dur }) => {
   const t = useT(0);
   const cam = (tt: number): CamPose => {
     const p = flightPose(HO_F4, tt).pos;
-    const pos = p.clone().add(new THREE.Vector3(-5, 2.6, -21));
-    const fwd = p.clone().add(new THREE.Vector3(0, 0, 400));
-    const k = THREE.MathUtils.smoothstep(tt, 1.62, 1.95); // whip-pan: forward → the MiG going away behind
+    const pos = p.clone().add(new THREE.Vector3(-4, 3.2, -80));
+    const fwd = p.clone().add(new THREE.Vector3(-3, 3, 400));
+    const k = THREE.MathUtils.smoothstep(tt, 2.08, 2.42); // whip-pan: forward → the MiG going away behind (it passes the lens at ~2.1 s)
     const back = HO_MIG(tt).clone();
-    return { pos, look: fwd.lerp(back, k), fov: 54 };
+    return { pos, look: fwd.lerp(back, k), fov: 15 + 33 * k };
   };
-  const shake = (tt: number) => 0.3 + 2.2 * Math.exp(-Math.pow((tt - 1.65) / 0.25, 2));
+  const shake = (tt: number) => 0.2 + 1.6 * Math.exp(-Math.pow((tt - 2.1) / 0.2, 2));
   return (
-    <Fight dur={dur} t={t} at={HO_F4(t)} cam={cam} track={HO_F4}>
+    <Fight dur={dur} t={t} at={HO_F4(t)} cam={cam}>
       <PoseCam pose={(tt) => { const c = cam(tt); const s = shake(tt) * 0.4; c.look.add(new THREE.Vector3(Math.sin(tt * 37) * s, Math.sin(tt * 29 + 1) * s, 0)); return c; }} />
       <Fighter kind="f4" path={HO_F4} t={t} />
       <Fighter kind="mig" path={HO_MIG} t={t} ab={1} vortices={false} />
+      {/* moonlight glint on the MiG's canopy/intake: readable as a light while it is still far */}
+      {t < HO_PASS - 0.25 ? <PointGlint path={HO_MIG} t={t} /> : null}
     </Fight>
   );
 };
@@ -299,7 +315,13 @@ const DIVE = keyPath([
 const DIVE_ROLL = (t: number) => Math.PI * THREE.MathUtils.smoothstep(t, 0.1, 0.8);
 export const ShotMigDive: React.FC<{ dur: number }> = ({ dur }) => {
   const t = useT(0);
-  const cam = (tt: number): CamPose => ({ pos: new THREE.Vector3(-140, TOP + 520, 240 + 15 * tt), look: DIVE(Math.max(0, tt - 0.08)).clone(), fov: 26 });
+  // follows the dive from the side and above (was a fixed camera ~450 m off: the MiG ~4% wide, QA #12); the camera stops
+  // above the tops so the MiG plunges away below it into the deck
+  const cam = (tt: number): CamPose => {
+    const m = DIVE(Math.max(0, tt - 0.12));
+    const pos = new THREE.Vector3(m.x - 95, Math.max(TOP + 90, m.y + 45), m.z - 35);
+    return { pos, look: DIVE(tt).clone(), fov: 28 };
+  };
   return (
     <Fight dur={dur} t={t} at={DIVE(t)} cam={cam}>
       <PoseCam pose={cam} shake={0.3} />

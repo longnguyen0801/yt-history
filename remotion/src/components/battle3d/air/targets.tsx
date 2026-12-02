@@ -12,7 +12,7 @@ import { V3 } from "../Stage";
 import { rng } from "../tex";
 import { SpriteCloud, Particle } from "../sprites";
 import { Glow, Glows, LightEvent, Streak, Streaks } from "./sky";
-import { paddyTex, GlbInstances } from "./fields";
+import { GlbInstances } from "./fields";
 import { Img, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import { CamKeys, camPose } from "../Stage";
 import { PLATES } from "../plate";
@@ -381,19 +381,284 @@ const place = (im: THREE.InstancedMesh, i: number, p: V3, s: V3, ry = 0, col?: T
 };
 const finish = (...ims: THREE.InstancedMesh[]) => ims.forEach((im) => { im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; });
 
-const fieldsFloor = (size: number, color: string) => {
-  const t = paddyTex().clone();
-  t.needsUpdate = true;
-  t.repeat.set(size / 240, size / 240);
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(size, size).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: t, color, roughness: 0.95 }));
-  m.position.y = -0.8; // well below the yard bed / runway: at 1 km a 24-bit depth step is ~0.1 m (no z-fighting)
-  return m;
+// ---------------------------------------------------------------------------------------------------------------
+// Delta countryside round a target set (QA 2/12 item 13: the old floor was one 240 m paddy tile repeated, which read as a
+// square grid from every distance). One macro texture over the whole floor, drawn once: blocks of paddy plots at their own
+// angles and sizes (dry stubble after the 10th-month harvest, some flooded and catching the moonlit sky, some dark wet
+// mud, a few winter-crop strips), earth bunds, irrigation canals, ponds, dirt roads, and village mounds; a fine grain
+// texture is multiplied in for close cameras. Villages get 3D bamboo hedges, trees and low roofs (generic, Red River
+// delta pattern as in fields.tsx). No people, no lights in the villages (blackout).
+
+export type Keep = { x0: number; z0: number; x1: number; z1: number; color?: string };
+type Village = { x: number; z: number; r: number };
+const deltaCache = new Map<string, { tex: THREE.CanvasTexture; villages: Village[] }>();
+const inKeep = (keep: Keep[], x: number, z: number, m = 0) => keep.some((k) => x > k.x0 - m && x < k.x1 + m && z > k.z0 - m && z < k.z1 + m);
+
+const deltaTex = (size: number, seed: number, keep: Keep[]) => {
+  const key = `${size}|${seed}|${JSON.stringify(keep)}`;
+  const hit = deltaCache.get(key);
+  if (hit) return hit;
+  const N = 4096, c = document.createElement("canvas");
+  c.width = c.height = N;
+  const g = c.getContext("2d")!;
+  const r = rng(seed * 131 + 17);
+  const px = (m: number) => (m / size) * N; // metres -> px
+  const X = (x: number) => ((x + size / 2) / size) * N, Z = (z: number) => ((z + size / 2) / size) * N;
+  g.fillStyle = "#4A4536";
+  g.fillRect(0, 0, N, N);
+  // 1. paddy blocks: each block its own orientation, plot sizes and mix
+  // tones kept close together (a night delta is mostly one dun stubble colour; QA 2/12: big contrasting plots read as a quilt)
+  const tones = (k: number) => {
+    const u = r();
+    if (u < 0.68) { const q = 0.82 + r() * 0.3; return `rgb(${Math.round(118 * q * k)},${Math.round(106 * q * k)},${Math.round(80 * q * k)})`; } // stubble
+    if (u < 0.82) { const q = 0.85 + r() * 0.25; return `rgb(${Math.round(104 * q)},${Math.round(110 * q)},${Math.round(118 * q)})`; } // flooded: sky sheen
+    if (u < 0.94) { const q = 0.8 + r() * 0.25; return `rgb(${Math.round(84 * q)},${Math.round(76 * q)},${Math.round(60 * q)})`; } // wet mud
+    const q = 0.8 + r() * 0.25;
+    return `rgb(${Math.round(84 * q)},${Math.round(92 * q)},${Math.round(70 * q)})`; // winter crop
+  };
+  const B = 420;
+  for (let bz = -size / 2; bz < size / 2; bz += B) {
+    for (let bx = -size / 2; bx < size / 2; bx += B) {
+      // plots: long narrow strips (10–25 m × 50–140 m), each block its own angle; bunds as fine pale lines
+      const ang = (r() - 0.5) * 1.0, w0 = 12 + r() * 12, h0 = 60 + r() * 60, k = 0.9 + r() * 0.2;
+      g.save();
+      g.translate(X(bx + B / 2 + (r() - 0.5) * 60), Z(bz + B / 2 + (r() - 0.5) * 60));
+      g.rotate(ang);
+      const half = px(B * 0.8);
+      for (let y = -half; y < half; ) {
+        const h = px(h0 * (0.7 + r() * 0.6));
+        for (let x = -half; x < half; ) {
+          const w = px(w0 * (0.6 + r() * 0.9));
+          g.fillStyle = tones(k);
+          g.fillRect(x, y, w, h);
+          if (r() < 0.5) {
+            g.fillStyle = "rgba(160,145,110,0.12)";
+            for (let s2 = 1; s2 < w; s2 += 2.2) g.fillRect(x + s2, y, 0.6, h);
+          }
+          g.strokeStyle = `rgba(168,156,124,${0.45 + r() * 0.35})`;
+          g.lineWidth = 0.8 + r() * 0.5;
+          g.strokeRect(x, y, w, h);
+          x += w;
+        }
+        y += h;
+      }
+      g.restore();
+    }
+  }
+  // 2. irrigation canals (dark water, lighter banks), smooth and long
+  const curve = (pts: [number, number][], w: number, col: string) => {
+    g.strokeStyle = col;
+    g.lineWidth = w;
+    g.lineCap = "round";
+    g.lineJoin = "round";
+    g.beginPath();
+    g.moveTo(X(pts[0][0]), Z(pts[0][1]));
+    for (let i = 1; i < pts.length - 1; i++) {
+      const mx = (pts[i][0] + pts[i + 1][0]) / 2, mz = (pts[i][1] + pts[i + 1][1]) / 2;
+      g.quadraticCurveTo(X(pts[i][0]), Z(pts[i][1]), X(mx), Z(mz));
+    }
+    const L = pts[pts.length - 1];
+    g.lineTo(X(L[0]), Z(L[1]));
+    g.stroke();
+  };
+  const wander = (x0: number, z0: number, dx: number, dz: number, n: number, step: number, wig: number): [number, number][] => {
+    const out: [number, number][] = [];
+    let x = x0, z = z0, a = Math.atan2(dz, dx);
+    for (let i = 0; i < n; i++) {
+      out.push([x, z]);
+      a += (r() - 0.5) * wig;
+      x += Math.cos(a) * step;
+      z += Math.sin(a) * step;
+    }
+    return out;
+  };
+  for (let i = 0; i < 7; i++) {
+    const vert = i % 2 === 0;
+    const o = (r() - 0.5) * size * 0.9;
+    const pts = vert ? wander(o, -size / 2, 0.15, 1, 30, size / 26, 0.35) : wander(-size / 2, o, 1, 0.1, 30, size / 26, 0.35);
+    curve(pts, px(9), "rgba(120,112,88,0.9)"); // banks
+    curve(pts, px(5), "rgba(70,80,94,0.95)"); // water (moonlit sky in it)
+  }
+  // 3. dirt roads between villages (pale, a little wider than a bund)
+  const villages: Village[] = [];
+  for (let i = 0; i < 46; i++) {
+    const x = (r() - 0.5) * size * 0.92, z = (r() - 0.5) * size * 0.92, rr = 70 + r() * 150;
+    if (inKeep(keep, x, z, rr + 60)) continue;
+    if (villages.some((v) => Math.hypot(v.x - x, v.z - z) < v.r + rr + 220)) continue;
+    villages.push({ x, z, r: rr });
+  }
+  for (let i = 0; i + 1 < villages.length; i += 2) {
+    const a = villages[i], b = villages[i + 1];
+    const pts: [number, number][] = [[a.x, a.z], [(a.x + b.x) / 2 + (r() - 0.5) * 300, (a.z + b.z) / 2 + (r() - 0.5) * 300], [b.x, b.z]];
+    curve(pts, px(5), "rgba(146,136,110,0.75)");
+  }
+  // 4. ponds (ao làng) and village mounds: dark tree mass, house plots, a pond at the edge
+  for (const v of villages) {
+    g.fillStyle = "rgba(60,66,50,0.95)";
+    g.beginPath();
+    for (let k2 = 0; k2 <= 24; k2++) {
+      const a = (k2 / 24) * Math.PI * 2, rr = v.r * (0.85 + 0.3 * Math.sin(a * 3 + v.x) * 0.5 + r() * 0.12);
+      const xx = X(v.x + Math.cos(a) * rr), zz = Z(v.z + Math.sin(a) * rr * 0.8);
+      if (k2 === 0) g.moveTo(xx, zz);
+      else g.lineTo(xx, zz);
+    }
+    g.fill();
+    for (let k2 = 0; k2 < 60; k2++) {
+      // tree crowns seen from above: overlapping soft blobs, darker and lighter (no flat disc)
+      const q = 0.7 + r() * 0.6;
+      g.fillStyle = `rgba(${Math.round(58 * q)},${Math.round(68 * q)},${Math.round(48 * q)},0.8)`;
+      g.beginPath();
+      g.arc(X(v.x + (r() - 0.5) * v.r * 1.7), Z(v.z + (r() - 0.5) * v.r * 1.3), px(5 + r() * 9), 0, Math.PI * 2);
+      g.fill();
+    }
+    for (let k2 = 0; k2 < 14; k2++) {
+      g.fillStyle = `rgba(${96 + r() * 30},${84 + r() * 20},${70 + r() * 15},0.9)`; // yards (sân) and roofs
+      g.fillRect(X(v.x + (r() - 0.5) * v.r * 1.2), Z(v.z + (r() - 0.5) * v.r * 0.9), px(6 + r() * 6), px(5 + r() * 4));
+    }
+    const a = r() * Math.PI * 2;
+    g.fillStyle = "rgba(78,88,100,0.95)";
+    g.beginPath();
+    g.ellipse(X(v.x + Math.cos(a) * (v.r + 30)), Z(v.z + Math.sin(a) * (v.r + 30)), px(20 + r() * 30), px(14 + r() * 20), r() * 3, 0, Math.PI * 2);
+    g.fill();
+  }
+  // 5. the target sets' own ground (kept clear of plots)
+  for (const k2 of keep) {
+    g.fillStyle = k2.color ?? "#4A443A";
+    g.fillRect(X(k2.x0), Z(k2.z0), px(k2.x1 - k2.x0), px(k2.z1 - k2.z0));
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  const out = { tex, villages };
+  deltaCache.set(key, out);
+  return out;
+};
+
+let grainC: THREE.CanvasTexture | null = null;
+/** fine grain (clods, stubble, puddles) multiplied over the macro texture near the camera; mean ≈ 0.5 */
+const grainTex = () => {
+  if (grainC) return grainC;
+  const S = 256, c = document.createElement("canvas");
+  c.width = c.height = S;
+  const g = c.getContext("2d")!;
+  const r = rng(77);
+  g.fillStyle = "rgb(128,128,128)";
+  g.fillRect(0, 0, S, S);
+  for (let i = 0; i < 2600; i++) {
+    const v = Math.round(80 + r() * 100);
+    g.fillStyle = `rgba(${v},${v},${v},0.5)`;
+    g.fillRect(r() * S, r() * S, 1 + r() * 3, 1 + r() * 3);
+  }
+  for (let y = 0; y < S; y += 5 + r() * 3) {
+    g.fillStyle = "rgba(170,170,170,0.18)";
+    g.fillRect(0, y, S, 1);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.colorSpace = THREE.NoColorSpace;
+  t.anisotropy = 8;
+  grainC = t;
+  return t;
+};
+
+/** The floor mesh (y = -0.8, well below the yard bed / runway: no z-fighting at 1 km) and its villages. */
+const deltaFloor = (size: number, seed: number, keep: Keep[], tint = "#DAD4C6") => {
+  const { tex, villages } = deltaTex(size, seed, keep);
+  const m = new THREE.MeshStandardMaterial({ map: tex, color: tint, roughness: 0.95 });
+  const rep = size / 9;
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.grainMap = { value: grainTex() };
+    sh.fragmentShader = sh.fragmentShader
+      .replace("void main() {", "uniform sampler2D grainMap;\nvoid main() {")
+      .replace("#include <map_fragment>", `#include <map_fragment>\n  diffuseColor.rgb *= mix(1.0, texture2D(grainMap, vMapUv * ${rep.toFixed(1)}).r * 2.0, 0.45);`);
+  };
+  m.customProgramCacheKey = () => "deltaFloor" + rep.toFixed(1);
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(size, size).rotateX(-Math.PI / 2), m);
+  mesh.position.y = -0.8;
+  return { mesh, villages };
+};
+
+type VP = { x: number; y: number; z: number; s: number; ry?: number; rx?: number; rz?: number };
+/** 3D village dressing: bamboo hedge ring, trees and bananas inside, low tiled roofs. Only villages within `radius`. */
+const villageDressing = (villages: Village[], seed: number, radius: number, clear: [number, number, number][] = []) => {
+  const r = rng(seed * 59 + 3);
+  const bamboo: VP[] = [], trees: VP[] = [], bananas: VP[] = [];
+  const houses: { x: number; z: number; ry: number; l: number; w: number }[] = [];
+  const ok = (x: number, z: number) => !clear.some(([cx, cz, cr]) => Math.hypot(x - cx, z - cz) < cr);
+  for (const v of villages) {
+    if (Math.hypot(v.x, v.z) > radius) continue;
+    const ring = Math.round((v.r * 2 * Math.PI) / 16);
+    for (let i = 0; i < ring; i++) {
+      const a = (i / ring) * Math.PI * 2 + r() * 0.2, rr = v.r * (0.9 + r() * 0.15);
+      const cx = v.x + Math.cos(a) * rr, cz = v.z + Math.sin(a) * rr * 0.8;
+      if (!ok(cx, cz)) continue;
+      for (let k = 0; k < 3; k++) {
+        const b = r() * Math.PI * 2, lean = 0.12 + r() * 0.15;
+        bamboo.push({ x: cx + Math.cos(b) * 2, y: -0.8, z: cz + Math.sin(b) * 2, s: 1.0 + r() * 0.7, ry: r() * 6, rx: Math.sin(b) * lean, rz: -Math.cos(b) * lean });
+      }
+    }
+    const nT = Math.round(v.r / 4.5); // dense: a delta village reads as one wooded mound inside its bamboo hedge
+    for (let i = 0; i < nT; i++) {
+      const x = v.x + (r() - 0.5) * v.r * 1.5, z = v.z + (r() - 0.5) * v.r * 1.2;
+      if (!ok(x, z)) continue;
+      (r() < 0.3 ? bananas : trees).push({ x, y: -0.8, z, s: r() < 0.3 ? 1.0 + r() * 0.5 : 1.3 + r() * 0.9, ry: r() * 6 });
+    }
+    const nH = Math.round(v.r / 14);
+    for (let i = 0; i < nH; i++) {
+      const x = v.x + (r() - 0.5) * v.r * 1.1, z = v.z + (r() - 0.5) * v.r * 0.8;
+      if (ok(x, z)) houses.push({ x, z, ry: (r() < 0.5 ? 0 : Math.PI / 2) + (r() - 0.5) * 0.2, l: 9 + r() * 5, w: 5 + r() * 1.5 });
+    }
+  }
+  return { bamboo, trees, bananas, houses };
+};
+
+const houseGeo = (() => {
+  // walls (lime-washed brick) + gabled tile roof, 1 × 1 footprint (scaled per house)
+  const walls = new THREE.BoxGeometry(1, 2.6, 1).translate(0, 0.5, 0);
+  const roof = new THREE.CylinderGeometry(0.62, 0.62, 1.04, 3, 1).rotateZ(Math.PI / 2).rotateX(Math.PI / 2);
+  roof.scale(1, 0.55, 1);
+  roof.rotateY(Math.PI / 2);
+  roof.translate(0, 2.05, 0);
+  return { walls, roof };
+})();
+
+/** Villages as React (instanced GLBs + instanced houses). */
+const NO_CLEAR: [number, number, number][] = []; // module constant: a default [] in the props would rebuild the set every frame
+const Villages: React.FC<{ villages: Village[]; seed: number; radius: number; clear?: [number, number, number][] }> = ({ villages, seed, radius, clear = NO_CLEAR }) => {
+  const set = useMemo(() => villageDressing(villages, seed, radius, clear), [villages, seed, radius, clear]);
+  const houses = useMemo(() => {
+    const wm = new THREE.MeshStandardMaterial({ color: "#8E8878", roughness: 0.95 });
+    const rm = new THREE.MeshStandardMaterial({ color: "#5A4438", roughness: 0.9 });
+    const w = new THREE.InstancedMesh(houseGeo.walls, wm, Math.max(1, set.houses.length));
+    const rf = new THREE.InstancedMesh(houseGeo.roof, rm, Math.max(1, set.houses.length));
+    set.houses.forEach((h, i) => {
+      M4.compose(PV.set(h.x, -0.8, h.z), Q.setFromEuler(EU.set(0, h.ry, 0)), SV.set(h.l, 1, h.w));
+      w.setMatrixAt(i, M4);
+      rf.setMatrixAt(i, M4);
+    });
+    w.count = rf.count = set.houses.length;
+    finish(w, rf);
+    const g = new THREE.Group();
+    g.add(w, rf);
+    return g;
+  }, [set]);
+  return (
+    <>
+      <primitive object={houses} />
+      <GlbInstances file="battle3d/models/bamboo.glb" points={set.bamboo} tint="#5E6C50" />
+      <GlbInstances file="battle3d/models/tree_broadleaf_a.glb" points={set.trees.filter((_, i) => i % 2 === 0)} />
+      <GlbInstances file="battle3d/models/tree_broadleaf_b.glb" points={set.trees.filter((_, i) => i % 2 === 1)} />
+      <GlbInstances file="battle3d/models/banana.glb" points={set.bananas} tint="#5E6C50" />
+    </>
+  );
 };
 
 // ---------------------------------------------------------------------------------------------------------------
 // Rail yard (Yên Viên-style, generic): tracks along x, centre at origin
 
 export const YARD = { tracks: 30, gauge: 1.0, spacing: 4.6, length: 1400 };
+/** ground kept clear of paddies / villages round the yard (its own mud and cinder plane covers it) */
+const YARD_KEEP: Keep[] = [{ x0: -860, z0: -225, x1: 860, z1: 345, color: "#4A443A" }];
 
 type Wagon = { x: number; z: number; parts: [THREE.InstancedMesh, number, V3, V3][] };
 
@@ -407,12 +672,14 @@ export const RailYard: React.FC<{ seed?: number; t?: number; impacts?: Impact[] 
     // surrounding fields and the yard floor
     // the yard sits in drained paddies (as at Yên Viên, on the plain north-east of the city); round the yard itself:
     // trodden mud, cinders, ruts, puddles, dry grass
-    const floor = fieldsFloor(6000, "#8A8678");
+    const { mesh: floor, villages } = deltaFloor(7000, seed, YARD_KEEP);
+    (g.userData as { villages: Village[] }).villages = villages;
     const mt = mudTex().clone();
     mt.needsUpdate = true;
-    mt.repeat.set(1800 / 40, 900 / 40);
-    const mud = new THREE.Mesh(new THREE.PlaneGeometry(1800, 900).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: mt, color: "#B0A898", roughness: 0.95 }));
-    mud.position.set(0, -0.3, 200);
+    // (QA 2/12: the old 1800 × 900 m plane filled half of every wide frame with one dark tone; now only the yard's own apron)
+    mt.repeat.set(1700 / 40, 560 / 40);
+    const mud = new THREE.Mesh(new THREE.PlaneGeometry(1700, 560).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: mt, color: "#C2BAAA", roughness: 0.95 }));
+    mud.position.set(0, -0.3, 60);
     g.add(mud);
     const bedT = yardTex().clone();
     bedT.needsUpdate = true;
@@ -571,60 +838,152 @@ export const RailYard: React.FC<{ seed?: number; t?: number; impacts?: Impact[] 
     }
   }
   touched.forEach((im) => (im.instanceMatrix.needsUpdate = true));
-  return <primitive object={set} />;
+  return (
+    <>
+      <primitive object={set} />
+      <Villages villages={(set.userData as { villages: Village[] }).villages} seed={seed} radius={3200} />
+    </>
+  );
 };
 
 // ---------------------------------------------------------------------------------------------------------------
 // Airfield (Hòa Lạc-style, generic): runway along x, centre at origin
 
 export const AIRFIELD = { length: 2400, width: 45 };
+/** the airfield's own grass (mown strips, earth) kept clear of paddies and villages */
+const AIR_KEEP: Keep[] = [{ x0: -1460, z0: -560, x1: 1460, z1: 210, color: "#555848" }];
 
+/** Airfield (QA 2/12 item 13: was a bare strip on a tile grid). Runway with shoulders and worn paint (edge lines, centre
+ *  dashes, threshold bars: generic jet-runway pattern, NOT sourced for Hòa Lạc, kept faint), parallel taxiway and links,
+ *  U-shaped earth revetments with concrete hardstands and stubs (empty: no aircraft drawn), drainage ditches, a perimeter
+ *  track, arched hangars, low buildings, bamboo clumps on the boundary; the delta countryside beyond. No people, no lights. */
 export const Airfield: React.FC<{ seed?: number }> = ({ seed = 5 }) => {
   const set = useMemo(() => {
     const r = rng(seed * 77 + 3);
     const g = new THREE.Group();
-    const grass = fieldsFloor(8000, "#7E8272");
+    const { mesh: grass, villages } = deltaFloor(8000, seed, AIR_KEEP);
+    (g.userData as { villages: Village[] }).villages = villages;
     g.add(grass);
-    const strip = (len: number, w: number, x: number, z: number, ry = 0) => {
+    const flat = (len: number, w: number, x: number, z: number, y: number, mat: THREE.Material, ry = 0) => {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(len, w).rotateX(-Math.PI / 2), mat);
+      m.position.set(x, y, z);
+      m.rotation.y = ry;
+      g.add(m);
+      return m;
+    };
+    const strip = (len: number, w: number, x: number, z: number, ry = 0, tint = "#CFCABE") => {
       const t = concreteTex().clone();
       t.needsUpdate = true;
       t.repeat.set(len / 25, w / 20);
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(len, w).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: t, roughness: 0.85, color: "#CFCABE" }));
-      m.position.set(x, 0.02, z);
-      m.rotation.y = ry;
-      g.add(m);
+      return flat(len, w, x, z, 0.02, new THREE.MeshStandardMaterial({ map: t, roughness: 0.85, color: tint }), ry);
     };
+    // mown grass and bare earth inside the boundary: a mud/grass texture, lighter than the fields outside
+    const mt = mudTex().clone();
+    mt.needsUpdate = true;
+    mt.repeat.set(2900 / 40, 760 / 40);
+    flat(2900, 760, 0, -175, -0.5, new THREE.MeshStandardMaterial({ map: mt, color: "#C8CAB2", roughness: 0.95 }));
+    // runway shoulders (dark compacted earth), runway, taxiway, links
+    flat(AIRFIELD.length + 60, AIRFIELD.width + 16, 0, 0, 0.0, new THREE.MeshStandardMaterial({ color: "#3C3A34", roughness: 1 }));
     strip(AIRFIELD.length, AIRFIELD.width, 0, 0);
-    strip(AIRFIELD.length * 0.8, 18, 0, -170); // parallel taxiway
-    for (const x of [-800, -300, 300, 800]) strip(150, 16, x, -85, Math.PI / 2); // link taxiways
-    // revetments: U-shaped earth berms along the taxiway (aircraft shelters), empty
-    const berm = new THREE.MeshStandardMaterial({ color: "#3C362B", roughness: 1 });
+    strip(AIRFIELD.length * 0.8, 18, 0, -170, 0, "#BDB8AC"); // parallel taxiway
+    for (const x of [-800, -300, 300, 800]) strip(150, 16, x, -85, Math.PI / 2, "#BDB8AC"); // link taxiways
+    // worn paint: edge lines, centreline dashes, threshold bars (one instanced set, faint, no numbers)
+    const paintM = new THREE.MeshStandardMaterial({ color: "#C9C6BC", roughness: 0.8, transparent: true, opacity: 0.62, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
+    const plane = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+    const paint = new THREE.InstancedMesh(plane, paintM, 200);
+    let np = 0;
+    const L = AIRFIELD.length, W = AIRFIELD.width;
+    const mark = (x: number, z: number, l: number, w: number) => {
+      M4.compose(PV.set(x, 0.035, z), Q.identity(), SV.set(l, 1, w));
+      paint.setMatrixAt(np++, M4);
+    };
+    for (const sz of [-1, 1]) mark(0, sz * (W / 2 - 1.2), L - 20, 0.9);
+    for (let x = -L / 2 + 90; x < L / 2 - 90; x += 50) mark(x + 15, 0, 30, 0.9);
+    for (const sx of [-1, 1]) for (let k = 0; k < 12; k++) {
+      const z = -W / 2 + 3.5 + k * ((W - 7) / 11);
+      if (Math.abs(z) < 2.5) continue;
+      mark(sx * (L / 2 - 24), z, 30, 1.7);
+    }
+    paint.count = np;
+    finish(paint);
+    g.add(paint);
+    // drainage ditches along the runway (water catches the sky), perimeter track
+    // matte (a glossy ditch threw a long white specular smear of each flash toward the camera)
+    const ditchM = new THREE.MeshStandardMaterial({ color: "#1C2128", emissive: new THREE.Color("#2A3240"), emissiveIntensity: 0.45, roughness: 0.9 });
+    for (const z of [62, -62]) flat(L + 100, 3, 0, z, -0.45, ditchM);
+    const trackM = new THREE.MeshStandardMaterial({ color: "#7A7262", roughness: 1 });
+    flat(2860, 5, 0, -545, -0.4, trackM);
+    flat(2860, 5, 0, 195, -0.4, trackM);
+    for (const x of [-1430, 1430]) flat(745, 5, x, -175, -0.4, trackM, Math.PI / 2);
+    // revetments: U-shaped earth berms (aircraft shelters, empty) open to a concrete stub off the taxiway
+    const bt = mudTex().clone();
+    bt.needsUpdate = true;
+    bt.repeat.set(1, 1);
+    const berm = new THREE.MeshStandardMaterial({ map: bt, color: "#8C8A74", roughness: 1 });
     const bermGeo = new THREE.CylinderGeometry(1, 1, 1, 4, 1).rotateZ(Math.PI / 2).rotateX(Math.PI / 4);
+    const padM = new THREE.MeshStandardMaterial({ map: concreteTex(), color: "#A8A396", roughness: 0.9 });
     for (let i = 0; i < 16; i++) {
       const x = -900 + i * 120 + (r() - 0.5) * 20, z = -240 - r() * 30;
       for (const [dx, dz, l, ry] of [[-14, 0, 30, Math.PI / 2], [14, 0, 30, Math.PI / 2], [0, -14, 30, 0]] as const) {
         const b = new THREE.Mesh(bermGeo, berm);
-        b.scale.set(l, 3.4, 6);
+        b.scale.set(l, 3.4, 7);
         b.position.set(x + dx, -0.6, z + dz);
         b.rotation.y = ry;
         g.add(b);
       }
+      flat(22, 24, x, z + 1, 0.015, padM);
+      const stub = -179 - (z + 13);
+      flat(10, stub, x, (-179 + z + 13) / 2, 0.015, padM);
     }
-    // hangars: arched (half-cylinder) shapes, and a low control building
+    // hangars: arched (half-cylinder) shapes with end walls, a low control building, barrack blocks
     const hangM = new THREE.MeshStandardMaterial({ color: "#4A4842", roughness: 0.7, metalness: 0.3 });
+    const wallM = new THREE.MeshStandardMaterial({ color: "#5E5A50", roughness: 0.95 });
     for (const [x, z] of [[-500, -420], [-380, -430], [600, -410]]) {
       const h = new THREE.Mesh(new THREE.CylinderGeometry(14, 14, 50, 20, 1, false, -Math.PI / 2, Math.PI).rotateZ(Math.PI / 2), hangM);
       h.position.set(x, 0, z);
       h.rotation.y = Math.PI / 2;
-      g.add(h);
+      const back = new THREE.Mesh(new THREE.CircleGeometry(14, 20, 0, Math.PI), wallM);
+      back.position.set(x, 0, z - 25);
+      g.add(h, back);
+      flat(34, 40, x, z + 45, 0.015, padM); // apron in front of the doors
     }
     const ctl = new THREE.Mesh(boxGeo, hangM);
     ctl.scale.set(30, 8, 12);
     ctl.position.set(100, 0, -330);
     g.add(ctl);
+    const roofM = new THREE.MeshStandardMaterial({ color: "#4E4038", roughness: 0.9 });
+    for (let i = 0; i < 9; i++) {
+      const x = 160 + (i % 3) * 46 + (r() - 0.5) * 6, z = -380 - Math.floor(i / 3) * 30;
+      const w = new THREE.Mesh(houseGeo.walls, wallM);
+      const rf = new THREE.Mesh(houseGeo.roof, roofM);
+      for (const m of [w, rf]) {
+        m.scale.set(30, 1.3, 8);
+        m.position.set(x, 0, z);
+      }
+      g.add(w, rf);
+    }
     return g;
   }, [seed]);
-  return <primitive object={set} />;
+  const edge = useMemo(() => {
+    // bamboo clumps along the boundary track (outside it), gaps where the track meets the fields
+    const r = rng(seed * 13 + 1);
+    const pts: { x: number; y: number; z: number; s: number; ry: number; rx: number; rz: number }[] = [];
+    for (let i = 0; i < 90; i++) {
+      const side = i % 3;
+      const x = side < 2 ? -1450 + r() * 2900 : (r() < 0.5 ? -1 : 1) * (1450 + r() * 10);
+      const z = side === 0 ? -560 - r() * 12 : side === 1 ? 210 + r() * 12 : -560 + r() * 770;
+      if (Math.hypot(x + 930, z - 360) < 200) continue; // keep the airfield camera's foreground open
+      for (let k = 0; k < 3; k++) pts.push({ x: x + (r() - 0.5) * 4, y: -0.8, z: z + (r() - 0.5) * 4, s: 1 + r() * 0.6, ry: r() * 6, rx: (r() - 0.5) * 0.3, rz: (r() - 0.5) * 0.3 });
+    }
+    return pts;
+  }, [seed]);
+  return (
+    <>
+      <primitive object={set} />
+      <GlbInstances file="battle3d/models/bamboo.glb" points={edge} tint="#5E6C50" />
+      <Villages villages={(set.userData as { villages: Village[] }).villages} seed={seed} radius={3600} />
+    </>
+  );
 };
 
 // ---------------------------------------------------------------------------------------------------------------

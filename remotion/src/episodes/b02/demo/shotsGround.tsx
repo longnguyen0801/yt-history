@@ -99,6 +99,13 @@ export const ShotRooftop: React.FC<{ dur: number; variant?: "siren" | "rumble" |
 // =================================================================================================================
 // The SAM site: launcher slewing and raising its rail (crew already under cover)
 const LAYOUT = samLayout({ az: 0.05, elev: 0.55 });
+/** R3 (QA 2/12, median luma ≥ 60): brighter moonlit look for the top, long-lens and rail views. The moon is put on the
+ *  camera's side so the launcher is lit, not a silhouette. v0/v2 unchanged; v5/v6 passed QA and stay as they were. */
+const SLEW_LIFT: Record<number, Partial<Look>> = {
+  1: { exposure: 2.4, sun: { pos: [-40, 90, 30], color: "#9CB0D2", intensity: 0.9, shadow: 120, target: [0, 0, 0] }, hemi: { sky: "#5A6E92", ground: "#2A3040", intensity: 0.7 }, vignette: 0.45 },
+  3: { exposure: 2.2, sun: { pos: [90, 60, 30], color: "#9CB0D2", intensity: 0.8, shadow: 160, target: [0, 0, 0] }, hemi: { sky: "#5A6E92", ground: "#262C3A", intensity: 0.6 }, fogDensity: 0.00005 },
+  4: { exposure: 2.5, sun: { pos: [-70, 60, 60], color: "#9CB0D2", intensity: 0.9, shadow: 120, target: [0, 0, 0] }, hemi: { sky: "#5A6E92", ground: "#262C3A", intensity: 0.6 }, vignette: 0.45 },
+};
 /** Launcher camera variants (R15): 0 medium from behind the berm, 1 top-down drone, 2 low through the revetment opening
  *  looking up, 3 side long lens from the paddies, 4 rail close-up (missile nose and rail head). */
 export const ShotSamSlew: React.FC<{ dur: number; v?: number }> = ({ dur, v = 0 }) => {
@@ -111,8 +118,11 @@ export const ShotSamSlew: React.FC<{ dur: number; v?: number }> = ({ dur, v = 0 
     { from: [P[0] - 24, 5.2, P[2] - 13], to: [P[0] - 22, 4.6, P[2] - 9], lookFrom: [P[0], 2.4, P[2] + 3], lookTo: [P[0], 3.6, P[2] + 5], fov: 40, ease: "inout", sway: 0.3, focus: 24, aperture: 0.04 },
     { from: [P[0] + 2, 46, P[2] - 6], to: [P[0] + 1, 42, P[2] - 3], lookFrom: [P[0], 0, P[2] + 1], lookTo: [P[0], 0, P[2] + 2], fov: 38, ease: "inout", sway: 0.2, focus: 44, aperture: 0.02 },
     { from: [P[0] + 2.6, 0.8, P[2] - 3.2], to: [P[0] + 2.4, 0.8, P[2] - 3.0], lookFrom: [P[0], 4.5, P[2] + 4], lookTo: [P[0], 5.2, P[2] + 5], fov: 60, ease: "inout", sway: 0.25, focus: 9, aperture: 0.05 },
-    { from: [P[0] + 140, 2.2, P[2] + 30], to: [P[0] + 140, 2.2, P[2] + 26], lookFrom: [P[0], 3, P[2] + 2], lookTo: [P[0], 3.4, P[2] + 3], fov: 11, ease: "inout", sway: 0.4, focus: 140, aperture: 0.01 },
-    { from: [P[0] - 3.2, 3.6, P[2] + 6.5], to: [P[0] - 3.0, 3.8, P[2] + 6.8], lookFrom: [P[0], 3.2, P[2] + 3.5], lookTo: [P[0], 4.0, P[2] + 4.2], fov: 44, ease: "inout", sway: 0.15, focus: 4, aperture: 0.08 },
+    // 3 (QA 2/12: launcher ~10% wide, dark dike slab in the foreground): tighter lens so the launcher fills ~40% of the
+    // width, framed a little higher so the near dikes fall below the frame
+    { from: [P[0] + 140, 2.4, P[2] + 30], to: [P[0] + 140, 2.4, P[2] + 26], lookFrom: [P[0], 3.6, P[2] + 2], lookTo: [P[0], 4.0, P[2] + 3], fov: 6, ease: "inout", sway: 0.4, focus: 140, aperture: 0.006 },
+    // 4 (QA 2/12: a huge black rail silhouette): further back and higher, the whole rail + missile nose side-on, moon behind the lens
+    { from: [P[0] - 9.5, 4.6, P[2] + 9.5], to: [P[0] - 9.0, 4.9, P[2] + 9.8], lookFrom: [P[0], 3.4, P[2] + 2.5], lookTo: [P[0], 4.2, P[2] + 3.2], fov: 40, ease: "inout", sway: 0.15, focus: 11, aperture: 0.04 },
     // 5: the Fan Song guidance radar, low beside the trailer looking up at the scanners against the sky (line 16 "the radar sweeps")
     { from: [R[0] - 13, 3.0, R[2] - 10], to: [R[0] - 11.5, 2.8, R[2] - 11], lookFrom: [R[0], 4.4, R[2]], lookTo: [R[0], 4.8, R[2] + 0.4], fov: 40, ease: "inout", sway: 0.2, focus: 16, aperture: 0.03 },
     // 6: launcher from in front and below, the missile nose pointing past the lens into the sky (line 16 "radio commands")
@@ -123,7 +133,7 @@ export const ShotSamSlew: React.FC<{ dur: number; v?: number }> = ({ dur, v = 0 
   const scan = v === 5 ? -0.6 + 0.9 * smooth(0.2, 2.6, t) : 0.05 + t * 0.03;
   return (
     <AbsoluteFill style={{ background: "#000" }}>
-      <Stage look={lookGroundNight({ focus: cam.focus ?? 24, exposure: 1.6 })} cam={cam} dur={dur}>
+      <Stage look={lookGroundNight({ focus: cam.focus ?? 24, exposure: 1.6, ...(SLEW_LIFT[v] ?? {}) })} cam={cam} dur={dur}>
         <SpriteLightContext.Provider value={{ smoke: new THREE.Color(NIGHT_SMOKE) }}>
           <SamGround layout={LAYOUT} />
           <SamSite layout={lay} scan={scan} />
@@ -180,7 +190,8 @@ export const ShotFighterLab: React.FC<{ dur: number; shot: "mig-takeoff" | "afte
  *  returns (macro), 2 oblique from the left past the knobs, 3 low under the bezel looking up, 4 high, tilted down, slow drift. */
 const SCOPE_CAMS: CamKeys[] = [
   { from: [0.05, 0.06, 0.62], to: [0.02, 0.03, 0.48], lookFrom: [0, 0, 0], lookTo: [-0.03, 0.05, 0], fov: 38, ease: "inout", sway: 0.15, focus: 0.55, aperture: 0.25 },
-  { from: [-0.08, 0.13, 0.17], to: [-0.09, 0.14, 0.13], lookFrom: [-0.11, 0.15, 0], lookTo: [-0.12, 0.16, 0], fov: 30, ease: "inout", sway: 0.08, focus: 0.15, aperture: 0.35 },
+  // 1 macro: framed ON the three returns (scope face coords ≈ SCOPE_DOTS × r), not on the rim (QA 2/12: rim + noise only)
+  { from: [-0.004, 0.038, 0.2], to: [-0.01, 0.042, 0.15], lookFrom: [-0.008, 0.046, 0], lookTo: [-0.012, 0.048, 0], fov: 30, ease: "inout", sway: 0.05, focus: 0.175, aperture: 0.2 },
   { from: [-0.5, 0.02, 0.32], to: [-0.44, 0.04, 0.3], lookFrom: [0.02, 0.02, 0], lookTo: [0, 0.03, 0], fov: 34, ease: "inout", sway: 0.12, focus: 0.55, aperture: 0.3 },
   { from: [0.12, -0.32, 0.36], to: [0.1, -0.3, 0.33], lookFrom: [0, 0.04, 0], lookTo: [0, 0.05, 0], fov: 40, ease: "inout", sway: 0.12, focus: 0.48, aperture: 0.3 },
   { from: [0.18, 0.42, 0.3], to: [0.1, 0.4, 0.3], lookFrom: [0, 0, 0], lookTo: [-0.04, 0.02, 0], fov: 36, ease: "inout", sway: 0.1, focus: 0.5, aperture: 0.3 },
@@ -189,8 +200,9 @@ export const ShotScope: React.FC<{ dur: number; v?: number }> = ({ dur, v = 0 })
   const t = useT(0);
   const jam = 1.15 - 0.75 * smooth(0.8, 2.6, t);
   const on = t > 1.7;
+  // line 11 "three tiny points of light": three small separate returns, ~0.16 apart on the face (never merging into one blob)
   const dots: [number, number][] = on
-    ? [[-0.22 + t * 0.01, 0.3 - t * 0.012], [-0.12 + t * 0.01, 0.24 - t * 0.012], [-0.02 + t * 0.01, 0.31 - t * 0.012]]
+    ? [[-0.24 + t * 0.01, 0.31 - t * 0.012], [-0.07 + t * 0.01, 0.2 - t * 0.012], [0.09 + t * 0.01, 0.33 - t * 0.012]]
     : [[5, 5], [5, 5], [5, 5]];
   const cam = SCOPE_CAMS[v % SCOPE_CAMS.length];
   return (

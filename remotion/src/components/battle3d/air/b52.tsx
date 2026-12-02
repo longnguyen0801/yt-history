@@ -53,8 +53,10 @@ export const B52_SPEC = {
   engineGlow: "#FF8840",
   // contrails: ON for every flying B-52, one fixed look so continuity holds between shots (soft, CLAUDE.md R6)
   trails: { opacity: 0.15, life: 70, w0: 1.6, spread: 3.6, onset: 1.4, dt: 0.25, wind: [6, 0, 2], color: "#E6EAF2", tipOpacity: 0.14, tipLife: 0.7, tipW0: 0.25, tipSpread: 0.8 },
-  // cockpit: window frames, warm instrument glow behind the glass (emissive strength; visible at night only)
-  cockpit: { frame: "#24262A", glowColor: "#FFAA55", glow: 0.045, interior: "#2E3032", panel: 1.6, light: 3,
+  // cockpit: window frames, DIM instrument glow behind the glass (emissive strength; visible at night only).
+  // QA 2/12 (item 4): an orange interior + strong warm point light read as "the bomber is already burning". Dials stay a
+  // low amber, the flood that falls on the crew is a faint cool green-grey; the helmets read by moonlight + that flood.
+  cockpit: { frame: "#1E2023", glowColor: "#D8A860", glow: 0.02, interior: "#26292B", panel: 0.35, light: 0.55, flood: "#9FC4A8",
     suit: "#4B4E3C", helmet: "#A9AAA4", visor: "#101318", mask: "#3A3C3A", seat: "#2A2B2C" },
   dims: {
     D: { finH: 8.9, finRootLE: -14.6, finRootC: 10.4, finTipC: 2.9, finSweep: 40, tankL: 11.0, tankR: 0.62, tankS: 24.0 },
@@ -750,7 +752,8 @@ const PANES: Pane[] = (() => {
     for (let k = 0; k < n; k++) {
       const u0 = a + ((b - a) * k) / n + fr, u1 = a + ((b - a) * (k + 1)) / n - fr;
       // the side band tapers aft (sloping sill)
-      out.push([u0, u1, 0.5 + 0.05 * k * (a < 0.5 ? 1 : -1) + (a < 0.5 ? 0 : 0.1), 0.9]);
+      // one straight sill per side (QA 2/12: the stepped sill read as a broken cage)
+      out.push([u0, u1, 0.56, 0.9]);
     }
   }
   return out;
@@ -766,14 +769,23 @@ const glazingTex = () => {
     g.beginPath();
     g.roundRect(x, y, w, h, rad);
   };
+  // frame (QA 2/12 item 4: stroke rings floating 3 cm proud read as a broken cage): the frame is the whole window band
+  // (each pane grown by its post half-width + a 5 px sill) minus the panes, i.e. solid posts between adjacent panes.
+  const FR = 0.0095, FV = 0.012;
+  F.g.fillStyle = "#fff";
+  for (const [u0, u1, v0, v1] of PANES) {
+    R(F.g, u0 - FR, u1 + FR, v0 - FV, v1 + FV, 3);
+    F.g.fill();
+  }
+  F.g.fillStyle = "#000";
+  for (const [u0, u1, v0, v1] of PANES) {
+    R(F.g, u0, u1, v0, v1, 5);
+    F.g.fill();
+  }
   for (const [u0, u1, v0, v1] of PANES) {
     P.g.fillStyle = "#fff";
-    R(P.g, u0, u1, v0, v1, 6);
+    R(P.g, u0, u1, v0, v1, 5);
     P.g.fill();
-    F.g.strokeStyle = "#fff";
-    F.g.lineWidth = 9;
-    R(F.g, u0, u1, v0, v1, 6);
-    F.g.stroke();
     const gr = G.g.createLinearGradient(0, (1 - v0) * H, 0, (1 - v1) * H);
     gr.addColorStop(0, "rgba(255,255,255,0.9)");
     gr.addColorStop(0.55, "rgba(255,255,255,0.25)");
@@ -793,7 +805,7 @@ const glazingTex = () => {
   K.g.fillRect(0, 0, W, H);
   K.g.fillStyle = "#000";
   for (const [u0, u1, v0, v1] of PANES) {
-    R(K.g, u0, u1, v0, v1, 6);
+    R(K.g, u0 - 0.006, u1 + 0.006, v0 - 0.008, v1 + 0.008, 3); // skin stops under the frame (no camo slivers between panes)
     K.g.fill();
   }
   const out = { mask: tex(P.c), frame: tex(F.c), glow: tex(G.c), skin: tex(K.c) };
@@ -1015,7 +1027,7 @@ const buildParts = (v: B52Variant, flex: number, rack: boolean, seed = 1): B52Pa
   const innerM = new THREE.MeshStandardMaterial({ color: B52_SPEC.cockpit.interior, roughness: 0.85, side: THREE.BackSide });
   const capM = new THREE.MeshStandardMaterial({ color: B52_SPEC.cockpit.interior, roughness: 0.85, side: THREE.DoubleSide });
   const panelM = new THREE.MeshStandardMaterial({ color: "#1C1D1E", roughness: 0.6, emissive: new THREE.Color(B52_SPEC.cockpit.glowColor), emissiveMap: instrumentTex(), emissiveIntensity: B52_SPEC.cockpit.panel });
-  const frameM = new THREE.MeshStandardMaterial({ color: B52_SPEC.cockpit.frame, roughness: 0.45, metalness: 0.3, alphaMap: glazingFrameTex(), alphaTest: 0.5 });
+  const frameM = new THREE.MeshStandardMaterial({ color: B52_SPEC.cockpit.frame, roughness: 0.75, metalness: 0, alphaMap: glazingFrameTex(), alphaTest: 0.5 }); // matte dark (a shiny frame caught the moon as pale bars)
   const bayM = new THREE.MeshStandardMaterial({ color: C.bayInterior, roughness: 0.8, side: THREE.BackSide });
   const rackM = new THREE.MeshStandardMaterial({ color: C.rack, roughness: 0.6, metalness: 0.3 });
   const parts: Part[] = [];
@@ -1029,7 +1041,7 @@ const buildParts = (v: B52Variant, flex: number, rack: boolean, seed = 1): B52Pa
   parts.push({ geo: inner.panel, mat: panelM });
   parts.push({ geo: inner.shield, mat: capM });
   parts.push({ geo: buildGlazing(0.012), mat: glass });
-  parts.push({ geo: buildGlazing(0.03), mat: frameM });
+  parts.push({ geo: buildGlazing(0.009), mat: frameM }); // flush with the skin (was 0.03: rings floated off the surface)
 
   // wings, stabiliser, fin, pylons
   const wingR = surf({ s0: WING.s0, s1: WING.s1, le: wingLE, chord: wingChord, tc: wingTC, off: (s) => wingY(s, flex), camber: 0.012, N: 48, K: 52 });
@@ -1455,7 +1467,8 @@ const Crew: React.FC = () => {
       <mesh geometry={g.visor} material={m.visor} />
       <mesh geometry={g.mask} material={m.mask} />
       <mesh geometry={g.seat} material={m.seat} />
-      <pointLight position={[0, 0.7, 18.85]} intensity={ck.light} distance={2.6} decay={2} color={ck.glowColor} />
+      {/* faint flood from the panel up onto the helmets (cool, low: instrument light, not fire) */}
+      <pointLight position={[0, 0.75, 18.9]} intensity={ck.light} distance={2.4} decay={2} color={ck.flood} />
     </group>
   );
 };

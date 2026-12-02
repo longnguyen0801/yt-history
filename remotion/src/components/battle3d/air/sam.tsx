@@ -1546,7 +1546,15 @@ export const SamLaunch: React.FC<{
   /** how long the trail lingers (s) */
   linger?: number;
   seed?: number;
-}> = ({ traj: tr, t, ground = 0, wind = [3, 0.2, 1.2], smokeLight, ceiling = 1e9, light = 1, burst = true, linger = 40, seed = 1 }) => {
+  /** width scale of the sustainer trail and its spread with age (default 1). Long-lens shots of a missile kilometres off
+   *  use ~1.8 so the trail reads as soft, widening smoke, not a hard line (R6) */
+  trailWidth?: number;
+  /** minimum on-screen size (px) of the flame glows (default 4); far long-lens shots use more so the head never twinkles */
+  glowMinPx?: number;
+  /** draw the missile body (default true). Off for a missile kilometres from the lens: the sub-pixel lit body twinkles
+   *  frame to frame on top of the glow (b02 samLaunch 12-frame check) */
+  body?: boolean;
+}> = ({ traj: tr, t, ground = 0, wind = [3, 0.2, 1.2], smokeLight, ceiling = 1e9, light = 1, burst = true, linger = 40, seed = 1, trailWidth = 1, glowMinPx = 4, body = true }) => {
   const ctxLight = useContext(SpriteLightContext);
   const amb = new THREE.Color(smokeLight ?? (ctxLight ? "#" + ctxLight.smoke.getHexString() : "#FFFFFF"));
   const W = new THREE.Vector3(...wind);
@@ -1566,7 +1574,10 @@ export const SamLaunch: React.FC<{
       const a = back ? Math.PI + (r() - 0.5) * 2.2 : r() * Math.PI * 2;
       return { a, sp: 16 + r() * 30, delay: r() * r() * 1.3, s: 2 + r() * 2.5, rot: r() * 6, spin: (r() - 0.5) * 0.25, v: Math.floor(r() * 4), sh: 0.75 + r() * 0.4, up: 0.4 + r() * 1.2 };
     });
-    const rail = Array.from({ length: 22 }).map(() => ({ u: r(), off: [(r() - 0.5) * 2, (r() - 0.5) * 2, (r() - 0.5) * 2] as V3, s: 1.5 + r() * 2.5, rot: r() * 6, v: Math.floor(r() * 4), sh: 0.85 + r() * 0.3 }));
+    // R5 (QA 2/12 "string of blue-grey spheres"): continuous sub-frame emission along the rail and first metres of climb,
+    // many small puffs evenly spaced in emission time (jittered within their slot), so they merge into one column
+    const NR = 56;
+    const rail = Array.from({ length: NR }).map((_, i) => ({ u: (i + 0.5 + (r() - 0.5) * 0.7) / NR, off: [(r() - 0.5) * 1.4, (r() - 0.5) * 1.4, (r() - 0.5) * 1.4] as V3, s: 1.2 + r() * 1.6, rot: r() * 6, v: Math.floor(r() * 4), sh: 0.85 + r() * 0.3 }));
     return { dust, rail };
   }, [seed]);
   const smoke: Particle[] = [];
@@ -1596,17 +1607,22 @@ export const SamLaunch: React.FC<{
       smoke.push({ p: [p.x, p.y, p.z], size, rot: d.rot + d.spin * tau, alpha, variant: d.v, col });
     }
     // thick exhaust cloud left along the rail and first metres of climb
+    // the same ignition glow that lights the dust lights this column too (it was unlit slate in front of lit dust:
+    // read as dark round holes in the cloud, QA 2/12); tone between the dust and the booster smoke
+    const railBase = new THREE.Color(C.boostSmoke).lerp(dustBase, 0.5);
+    const ignR = smooth01(0, 0.12, t) * Math.exp(-Math.max(0, t - 0.12) / 0.9) * light;
     for (const q of P.rail) {
-      const te = 0.05 + q.u * 0.9; // emitted at
+      const te = 0.04 + q.u * 1.1; // emitted at (sub-frame, evenly spread)
       const tau = t - te;
       if (tau <= 0 || tau > 25) continue;
       const e = tr.pos(te).addScaledVector(tr.dir(te), SAM_SPEC.dims.boosterEnd - 1);
-      const p = e.add(new THREE.Vector3(...q.off).multiplyScalar(1 + tau * 0.6)).addScaledVector(W, tau);
+      const p = e.add(new THREE.Vector3(...q.off).multiplyScalar(1 + tau * 0.5)).addScaledVector(W, tau);
       p.y += tau * 0.6;
-      const size = q.s + 7 * (1 - Math.exp(-tau / 2)) + tau * 0.3;
-      const alpha = Math.min(1, tau * 6) * Math.exp(-tau / 12) * 0.75;
+      const size = q.s + 6 * (1 - Math.exp(-tau / 1.8)) + tau * 0.3;
+      const alpha = Math.min(1, tau * 6) * Math.exp(-tau / 12) * 0.5;
       const hl = boost * Math.max(0, 1 - mPos.distanceTo(p) / 90) * light;
-      const col = new THREE.Color(C.boostSmoke).multiplyScalar(q.sh).multiply(amb).add(warm.clone().multiplyScalar(hl * 1.6));
+      const inner = ignR * Math.exp(-p.distanceTo(g0) / 30);
+      const col = railBase.clone().multiplyScalar(q.sh).multiply(amb).add(warm.clone().multiplyScalar((hl * 1.6 + inner * 2.4) * q.sh));
       smoke.push({ p: [p.x, p.y, p.z], size, rot: q.rot + tau * 0.05, alpha, variant: q.v, col });
     }
   }
@@ -1637,9 +1653,10 @@ export const SamLaunch: React.FC<{
       const mea = new THREE.Vector3(Math.sin(te * 1.7 + seed) + j1 * 0.6, Math.sin(te * 1.3 + 2 + seed) * 0.6 + j2 * 0.4, Math.cos(te * 1.1 + seed)).multiplyScalar(Math.min(age, 12) * 0.35);
       const p = base.addScaledVector(W, age).add(mea);
       p.y += age * 0.25;
-      if (last) along += p.distanceTo(last);
+      const seg = last ? p.distanceTo(last) : 0;
+      if (last) along += seg;
       last = p;
-      const w = inBoost ? 1.8 + 7 * (1 - Math.exp(-age / 1.2)) + age * 0.35 : 1.4 + 4.5 * (1 - Math.exp(-age / 1.8)) + age * 0.32;
+      const w = inBoost ? 1.8 + 7 * (1 - Math.exp(-age / 1.2)) + age * 0.35 : (1.4 + 4.5 * (1 - Math.exp(-age / 1.8)) + age * 0.32) * (trailWidth === 1 ? 1 : trailWidth * (0.7 + 0.3 * Math.min(1, age / 2)));
       let a = (inBoost ? 0.88 : 0.72) * Math.exp(-age / (linger * 0.45)) * smooth01(0, 0.05, age);
       if (inGap) a *= 0.08;
       if (te > tr.tBurn) a *= 1 - smooth01(tr.tBurn - 0.3, tr.tBurn + 0.2, te);
@@ -1649,7 +1666,10 @@ export const SamLaunch: React.FC<{
       const heat = (Math.exp(-age * 3.5) * 2.2 + Math.exp(-age * 0.8) * 0.35) * lvl;
       const c = (inBoost ? boostCol : trailCol).clone().multiply(amb).add(warm.clone().multiplyScalar(heat));
       pts.push({ p, t: tr.dir(te), w, a, c, along });
-      if (k % 5 === 0 && age > 0.3) puffs.push({ p: [p.x, p.y, p.z], size: w * 1.25, rot: te * 3, alpha: a * 0.3, variant: k % 4, col: c.clone().multiplyScalar(0.95) });
+      // soft body for the ribbon: one puff every other sample, faint, so they overlap into a continuous volume (no beads)
+      // only where the samples are close enough for the puffs to overlap (slow, low part of the climb): at speed the
+      // samples are 15–30 m apart and puffs there read as a string of beads (b02 samLaunch 2/12), the ribbon alone stays
+      if (k % 2 === 0 && age > 0.3 && seg * 2 < w * 1.3 * 0.7) puffs.push({ p: [p.x, p.y, p.z], size: w * 1.3, rot: te * 3, alpha: a * 0.14, variant: k % 4, col: c.clone().multiplyScalar(0.95) });
     }
   }
 
@@ -1684,7 +1704,7 @@ export const SamLaunch: React.FC<{
 
   // --- the missile itself
   let missile: React.ReactNode = null;
-  if (t < tr.tEnd) {
+  if (t < tr.tEnd && body) {
     const q = quatFromDir(mDir);
     missile = <V750 stage={sep ? "sustainer" : "full"} position={mPos} quaternion={q} shadow={t < 2} />;
   }
@@ -1707,10 +1727,10 @@ export const SamLaunch: React.FC<{
       {Lb > 0.01 ? <pointLight position={nozB.clone().addScaledVector(mDir, -3)} intensity={11000 * Lb} distance={300} decay={2} color={C.boosterFlame} /> : null}
       {Ls > 0.01 ? <pointLight position={nozS.clone().addScaledVector(mDir, -1.5)} intensity={6000 * Ls} distance={200} decay={2} color={C.sustainerFlame} /> : null}
       <TrailRibbon pts={pts} max={Math.ceil((linger + 1) * 30) + 8} ceil={ceiling} />
-      {puffs.length ? <SpriteCloud items={puffs} kind="smoke" max={300} selfLit /> : null}
-      {smoke.length ? <SpriteCloud items={smoke} kind="smoke" max={96} selfLit /> : null}
+      {puffs.length ? <SpriteCloud items={puffs} kind="smoke" max={700} selfLit /> : null}
+      {smoke.length ? <SpriteCloud items={smoke} kind="smoke" max={160} selfLit /> : null}
       {flameF.length ? <SpriteCloud items={flameF} kind="fire" max={10} /> : null}
-      {glows.length ? <GlowPoints items={glows} max={16} minPx={4} /> : null}
+      {glows.length ? <GlowPoints items={glows} max={16} minPx={glowMinPx} /> : null}
       {burst && tr.burst && t >= tr.tEnd ? <SamBurst at={tr.burst} t={t - tr.tEnd} seed={seed} wind={wind} smokeLight={amb.getStyle()} light={light} speed={tr.S[tr.n - 1]} dir={[tr.D[(tr.n - 1) * 3], tr.D[(tr.n - 1) * 3 + 1], tr.D[(tr.n - 1) * 3 + 2]]} /> : null}
     </group>
   );
@@ -2000,36 +2020,45 @@ const scopeVert = /* glsl */ `varying vec2 vUv; void main(){ vUv = uv; gl_Positi
 const scopeFrag = /* glsl */ `
 varying vec2 vUv;
 uniform float uTime, uK, uJam, uFrame; uniform vec3 uDots[3];
-float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float h(vec2 p){ vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+// smooth value noise (no hard cell edges, so a macro lens never shows square pixels)
+float vn(vec2 x){ vec2 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(h(i), h(i + vec2(1.0, 0.0)), f.x), mix(h(i + vec2(0.0, 1.0)), h(i + vec2(1.0, 1.0)), f.x), f.y); }
 void main(){
   vec2 p = vUv * 2.0 - 1.0;
   float r = length(p);
   if (r > 1.0) discard;
-  // graticule
-  float gx = 1.0 - smoothstep(0.0, 0.012, abs(fract(p.x * 2.5 + 0.5) - 0.5) / 2.5);
-  float gy = 1.0 - smoothstep(0.0, 0.012, abs(fract(p.y * 2.5 + 0.5) - 0.5) / 2.5);
-  float grid = max(gx, gy) * 0.1;
-  // receiver noise "grass" (changes every frame but averages out: no flicker of the whole screen)
-  float n = h(floor(vUv * 160.0) + uFrame * 0.731);
-  float grass = pow(n, 5.0) * 0.5;
-  // barrage-jamming strobes: soft vertical bands of streaky noise that drift slowly
+  // graticule (anti-aliased by the screen-space derivative, so it stays a fine line at any lens)
+  vec2 gq = abs(fract(p * 2.5 + 0.5) - 0.5) / 2.5;
+  vec2 gw = max(fwidth(p) * 0.9, vec2(0.004));
+  float grid = max(1.0 - smoothstep(0.0, gw.x, gq.x), 1.0 - smoothstep(0.0, gw.y, gq.y)) * 0.1;
+  // receiver noise "grass": a per-pixel grain (screen space: never magnified) over a fine smooth speckle on the face
+  float fr = uFrame * 0.731;
+  float px = h(gl_FragCoord.xy + vec2(fr * 17.0, fr * 29.0));
+  // speckle cell size follows the screen footprint (~2 px whatever the lens), so the macro shows grain, not blocks
+  float cell = clamp(0.45 / max(fwidth(p.x), 1e-5), 60.0, 3000.0);
+  float sp = vn(p * cell + vec2(fr * 13.1, fr * 7.7));
+  float grass = pow(px, 6.0) * 0.35 + pow(sp, 4.0) * 0.4;
+  // barrage-jamming strobes: soft vertical bands of streaky noise that drift slowly (streaks interpolated, no blocks)
   float jam = 0.0;
   for (int i = 0; i < 3; i++) {
     float fi = float(i);
     float cx = sin(uTime * 0.23 + fi * 2.1) * 0.55;
     float w = 0.05 + 0.03 * sin(uTime * 0.5 + fi * 1.7);
-    float streak = h(vec2(floor(p.y * 110.0), uFrame + fi * 13.0));
+    float streak = vn(vec2(p.y * 140.0, uFrame * 3.1 + fi * 13.0)) * 0.7 + 0.3 * h(gl_FragCoord.yy * vec2(1.0, 0.37) + fr + fi);
     jam += exp(-pow((p.x - cx) / w, 2.0)) * (0.35 + 0.65 * streak);
   }
   jam *= uJam;
+  // three separate small returns: a tight bright core, a slightly wider (along-range) smear, a faint short halo
   float dots = 0.0;
   for (int i = 0; i < 3; i++) {
     vec2 d = p - uDots[i].xy;
+    d.x *= 0.75;
     float q = dot(d, d);
-    dots += exp(-q * 1400.0) * 1.4 + exp(-q * 160.0) * 0.22;
+    dots += exp(-q * 5200.0) * 1.3 + exp(-q * 1500.0) * 0.32 + exp(-q * 380.0) * 0.05;
   }
   vec3 green = vec3(0.32, 1.0, 0.52);
-  vec3 col = vec3(0.006, 0.022, 0.012) + green * (grid + grass * 0.45 + jam * 0.55 + dots * 2.6);
+  vec3 col = vec3(0.006, 0.022, 0.012) + green * (grid + grass * 0.45 + jam * 0.55) + mix(green, vec3(0.75, 1.0, 0.8), 0.4) * dots * 1.5;
   col *= 1.0 - smoothstep(0.86, 1.0, r) * 0.7;
   gl_FragColor = vec4(col * uK, 1.0);
 }`;

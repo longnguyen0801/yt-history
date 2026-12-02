@@ -4,13 +4,13 @@ import React, { useMemo } from "react";
 import * as THREE from "three";
 import { AbsoluteFill } from "remotion";
 import { Stage, V3 } from "../../../components/battle3d/Stage";
-import { SpriteLightContext } from "../../../components/battle3d/sprites";
+import { SpriteLightContext, SpriteCloud, Particle } from "../../../components/battle3d/sprites";
 import { FlightPath, flightPose, keyPath, linePath } from "../../../components/battle3d/air/flight";
 import { B52, B52Contrails, B52FireTrail, ChaffCloud, TailGunFire, b52EngineExits, cellPaths } from "../../../components/battle3d/air/b52";
 import { F4, MiG21, OnPath } from "../../../components/battle3d/air/fighters";
 import { CloudDeck, LightEvent, NightSkyAir, Glows, Glow, lightLevel } from "../../../components/battle3d/air/sky";
 import { HanoiNight, Fire, fireEvents } from "../../../components/battle3d/air/hanoi";
-import { SamLaunch, samLayout, samTrajectory, SamShotOpts, FlakBarrage, SamTraj, samMiss, SamTarget } from "../../../components/battle3d/air/sam";
+import { SamLaunch, SamBurst, samLayout, samTrajectory, SamShotOpts, FlakBarrage, SamTraj, samMiss, SamTarget } from "../../../components/battle3d/air/sam";
 import { PoseCam, CamPose, chaseCam } from "../../../components/battle3d/air/camera";
 import { ALT, DUMMY, MOON, MOON_DIR, MoonLights, SPEED, airLook, rel, relQ, smooth, useT, Chute, clamp01, NightEnv } from "./kit";
 
@@ -282,25 +282,82 @@ export const ShotClimbWide: React.FC<{ dur: number }> = ({ dur }) => {
   );
 };
 
-// 8. The miss: riding beside #3, the missile streaks past behind it and bursts well behind
+// 8. The miss (QA 2/12 item 7; owner on demo v3: the real sequence). The camera rides ~180 m ahead of #3, a little above
+// and to its right, looking back past it: the missile climbs in from below (beyond the bomber), passes behind its tail,
+// and bursts ~60 m above and ~150 m behind it: flash (0.12 s rise), growing fireball, fragment sparks,
+// dark smoke that STAYS in world space. #3 flies on, whole and in frame for the whole shot; the smoke falls away behind.
+// Look direction: from the bomber toward the missile (then the burst), capped at 24° so the bomber never leaves the
+// frame, averaged over 0.5 s (no whip when the missile passes).
+// Same launcher, same launch moment (±0.2 s) as ENG.miss (climbWide shows its climb), but aimed ~150 m behind and ~60 m above
+// #3 with a proximity fuze: "late" put the burst ~640 m away, too far to frame with the bomber readable.
+const MISS: Launch = launchAt(1, ENG_CELL[2], 38, [-10, 30, 150], 2, samMiss(ENG_CELL[2] as SamTarget, { passDist: 30, side: "above", fuze: "proximity" }));
+/** Extra body for the warhead's smoke (SamBurst's own cloud thins quickly at a few hundred metres): ~30 soft puffs that
+ *  appear behind the fireball, billow to ~35 m, drift a little and stay put in world space (no beads: overlapping, growing). */
+const BurstSmoke: React.FC<{ at: V3; t: number; dir: V3; seed?: number }> = ({ at, t, dir, seed = 5 }) => {
+  const P = useMemo(() => {
+    let s = seed * 9301 + 49297;
+    const r = () => ((s = (s * 233280 + 49297) % 233280), s / 233280);
+    const ax = new THREE.Vector3(...dir).normalize();
+    return Array.from({ length: 30 }, (_, i) => {
+      const a = r() * Math.PI * 2, b = Math.acos(2 * r() - 1);
+      return { d: new THREE.Vector3(Math.sin(b) * Math.cos(a), Math.cos(b) * 0.75, Math.sin(b) * Math.sin(a)), along: (i % 3) * 7 * (r() + 0.3), ax, k: 0.35 + r() * 0.75, s: 0.7 + r() * 0.6, rot: r() * 6, v: Math.floor(r() * 4), sh: 0.8 + r() * 0.35, delay: 0.08 + r() * 0.18 };
+    });
+  }, [seed, dir[0], dir[1], dir[2]]);
+  if (t < 0.08) return null;
+  const items: Particle[] = [];
+  for (const p of P) {
+    const tt = t - p.delay;
+    if (tt <= 0) continue;
+    const grow = 1 - Math.exp(-tt * 2.2);
+    const rad = 30 * p.k * grow + tt * 0.6;
+    // same level as SamBurst's own smoke (burstSmoke × moonlit ambient): lighter read as a pale disc in the 12-frame check
+    const c = new THREE.Color("#25262A").multiplyScalar(p.sh).lerp(new THREE.Color("#7A4E2A"), Math.exp(-tt * 4) * 0.5);
+    items.push({
+      p: [at[0] + p.ax.x * p.along + p.d.x * rad + 2.5 * tt, at[1] + p.ax.y * p.along + p.d.y * rad - 0.3 * tt, at[2] + p.ax.z * p.along + p.d.z * rad + 1.0 * tt],
+      size: p.s * (10 + 34 * grow + tt * 0.8),
+      rot: p.rot + 0.05 * tt,
+      alpha: Math.min(1, tt * 2.5) * 0.7,
+      variant: p.v,
+      col: c,
+    });
+  }
+  return <SpriteCloud items={items} kind="smoke" max={30} selfLit />;
+};
+const MISS_T0 = 35.8;
+const MISS_BURST_T = MISS.tL + MISS.tr.tEnd;
 export const ShotMiss: React.FC<{ dur: number }> = ({ dur }) => {
-  const t = useT(35.2);
+  const t = useT(MISS_T0);
   const p3 = ENG_CELL[2];
-  const cam = (tt: number): CamPose => {
-    const s = Math.min(tt, 38.6);
-    const b = p3(s);
-    const pos = b.clone().add(new THREE.Vector3(-170, -240, 60));
-    return { pos, look: p3(s).add(new THREE.Vector3(0, 50, 230)), fov: 50 };
+  const M = MISS;
+  const camAt = (tt: number) => rel(p3, tt, [96 - 5 * (tt - MISS_T0), 22, 178 - 6 * (tt - MISS_T0)]);
+  const aim = (tt: number) => {
+    const c = camAt(tt);
+    const tau = Math.min(tt - M.tL, M.tr.tEnd);
+    const m = M.tr.pos(Math.max(0, tau));
+    const dB = flightPose(p3, tt).pos.add(new THREE.Vector3(0, 4, 0)).sub(c).normalize();
+    const dM = m.sub(c).normalize();
+    const ang = dB.angleTo(dM);
+    const k = ang > 1e-4 ? Math.min(0.5, THREE.MathUtils.degToRad(24) / ang) : 0;
+    return dB.lerp(dM, k).normalize();
   };
+  const cam = (tt: number): CamPose => {
+    const c = camAt(tt);
+    const d = new THREE.Vector3();
+    for (let i = 0; i < 8; i++) d.add(aim(tt - 0.5 * (i / 7)));
+    return { pos: c, look: c.clone().addScaledVector(d.normalize(), 300), fov: 54 };
+  };
+  const n = M.tr.n - 1;
+  const bDir: V3 = [M.tr.D[n * 3], M.tr.D[n * 3 + 1], M.tr.D[n * 3 + 2]];
   return (
     <Air dur={dur} exposure={1.35}>
-      <PoseCam pose={cam} t0={35.2} shake={0.15} />
-      <MoonLights at={flightPose(p3, t).pos} keyI={1.4} box={60} />
+      <PoseCam pose={cam} t0={MISS_T0} shake={0.12} />
+      <MoonLights at={flightPose(p3, t).pos} keyI={1.5} box={70} />
       <Env t={t} lights={ENG_LIGHTS} coverage={0.7} seed={8} />
       <B52 path={p3} t={t} camoSeed={15} engineGlow={0.12} />
       <B52Contrails path={p3} t={t} opacity={0.3} life={60} />
-      <SamTrails list={[ENG.miss]} t={t} light={0.8} />
-      <BurstGlow at={ENG.miss.tr.burst} t0={ENG.miss.tL + ENG.miss.tr.tEnd} t={t} />
+      <SamLaunch traj={M.tr} t={t - M.tL} smokeLight="#566078" seed={M.seed} light={0.8} burst={false} />
+      {M.tr.burst ? <SamBurst at={M.tr.burst} t={t - MISS_BURST_T} dir={bDir} size={1.1} seed={M.seed} smokeLight="#8A92A6" light={0.05} speed={M.tr.S[n]} /> : null}
+      {M.tr.burst ? <BurstSmoke at={M.tr.burst} t={t - MISS_BURST_T} dir={bDir} /> : null}
     </Air>
   );
 };
@@ -425,26 +482,32 @@ const BurstGlow: React.FC<{ at: V3 | null; t0: number; t: number; px?: number; s
   return <Glows items={[{ p: at, size, color: new THREE.Color("#FFD9A6"), intensity: 3.2 * k, minPx: px * (0.6 + 0.4 * k), core: 0.6 }]} max={1} />;
 };
 
-// 10a. The missile that will hit: side-on, it climbs out of the deck toward the cell (the cell in the upper frame)
+// 10a. The missile that will hit (QA 2/12 item 12: the cell was dots at the top edge of an empty sky). A side chase on
+// the missile itself, ~160 m behind and ~80 m beside it (climbWide is straight behind, on the earlier miss): it climbs out
+// of the cloud tops with the deck falling away, and the cell above grows from glints into three bombers with contrails.
+// The look sits between the missile and #2, so both stay in frame; the shot ends ~0.5 s before the burst (burstWide
+// takes the moment itself, wide and distant).
 export const ShotHitApproach: React.FC<{ dur: number }> = ({ dur }) => {
-  const T0 = ENG.hitT - 4.4;
+  const T0 = ENG.hitT - 0.5 - dur / 30;
   const t = useT(T0);
   const H = ENG.hit;
-  const P = H.tr.pos(ENG.hitT - H.tL - 2.4);
-  const tgt = ENG_CELL[1](ENG.hitT);
-  const d = tgt.clone().sub(P).setY(0).normalize();
-  const side = new THREE.Vector3(-d.z, 0, d.x);
+  const p2 = ENG_CELL[1];
   const cam = (tt: number): CamPose => {
-    const pos = P.clone().addScaledVector(side, 1500).addScaledVector(d, -200).add(new THREE.Vector3(0, -250 + 20 * (tt - T0), 0));
-    return { pos, look: P.clone().lerp(tgt, 0.55), fov: 46 };
+    const tau = Math.min(tt - H.tL, H.tr.tEnd - 0.05);
+    const m = H.tr.pos(tau), d = H.tr.dir(tau);
+    const side = new THREE.Vector3(-d.z, 0, d.x).normalize();
+    const pos = m.clone().addScaledVector(d, -160).addScaledVector(side, -82).add(new THREE.Vector3(0, -10, 0));
+    const dM = m.clone().sub(pos).normalize(), dB = p2(tt).sub(pos).normalize();
+    return { pos, look: pos.clone().addScaledVector(dM.lerp(dB, 0.5).normalize(), 300), fov: 46 };
   };
   return (
-    <Air dur={dur} exposure={1.3}>
-      <PoseCam pose={cam} t0={T0} shake={0.15} />
-      <Env t={t} lights={ENG_LIGHTS} coverage={0.7} seed={18} />
-      <Cell paths={ENG_CELL} t={t} contrails={0.4} />
-      <Glints paths={ENG_CELL} t={t} />
-      <SamTrails list={[H]} t={t} light={1} />
+    <Air dur={dur} exposure={1.35} near={0.5}>
+      <PoseCam pose={cam} t0={T0} shake={0.18} />
+      <MoonLights at={p2(t)} keyI={1.5} box={80} />
+      <Env t={t} lights={ENG_LIGHTS} coverage={0.66} seed={18} />
+      <Cell paths={ENG_CELL} t={t} contrails={0.38} />
+      <Glints paths={ENG_CELL} t={t} minPx={6} k={0.8} />
+      <SamTrails list={[H]} t={t} light={1.2} />
     </Air>
   );
 };

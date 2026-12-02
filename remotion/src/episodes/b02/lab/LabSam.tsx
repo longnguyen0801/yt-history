@@ -29,9 +29,15 @@ import {
 import { CloudDeck, NightSkyAir } from "../../../components/battle3d/air/sky";
 import { B52, B52Cell } from "../../../components/battle3d/air/b52";
 import { linePath } from "../../../components/battle3d/air/flight";
+import { PoseCam, CamPose } from "../../../components/battle3d/air/camera";
 import { explainSkyTex, RadarFan, PathMissile, ExplainLabels, SmallTag, makeProjector, polyline, interceptTime, guidedPos, GuidanceOpts, EXPLAIN } from "../../../components/battle3d/air/samExplainer";
 
 const FPS = 30;
+const DUMMY_CAM: CamKeys = { from: [0, 10, 0], to: [0, 10, 0], lookFrom: [0, 10, 100], sway: 0 };
+const smooth01 = (a: number, b: number, x: number) => {
+  const u = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return u * u * (3 - 2 * u);
+};
 const FLAK_GUNS = samAAAGuns({ area: [-1500, 1500, -700, 1200], y: 0, n: 30, aimAz: 10, aimEl: 60, seed: 3 });
 
 const lookNight = (o: Partial<Look> = {}): Look => ({
@@ -164,29 +170,42 @@ const Shot: React.FC<{ shot: string; quality: "high" | "standard"; cues?: BeamCu
   }, [shot]);
 
   if (shot === "launch") {
-    // outside the ring, east of launcher 0, so no other revetment hides it
-    // out in the paddies (dikes and standing water in the foreground), outside the ring, east of launcher 0
-    const cam0: V3 = [L0[0] + 185, 2.2, L0[2] + 30];
-    const look0: V3 = [L0[0], 1.5, L0[2] + 8];
-    const cam: CamKeys = {
-      from: cam0,
-      to: cam0,
-      lookFrom: look0,
-      fov: 24,
-      cuts: [{ at: 74, cam: { from: cam0, to: cam0, lookFrom: look0, lookTo: [L0[0] - 20, 170, L0[2] + 520], fov: 24, fovTo: 60, glide: 110, ease: "inout", sway: 0.6 } }],
-      sway: 0.5,
-    };
-    const shake = (f: number) => {
-      const t = f / FPS - 1.5;
-      return t > 0 ? 0.25 * Math.exp(-t * 1.5) * Math.min(1, t * 8) : 0;
+    // QA 2/12 (Part 2 enters this at 4.5 s, i.e. 3 s after ignition): the camera used to sit EAST of the launcher looking
+    // west, so the missile (flying north, +Z) crossed the frame leftward, almost flat, then ~5 s of empty sky.
+    // Now: out in the paddies SOUTH-WEST of launcher 0 (outside the ring, clear line past launcher 5 and the vans), so the
+    // climb goes up and to the RIGHT and away, as in "launch-near" (camera on the same side); the long lens tracks the
+    // missile with the fresh trail behind it (missile in the upper right third), narrowing as it climbs, and the pitch-up
+    // into the guidance climb (~6–10 s after ignition) happens in frame, ending at the cloud base.
+    const tr = data.launches[0].tr;
+    const tL = data.launches[0].tL;
+    const cp = new THREE.Vector3(L0[0] - 152.5, 2.2, L0[2] - 126.2);
+    const home = new THREE.Vector3(L0[0], 3.5, L0[2]);
+    const pose = (tt: number): CamPose => {
+      const tm = tt - tL;
+      const k = smooth01(0.2, 2.6, tm);
+      // the lag shrinks as the missile recedes, so the lens tightens and the missile + trail stay big (no thin line on empty sky)
+      const lag = tr.pos(Math.max(0, tm - 0.9 + 0.62 * smooth01(4, 8, tm)));
+      const look = home.clone().lerp(lag, k);
+      const m = tr.pos(Math.max(0, tm));
+      const a = look.clone().sub(cp).normalize(), b = m.clone().sub(cp).normalize();
+      const th = (Math.acos(Math.min(1, a.dot(b))) * 180) / Math.PI;
+      // the missile sits ~60% of the half-height off centre; never wider than 34°, never tighter than 6°
+      const fov = Math.min(34, Math.max(6, (2 * th) / 0.6));
+      const sh = tm > 0 ? 0.25 * Math.exp(-tm * 1.5) * Math.min(1, tm * 8) : 0;
+      look.y += Math.sin(tt * 37) * sh + Math.sin(tt * 23 + 1) * sh * 0.5;
+      return { pos: cp, look, fov: tm < 0 ? 24 : 24 + (fov - 24) * k };
     };
     return (
-      <Stage look={lookNight({ focus: 185, aperture: 0.015 })} cam={cam} dur={dur} quality={q} shake={shake}>
+      <Stage look={lookNight({ focus: 600, aperture: 0.0 })} cam={DUMMY_CAM} dur={dur} quality={q}>
+        <PoseCam pose={pose} shake={0.25} />
         <SpriteLightContext.Provider value={{ smoke: new THREE.Color(NIGHT_SMOKE) }}>
           <SamGround layout={LAYOUT} />
           <SamSite layout={LAYOUT} empty={[0]} scan={0.05} />
-          <Launches list={data.launches} s={s} />
-          <SamHorizonGlow center={[0, 0, 0]} az={-0.9} strength={0.5} />
+          {data.launches.map((L, i) => (
+            <SamLaunch key={i} traj={L.tr} t={s - L.tL} smokeLight={NIGHT_SMOKE} ceiling={3300} seed={L.seed} trailWidth={1.8} glowMinPx={7} body={L.tr.pos(Math.max(0, s - L.tL)).distanceTo(cp) < 1500} />
+          ))}
+          <CloudDeck base={3300} thick={900} coverage={0.58} t={s} underK={0.004} />
+          <SamHorizonGlow center={[0, 0, 0]} az={0.6} dist={9000} width={12000} height={1800} strength={0.7} />
         </SpriteLightContext.Provider>
       </Stage>
     );
@@ -196,7 +215,9 @@ const Shot: React.FC<{ shot: string; quality: "high" | "standard"; cues?: BeamCu
     // towards the lens (script-p2 line 21: ONE missile, the first of the night; no other trails in the sky)
     const toC = new THREE.Vector3(-L0[0], 0, -L0[2]).normalize();
     const c: V3 = [L0[0] + toC.x * 48 + toC.z * 14, 2.4, L0[2] + toC.z * 48 - toC.x * 14];
-    const cam: CamKeys = { from: c, to: [c[0], c[1] + 0.3, c[2]], lookFrom: [L0[0], 3.5, L0[2]], lookTo: [L0[0], 9, L0[2]], fov: 50, ease: "inout", sway: 0.4, focus: 48, aperture: 0.02 };
+    // QA 2/12: at 50° the launcher was a ~3% speck; a 26° lens makes it read as 48 m off (launcher + missile ~25% wide),
+    // then the frame tilts up after the climb so the trail leaves the top right, not the edge of a wide frame
+    const cam: CamKeys = { from: c, to: [c[0], c[1] + 0.3, c[2]], lookFrom: [L0[0], 3.8, L0[2]], lookTo: [L0[0] + 2, 13, L0[2] + 6], fov: 26, ease: "inout", sway: 0.4, focus: 48, aperture: 0.02 };
     const shake = (f: number) => {
       const t = f / FPS - 1.0;
       return t > 0 ? 0.45 * Math.exp(-t * 1.6) * Math.min(1, t * 8) : 0;
@@ -206,7 +227,8 @@ const Shot: React.FC<{ shot: string; quality: "high" | "standard"; cues?: BeamCu
         <SpriteLightContext.Provider value={{ smoke: new THREE.Color(NIGHT_SMOKE) }}>
           <SamGround layout={LAYOUT} />
           <SamSite layout={LAYOUT} empty={[0]} scan={0.05} />
-          <Launches list={data.launches} s={s} />
+          {/* light 0.45: at the tighter lens the lit dust filled the frame near-white for ~1 s (luma 200, flash risk) */}
+          <Launches list={data.launches} s={s} light={0.45} />
           <SamHorizonGlow center={[0, 0, 0]} az={-0.9} strength={0.5} />
         </SpriteLightContext.Provider>
       </Stage>

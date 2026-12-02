@@ -180,11 +180,12 @@ export const EndCard: React.FC = () => {
   const k2 = interpolate(f, [40, 60], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
   return (
     <AbsoluteFill style={{ justifyContent: "center", alignItems: "center", zIndex: 20 }}>
-      <AbsoluteFill style={{ background: "linear-gradient(180deg, rgba(20,17,15,0) 20%, rgba(20,17,15,0.62) 40%, rgba(20,17,15,0.62) 62%, rgba(20,17,15,0) 82%)", opacity: k }} />
+      <AbsoluteFill style={{ background: "linear-gradient(180deg, rgba(20,17,15,0) 18%, rgba(20,17,15,0.78) 38%, rgba(20,17,15,0.78) 64%, rgba(20,17,15,0) 84%)", opacity: k }} />
       <div style={{ position: "relative", textAlign: "center", opacity: k }}>
         <div style={{ width: 120, height: 2, background: palette.gold, margin: "0 auto 26px", opacity: 0.8 }} />
         <div style={{ fontFamily: fonts.title, fontWeight: 900, fontSize: 120, color: palette.paper, letterSpacing: 4 }}>NIGHT 1</div>
-        <div style={{ fontFamily: fonts.body, fontSize: 30, color: "rgba(242,232,213,0.85)", marginTop: 14, letterSpacing: 1, opacity: k2 }}>
+        {/* QA 2/12: the two-counts line is the balance line → readable: larger, solid paper colour, dark backing */}
+        <div style={{ fontFamily: fonts.body, fontWeight: 600, fontSize: 38, color: palette.paper, marginTop: 18, letterSpacing: 1, opacity: k2, background: "rgba(14,12,10,0.78)", padding: "8px 22px", display: "inline-block", textShadow: "0 1px 4px #000" }}>
           of 11 <span style={{ color: palette.gold }}>(U.S. count)</span> · of 12 days and nights <span style={{ color: palette.gold }}>(Vietnamese count)</span>
         </div>
       </div>

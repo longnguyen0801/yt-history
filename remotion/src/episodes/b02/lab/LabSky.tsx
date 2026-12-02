@@ -14,7 +14,7 @@ import {
 } from "../../../components/battle3d/air/sky";
 import { HanoiNight, GroundView, HANOI_PTS, Fire, fireEvents, ROOFTOP_EYE } from "../../../components/battle3d/air/hanoi";
 import { RailYard, Airfield, BombImpacts, bombString, impactEvents, impactShake, NightBombPlates, YardForeground } from "../../../components/battle3d/air/targets";
-import { PhuLoFields, dikeX, DIKE_H, GLOW_AT, Craters } from "../../../components/battle3d/air/fields";
+import { PhuLoFields, dikeX, DIKE_H, GLOW_AT, Craters, Stubble, GroundMist } from "../../../components/battle3d/air/fields";
 import { PoseCam, chaseCam, fromGroundLookingAt, CamPose } from "../../../components/battle3d/air/camera";
 
 const ALT = 10500; // ~34,500 ft (visual-spec §1.5)
@@ -196,13 +196,18 @@ export const LabSky: React.FC<{ shot?: string; quality?: "high" | "standard" }> 
     const imps = air
       ? bombString({ from: [-520, -260], dir: [0.55, 1], n: 34, step: 22, t0: 1.0, dt: 0.09, size: 1, fireRate: 0.15, seed: 4 })
       : bombString({ from: [-200, -30], dir: [500, 45], n: 28, step: 18, t0: shot === "yard-impact" ? 2.0 /* yard: 2 s of quiet wagons first */ : 1.0, dt: 0.1, size: 1, fireRate: 0.35, seed: 2 });
-    const camPos: V3 = shot === "impact-wide" ? [-1200, 30, 2600] : air ? [-760, 70, 280] : [120, 45, 280];
-    const look: V3 = shot === "impact-wide" ? [60, 90, 0] : air ? [-220, 0, -90] : [-20, -4, -20];
-    const cam: CamKeys = { from: camPos, to: [camPos[0] - 3, camPos[1], camPos[2] - 1], lookFrom: look, lookTo: [look[0] + 20, look[1], look[2]], fov: shot === "impact-wide" ? 24 : shot === "yard-impact" ? 22 : 36, ease: "linear", sway: 0.5 };
+    // impact-wide (QA 2/12 item 12: was a 30 m-high view 2.9 km off, black ground and a few-pixel fire on the horizon):
+    // now ~1.1 km off and 330 m up (~17° down), so the yard, the fields and villages round it and the whole string read
+    const wide = shot === "impact-wide";
+    // airfield-impact (QA 2/12 item 13): 150 m up instead of 70, looking further down, so runway, taxiway, revetments and the
+    // string crossing them read in one frame
+    const camPos: V3 = wide ? [-560, 330, 830] : air ? [-930, 150, 360] : [120, 45, 280];
+    const look: V3 = wide ? [40, 0, -40] : air ? [-260, 0, -120] : [-20, -4, -20];
+    const cam: CamKeys = { from: camPos, to: wide ? [camPos[0] + 40, camPos[1] - 6, camPos[2] - 10] : [camPos[0] - 3, camPos[1], camPos[2] - 1], lookFrom: look, lookTo: [look[0] + 20, look[1], look[2]], fov: wide ? 32 : shot === "yard-impact" ? 22 : 36, ease: "linear", sway: 0.5 };
     const ev = impactEvents(imps, 0.5);
     return (
       <AbsoluteFill style={{ background: "#000" }}>
-        <Stage look={{ ...AIR_LOOK({ moon, near: 0.5, far: 80000, exposure: shot === "yard-impact" ? 3.8 : 2.2 }), fog: "#0C0F15", fogDensity: shot === "impact-wide" ? 0.00012 : 0.00035, hemi: { sky: "#3A4866", ground: "#14130F", intensity: 0.9 } }} cam={cam} dur={300} quality={q} shake={impactShake(imps, camPos, 30, shot === "impact-wide" ? 0.01 : 0.05)}>
+        <Stage look={{ ...AIR_LOOK({ moon, near: 0.5, far: 80000, exposure: shot === "yard-impact" ? 3.8 : wide ? 5.4 : 4.6 }), fog: "#0C0F15", fogDensity: wide ? 0.00008 : 0.00035, hemi: { sky: "#3A4866", ground: "#14130F", intensity: 0.9 } }} cam={cam} dur={300} quality={q} shake={impactShake(imps, camPos, 30, shot === "impact-wide" ? 0.01 : 0.05)}>
           <NightSkyAir moon={moon} stars={0.3} cityGlow={0.03} />
           <CloudDeck base={2400} thick={1400} coverage={0.8} t={t} lights={ev} moon={moon} seed={5} belowK={0.4} />
           {air ? <Airfield /> : <RailYard impacts={imps} t={t} />}
@@ -214,22 +219,30 @@ export const LabSky: React.FC<{ shot?: string; quality?: "high" | "standard" }> 
     );
   }
 
-  if (shot === "phulo-fields" || shot === "phulo-high") {
+  if (shot === "phulo-fields" || shot === "phulo-low") {
     // Phù Lỗ fields north of Hà Nội (script-p2 line 40): empty night fields, slow push along a dike at eye height, faint
     // glow far on the horizon (no people, no wreck: balance review)
+    // the raid goes on over the city on the horizon (ahead = towards Hà Nội): flashes under the cloud base and distant AA tracers
+    // (generic: anti-aircraft fire over Hà Nội that night is general background, no gun site or type is named)
     const flashes: LightEvent[] = [
       { pos: [-2400, 300, -5200], t: 2.0, intensity: 0.35, color: "#E8EEFF", dur: 1.4, radius: 2600 },
       { pos: [3000, 300, -6000], t: 6.4, intensity: 0.3, color: "#E8EEFF", dur: 1.6, radius: 2600 },
+      { pos: [600, 300, -7000], t: 10.5, intensity: 0.35, color: "#FFE6C8", dur: 1.4, radius: 2800 },
+      { pos: [-1500, 300, -6500], t: 14.2, intensity: 0.3, color: "#E8EEFF", dur: 1.5, radius: 2600 },
+      { pos: [2200, 300, -7500], t: 17.6, intensity: 0.32, color: "#FFE6C8", dur: 1.4, radius: 2800 },
+      { pos: [-300, 300, -6200], t: 21.0, intensity: 0.3, color: "#E8EEFF", dur: 1.6, radius: 2600 },
     ];
+    const farGuns = AAA_GUNS(0, -7200, 12, 7, 58);
     const z0 = 4, z1 = -2;
-    const high = shot === "phulo-high";
-    // phulo-high: a crane 40 → 48 m over the paddies left of the dike, tilted down, the glow on the far horizon (new angle)
-    const cam: CamKeys = high ? {
-      from: [dikeX(-30) - 40, 40, -30],
-      to: [dikeX(-50) - 36, 48, -50],
-      lookFrom: [GLOW_AT[0] * 0.12, 0, -420],
-      lookTo: [GLOW_AT[0] * 0.14, 0, -440],
-      fov: 50,
+    const low = shot === "phulo-low";
+    // phulo-low (owner 2/12, 5:56 "bland"): down in the stubble 0.6 m up, 25 m off the dike, slow slide sideways; mist and the
+    // distant raid over the city on the horizon. The ("phulo-high" crane was tried and dropped: the paddies read as a grid from above.)
+    const cam: CamKeys = low ? {
+      from: [dikeX(-40) + 26, 1.15, -40],
+      to: [dikeX(-40) + 30, 1.2, -41],
+      lookFrom: [200, 30, -2400],
+      lookTo: [260, 34, -2400],
+      fov: 38,
       ease: "inout",
       sway: 0.3,
     } : {
@@ -247,9 +260,12 @@ export const LabSky: React.FC<{ shot?: string; quality?: "high" | "standard" }> 
         {/* QA 2/12 late (blocker): NO fire point or smoke column — a burning spot in the Phù Lỗ fields would answer the disputed,
             unmatched claim the narration describes. Empty night fields only; exposure down from 2.9 (it read as dusk). */}
         <Stage look={{ ...AIR_LOOK({ moon, near: 0.2, far: 60000, exposure: 2.2 }), fog: "#0C0E13", fogDensity: 0.0006, hemi: { sky: "#2C3448", ground: "#14120F", intensity: 0.5 } }} cam={cam} dur={300} quality={q}>
-          <NightSkyAir moon={moon} stars={0.3} cityGlow={0.03} />
+          <NightSkyAir moon={moon} stars={0.3} cityGlow={0.12} />
           <CloudDeck base={900} thick={700} coverage={0.78} t={t} lights={flashes} moon={moon} seed={11} belowK={0.6} moonK={0.8} />
           <PhuLoFields t={t} glow={0} />
+          <Stubble z0={20} z1={-200} />
+          <GroundMist t={t} />
+          <Streaks items={aaaStreaks(farGuns, t, { width: 0.6, minPx: 1.2, brightness: 4, tail: 0.05 })} max={600} />
         </Stage>
       </AbsoluteFill>
     );

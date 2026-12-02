@@ -84,10 +84,11 @@ const PLAN: Record<string, [string, number, boolean?][]> = {
   // §4.2: bombs → the ground (≥ 2 ground shots per release)
   "33": [["bayBelow", 99]],
   "34": [["bayRacks", 2.0], ["bombString", 4.5], ["yard-impact", 99]],
-  "35": [["cityFlashes", 99]],
-  "36": [["impact-wide", 4.0], ["uyno-morning", 99]],
+  // rule 6 (QA 2/12): two ground shots after the release (yard, then the wide string) before going back up to the sky
+  "35": [["impact-wide", 2.6], ["cityFlashes", 99]],
+  "36": [["uyno-morning", 99]],
   "43": [["panorama", 2.5], ["mapEnd", 99]],
-  "44": [["phulo-fields", 7.0], ["roofRumble", 12.5], ["phulo-fields", 99, true]],
+  "44": [["phulo-fields", 7.0], ["roofRumble", 12.5], ["phulo-fields", 18.0, true], ["phulo-low", 99]], // owner 2/12: 5:56 bland → second, low angle
 };
 export const WPS = 2.4;
 // The recorded narration drives the timing (owner approved script v3; assets/audio/b02-p2, copied to public/battle3d/voice-b02p2).

@@ -1,4 +1,15 @@
-# Bàn giao: tập b02 "Hà Nội 12/1972" (cập nhật 2/12/2026, khoảng 21:50)
+# Bàn giao: tập b02 "Hà Nội 12/1972" (cập nhật 3/12/2026, ~00:10 — điểm dừng để đổi tài khoản Claude)
+
+## TIẾP TỤC TỪ ĐÂY (phiên mới, tài khoản mới)
+- **Mục lục chung của cả 4 phần:** `~/Library/Application Support/Claude/side-session-notes/local_f0263e24-59e3-4482-8c6e-b75f82d1ea51/RESUME-b02.md`
+  (mỗi phần: worktree, nhánh, commit, file bàn giao riêng, việc tiếp theo, việc chờ chủ kênh).
+- **Phần 2 (worktree này, nhánh `claude/battle-3d-prototype-0c7913`):** đã sửa đủ 18 mục QA + 2 lỗi chặn; bản gửi chủ kênh 2/12 23:47
+  `remotion/out/b02-part2-720p-small.mp4` (nhịp hình 91%, −14,6 LUFS, flash đạt, luma 77, không im lặng). Chủ kênh: "mọi thứ khá ổn"; cảnh 5:56 đã thêm góc thấp.
+  Chưa làm: cho agent kiểm tra độc lập soát lại bản 23:47; chờ chủ kênh review. Lệnh render: `remotion/out/p2-render.sh` (bundle trước vào `build`).
+- **Quy tắc đồng bộ:** bản gốc duy nhất của `CLAUDE.md` + skill `battle-3d` là ở worktree này; các phần khác đọc theo đường dẫn tuyệt đối và ghi bài học
+  vào INBOX `rules-sync.md` (cùng thư mục ghi chú). Phiên điều phối gộp INBOX vào skill (đã gộp đến A34).
+- Không push, không merge vào main. Ba nhánh Phần 1/3/4 chưa merge vào nhánh này: chỉ merge khi chủ kênh bảo.
+
 
 ## CẬP NHẬT 2/12 khuya (phiên tiếp theo): đã làm mục 1–3 của "việc ngay tiếp theo"
 - Nhịp hình đo trước bằng ảnh tĩnh (`remotion/scripts/pacing-stills.mjs`, xem skill "Pacing gate"): 66% → **89%**, phút đầu 100%.

@@ -40,11 +40,11 @@ Total 6:02. R15: a subject's return must be a new angle/lens/moment; `REPEAT` ma
 | 2:14 | 7.4 | 16 | `explain-beams` | two fan beams diagram | SAM lab explainer, beams lit as named | diagram |  |
 | 2:21 | 3.8 | 16 | `railNose` | SA-2 on the raised rail | in front and below, missile nose past the lens | 34° |  |
 | 2:25 | 5.0 | 17 | `explain-3point` | three-point method | SAM lab explainer | diagram |  |
-| 2:30 | 2.9 | 17 | `slewLong` | SA-2 launcher | side, from the paddies | 11° long lens |  |
+| 2:30 | 2.9 | 17 | `slewLong` | SA-2 launcher | side, from the paddies | 6° long lens |  |
 | 2:33 | 4.0 | 18 | `explain-halfangle` | half-angle lead | SAM lab explainer | diagram |  |
 | 2:37 | 2.8 | 18 | `loneB52` | one B-52 alone (#2) | low front-left quarter, looking back up at nose and wing root | 38° |  |
 | 2:40 | 3.0 | 18 | `explain-halfangle` | half-angle lead | SAM lab explainer | diagram | continues the same clip after a cutaway |
-| 2:43 | 3.3 | 18 | `slewRail` | missile on the rail | rail-head close-up, elevating | 44° close |  |
+| 2:43 | 3.3 | 18 | `slewRail` | missile on the rail | side-on medium, moonlit rail and missile, elevating | normal |  |
 | 2:46 | 3.5 | 19 | `samSlew` | SA-2 launcher | medium from behind the berm, turning + rail lifting | 40° normal |  |
 | 2:49 | 4.0 | 20 | `crewCockpit` | B-52 nose, crew helmets | exterior close on the glazing (B-52 lab) | close |  |
 | 2:53 | 4.0 | 21 | `launch-near` | SA-2 launch | inside the site, 48 m off: blast and dust rolling to the lens | 50° normal |  |
@@ -70,9 +70,9 @@ Total 6:02. R15: a subject's return must be a new angle/lens/moment; `REPEAT` ma
 | 4:25 | 2.0 | 34 | `bayRacks` | bombs leaving the racks | close on the racks | 50° close |  |
 | 4:27 | 2.5 | 34 | `bombString` | the stick falling | below-behind the bomber | 56° wide |  |
 | 4:29 | 5.1 | 34 | `yard-impact` | Yên Viên rail yard hit | 45 m up, ~210 m off: wagons, then the string walks in (sky lab) | — |  |
-| 4:35 | 5.0 | 35 | `cityFlashes` | flashes under the cloud | from above the broken deck | 44° normal |  |
-| 4:40 | 4.0 | 36 | `impact-wide` | bomb string landing, wide | sky lab staging | — |  |
-| 4:44 | 6.9 | 36 | `uyno-morning` | Uy Nỗ next morning (empty) | overcast day, from the dike along a string of water-filled craters | 46° normal |  |
+| 4:35 | 2.6 | 35 | `impact-wide` | bomb string landing, wide | sky lab staging | — |  |
+| 4:37 | 2.4 | 35 | `cityFlashes` | flashes under the cloud | from above the broken deck | 44° normal |  |
+| 4:40 | 10.9 | 36 | `uyno-morning` | Uy Nỗ next morning (empty) | overcast day, from the dike along a string of water-filled craters | 46° normal |  |
 | 4:51 | 5.6 | 37 | `crewCockpit2` | B-52 nose (Charcoal 01) | close on the nose, instrument glow | 40° normal |  |
 | 4:56 | 5.6 | 37 | `hitApproach` | the hit missile climbing | side-on, cell above | 46° normal |  |
 | 5:02 | 5.9 | 38 | `burstWide` | burst beside #2 | near-horizon, wide, distant | 30° long |  |
@@ -83,5 +83,6 @@ Total 6:02. R15: a subject's return must be a new angle/lens/moment; `REPEAT` ma
 | 5:32 | 2.4 | 43 | `mapEnd` | route map, complete | top-down map | flat |  |
 | 5:35 | 7.0 | 44 | `phulo-fields` | Phù Lỗ fields (empty) | along a dike at eye height, push in (sky lab) | 50° normal |  |
 | 5:42 | 5.5 | 44 | `roofRumble` | Hà Nội rooftops | terrace, horizon flashes, tracers | 54° normal |  |
-| 5:47 | 11.8 | 44 | `phulo-fields` | Phù Lỗ fields (empty) | along a dike at eye height, push in (sky lab) | 50° normal | continues the same clip after a cutaway |
+| 5:47 | 5.5 | 44 | `phulo-fields` | Phù Lỗ fields (empty) | along a dike at eye height, push in (sky lab) | 50° normal | continues the same clip after a cutaway |
+| 5:53 | 6.3 | 44 | `phulo-low` | Phù Lỗ fields (empty) | low in the stubble, mist drifting, distant tracers over the city | 38° |  |
 | 5:59 | 2.9 | 45 | `titleBack` | cloud sea (closing) | low over tops looking back west, rising | 46° normal |  |

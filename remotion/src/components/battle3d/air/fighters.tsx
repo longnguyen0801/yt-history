@@ -29,7 +29,8 @@ export const FIGHTER_SPEC = {
     nozzle: "#4A4440",
     antiGlare: "#2A2C2A",
     // VPAF from 1965: red disc, yellow border, yellow star touching the disc edge, red bar with yellow border behind (~3:1); no fin flash
-    insignia: { red: "#87504A", yellow: "#C4AC62" }, // desaturated ~40% more (QA 1 #7): flames own the frame's red
+    // desaturated again (QA b02-p2-late #11, R4): the afterburner/tracers own the frame's red, the roundel reads as a marking only
+    insignia: { red: "#6E5652", yellow: "#AFA27E" },
     wingRoundels: false, // wing positions [CHƯA KIỂM CHỨNG] (§2.4): fuselage only by default
     bort: "4719", // FICTIONAL 4-digit board number (never 5121; no kill stars)
     bortColor: "#3A2724", // dark red-brown (visual-spec 2.4: muted red or black)
@@ -2083,7 +2084,10 @@ export const muzzleOnPose = (pose: PoseFn, gun: { pos: V3; dir: V3 }): Muzzle =>
   const vel = p.vel ?? pose(t + 0.01).pos.clone().sub(pose(t - 0.01).pos).multiplyScalar(50);
   return { pos: v3(gun.pos).applyQuaternion(p.quat).add(p.pos), dir: v3(gun.dir).normalize().applyQuaternion(p.quat), vel };
 };
-export const GunBurst: React.FC<{ muzzle: Muzzle; t: number; t0: number; t1: number; color: string; rate?: number; mv?: number; life?: number; streak?: number; width?: number; seed?: number; smoke?: boolean }> = ({
+/** `glowW` glow width × core width (default 5), `core` core brightness (default 4.5), `segs` > 1 splits each tracer into
+ *  segments that fade toward the tail (soft streak instead of a hard capsule), `nearFade` [m]: rounds closer than this to the
+ *  camera (`camAt`, the shot's camera position at time t) fade out (long-lens shots from beside the guns: near rounds otherwise fill the frame as white bricks, QA b02-p2 #10). */
+export const GunBurst: React.FC<{ muzzle: Muzzle; t: number; t0: number; t1: number; color: string; rate?: number; mv?: number; life?: number; streak?: number; width?: number; seed?: number; smoke?: boolean; glowW?: number; core?: number; segs?: number; nearFade?: number; camAt?: (t: number) => THREE.Vector3 }> = ({
   muzzle,
   t,
   t0,
@@ -2096,14 +2100,20 @@ export const GunBurst: React.FC<{ muzzle: Muzzle; t: number; t0: number; t1: num
   width = 0.035,
   seed = 3,
   smoke: smokeOn = true,
+  glowW = 5,
+  core = 4.5,
+  segs = 1,
+  nearFade = 0,
+  camAt,
 }) => {
+  const camNow = camAt ? camAt(t) : null;
   const jit = useMemo(() => {
     const r = rng(seed);
     return Array.from({ length: 400 }).map(() => [r() - 0.5, r() - 0.5]);
   }, [seed]);
   const G = 9.81;
   const glowC = new THREE.Color(color).multiplyScalar(2.2);
-  const coreC = new THREE.Color(color).lerp(new THREE.Color("#FFFFFF"), 0.65).multiplyScalar(4.5);
+  const coreC = new THREE.Color(color).lerp(new THREE.Color("#FFFFFF"), 0.65).multiplyScalar(core);
   const streaks: Streak[] = [];
   const at = (m: ReturnType<Muzzle>, d: THREE.Vector3, age: number) => {
     const p = m.pos.clone().addScaledVector(m.vel, age).addScaledVector(d, (mv * (1 - Math.exp(-age * 0.25))) / 0.25);
@@ -2112,7 +2122,7 @@ export const GunBurst: React.FC<{ muzzle: Muzzle; t: number; t0: number; t1: num
   };
   for (let i = 0; ; i++) {
     const tf = t0 + i / rate;
-    if (tf > Math.min(t, t1) || streaks.length >= 240) break;
+    if (tf > Math.min(t, t1) || streaks.length >= 240 * Math.max(1, segs)) break;
     const age = t - tf;
     if (age > life) continue;
     const m = muzzle(tf);
@@ -2126,10 +2136,22 @@ export const GunBurst: React.FC<{ muzzle: Muzzle; t: number; t0: number; t1: num
     // tail = where the round was a short moment ago (streak length follows the real speed), clipped at the muzzle
     const back = Math.min(age, streak / (mv + m.vel.length()));
     const tail = at(m, d, age - back);
-    const k = (1 - sstep(life * 0.7, life, age)) * sstep(0, 0.015, age);
+    let k = (1 - sstep(life * 0.7, life, age)) * sstep(0, 0.015, age);
+    if (nearFade > 0 && camNow) k *= sstep(nearFade * 0.5, nearFade, head.distanceTo(camNow));
     if (k < 0.02) continue;
-    streaks.push({ a: tail.toArray() as V3, b: head.toArray() as V3, color: glowC, alpha: 0.45 * k, width: width * 5, minPx: 3 });
-    streaks.push({ a: tail.toArray() as V3, b: head.toArray() as V3, color: coreC, alpha: k, width, minPx: 1.1 });
+    if (segs <= 1) {
+      streaks.push({ a: tail.toArray() as V3, b: head.toArray() as V3, color: glowC, alpha: 0.45 * k, width: width * glowW, minPx: 3 });
+      streaks.push({ a: tail.toArray() as V3, b: head.toArray() as V3, color: coreC, alpha: k, width, minPx: 1.1 });
+    } else {
+      // head bright, tail fading to nothing: a soft streak with no hard end
+      for (let s = 0; s < segs; s++) {
+        const u0 = s / segs, u1 = (s + 1) / segs;
+        const pa = tail.clone().lerp(head, u0), pb = tail.clone().lerp(head, u1);
+        const ks = k * Math.pow(u1, 1.6);
+        streaks.push({ a: pa.toArray() as V3, b: pb.toArray() as V3, color: glowC, alpha: 0.45 * ks, width: width * glowW, minPx: 2 });
+        streaks.push({ a: pa.toArray() as V3, b: pb.toArray() as V3, color: coreC, alpha: ks, width, minPx: 1 });
+      }
+    }
   }
   // flash + smoke at the muzzle while firing
   const firing = t >= t0 && t <= t1;
@@ -2164,7 +2186,7 @@ export const GunBurst: React.FC<{ muzzle: Muzzle; t: number; t0: number; t1: num
   }
   return (
     <group>
-      {streaks.length ? <Streaks items={streaks} max={240} /> : null}
+      {streaks.length ? <Streaks items={streaks} max={240 * Math.max(1, segs)} /> : null}
       {fl.length ? <SpriteCloud items={fl} kind="fire" max={3} /> : null}
       {smoke.length ? <SpriteCloud items={smoke} kind="smoke" max={40} /> : null}
       {firing ? <pointLight position={now.pos} color="#FFC890" intensity={250} distance={30} decay={2} /> : null}
