@@ -331,6 +331,34 @@ npx remotion still out/bundle TroopLineup out/stills/x.png --frame=10 --gl=angle
   side; 4-layer sound, silence ≥ 0.5 s before a big blast.
   Counter-lesson: 3D with correct terrain but all flycam, few people, one colour tone does not hold viewers.
 
+## Shared war-room map (3/12/2026, owner: the b02 maps "look too basic and lack detail")
+- **One component for every map from b02 on:** `remotion/src/components/battle3d/map/warRoomMap.tsx` (`WarRoomMap`). Parts in other
+  worktrees **copy the file verbatim** (it only imports `brand/theme`, `map/mapKit` `useStaticJson`, `air/hanoi` `WEST_LAKE/LAT0/LON0`);
+  the data is in the shared `public/battle3d/map/warroom/` (symlinked into every worktree). Usage note at the top of the file; the
+  four part maps redrawn in it are in `episodes/b02/lab/MapLab.tsx` (composition `MapLab`, prop `shot: p1|p2|p3|p4`) — copy from there.
+- **What it draws:** colour-mapped shaded relief (Copernicus GLO-90 around the delta 104.0–107.4E 20.0–22.6N, Natural Earth 1:10m relief
+  for Indochina, 1:50m for the western Pacific; cross-faded by zoom), sea depth tone, coast, modern borders, OSM main rivers (Sông Hồng
+  drawn ~0.6 km wide when zoomed in), Hồ Tây, NE railways (ink line + cream dashes) and main roads, airfields of 1972 (Nội Bài/Phúc Yên,
+  Gia Lâm, Kép, Hòa Lạc, Yên Bái, Kiến An), towns, country/sea/terrain names (Tam Đảo range, Red River), graticule, vignette, grain.
+  Footer is automatic: "Schematic map · positions approximate · borders: modern outlines · relief: … · rivers © OpenStreetMap contributors".
+- **Layers API:** `cam` (preset `"hanoi-city" | "hanoi-region" | "tonkin-gulf" | "indochina" | "w-pacific"`, `{lon,lat,span}`, or keys
+  `[{t,lon,lat,span}]` in seconds), `push` (fraction zoom over the clip, negative = pull out), `drift`, `tilt` (degrees, 8–12 reads as
+  a gentle table tilt; 0 for maps with many labels), `routes` (t0/t1 seconds, smoothed, moving head), `markers` (target/base/airstrip/
+  dot/city), `rings` (km radius: SAM belt, distance arc, refuelling area), `highlight` (the ONE red item), `labels`, `legend`, `date`,
+  `towns`/`airfields` ("auto" | ids | false), `hide` (ids of built-in places your own marker sits on), `extra` (custom SVG in map space).
+  All coordinates `[lon, lat]`. Drive t0/t1 from the voice cues (the words that name each direction).
+- **Rules it enforces / you must keep:** only `highlight` is red; date in Special Elite (no diacritics), names in Inter/Playfair;
+  the capital is never dropped by the label de-clutter (decided once per clip at the widest camera, so labels never pop in a push);
+  labels fade before the frame edge; legend top-left, date bottom centre, footer box bottom right (keep the date ≤ ~26 characters).
+  Rail and roads are MODERN geometry (NE) and borders are modern outlines: fine for 1972 at this scale, never claim them as 1972 data.
+  Hòa Bình reservoir and other post-1972 lakes are NOT drawn (water polygons are only Hồ Tây and NE lakes); the DEM is modern.
+- **Brightness:** land ~112, sea ~60–65 median luma (MapLab: p1 62–65, p2–p4 112), above the ≥ 60 gate without washing the war-room look.
+- **Checked (MapLab):** stills at frames 30/150/290 of each shot (`scripts/maplab-stills.mjs`), a 12-frame run and a 25-frame-step
+  grid of p2 (smooth arrows, no popping); `tsc` clean. Data rebuild: `remotion/scripts/warroom_map_prep.py` (header has the commands
+  and download URLs; Overpass may answer 502 at busy times: retry after 30–60 s).
+- Licence: the Copernicus DEM notice (Art. 6b wording, see `assets.csv`) goes in the video description; NE is public domain; OSM rivers
+  need "© OpenStreetMap contributors" on screen (automatic in the footer when rivers or Hồ Tây are visible).
+
 ## Night, rain, anti-aircraft fire (2/12/2026, `weather.tsx`, `ShotsNight.tsx`, proposed sources `sources-pending-night.md` W1–W3)
 - `Flare` (parachute flare: white core above the bloom threshold, a real point light lighting ground and people, ramps up over
   0.8 s, flickers ±8%, no flashing); `Rain` (rain streaks following the camera, one draw call, `DoubleSide`),
@@ -564,6 +592,8 @@ Record render time and file size in `docs/battle-3d-style.md`.
 - (3/12 02:20, Part 3 QA1) Cards with unsourced specifics: clock cards with exact local times (Hanoi 19:00/22:00) and a number card adding "over the whole campaign" → every time/qualifier on a card needs its source row, or drop it
 
 ## Skill changelog
+- 3/12/2026: shared war-room map `map/warRoomMap.tsx` + data prep `scripts/warroom_map_prep.py` + `MapLab` (4 part maps redrawn);
+  section "Shared war-room map"; CLAUDE.md map rule.
 - 2/12/2026 (late): Part 2 continued from `docs/handoff-b02.md`: `uyno-morning` built (overcast morning, strings of water-filled
   craters `Craters`/`UYNO_STRINGS` in `air/fields.tsx`, no people, no smoke); GCI placeholder dropped for `migClimb`; new night angles
   `ShotSamSlew` v5 (Fan Song radar) / v6 (missile on the raised rail), `ShotSide` v2 (one B-52 alone), LabSam `launch-near`;

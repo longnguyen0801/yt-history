@@ -120,6 +120,9 @@ The owner wants visuals that are **detailed, beautiful, with smooth motion**; "s
     **a run of consecutive frames** (render a segment, view a grid every 10 frames) before rendering the whole video.
 - Always show the label "3D reconstruction · generic figures · not to scale" for the **first 3–4 seconds of each 3D scene**, then fade it out (owner's choice, 2/12/2026),
   and "Schematic map · positions approximate" on maps (for the whole scene). Every map has a side legend in the top-left corner.
+- **Maps use the shared war-room map** (owner 3/12/2026: flat navy + one river + a dot "too basic"): `remotion/src/components/battle3d/map/warRoomMap.tsx`
+  (`WarRoomMap`: shaded relief from real DEM, sea depth tone, coast, modern borders labelled, rivers, Hồ Tây, railways, roads, airfields, towns,
+  grain, vignette, slow push, optional tilt). No new hand-drawn navy maps; see SKILL "Shared war-room map". Lab: composition `MapLab`.
 - Render at both `high` and `standard` levels, record time and file size in `docs/battle-3d-style.md`; send the owner a 720p preview.
 
 ### Mistakes that came back (owner, 2/12/2026: "many earlier errors were repeated") — check EVERY one before sending anything
