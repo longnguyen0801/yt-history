@@ -1,6 +1,7 @@
 // More kit for the battle series (1 unit = 1 m): loaded porter bicycle, rope, dirt road ribbon, paths.
 import React, { useMemo } from "react";
 import * as THREE from "three";
+import { useFrame } from "@react-three/fiber";
 import { V3 } from "./Stage";
 import { rng, shade } from "./tex";
 
@@ -210,8 +211,66 @@ export const HaulBike: React.FC<{
       {tube([0, 0.78, -0.75], [0, 0.78, -0.25], 0.012, steel)}
       {tube([-0.12, 0.78, -0.75], [0.12, 0.78, -0.75], 0.012, steel)}
       {sack}
-      <object3D ref={gripRef} position={[0.36, 1.0, 0.445]} />
-      <object3D ref={sackRef} position={[0.26, 0.84, 0.08]} />
+      <object3D ref={gripRef} position={[0.37, 1.0, 0.44]} />
+      <object3D ref={sackRef} position={[0.26, 0.99, 0.0]} />
+    </group>
+  );
+};
+
+/** Fist centre of a posed character: the HOLE of the closed fist (review 4, G3), i.e. between the knuckle (middle_01)
+ *  and the curled finger's middle joint (middle_03), which in a fist lies against the palm. The old point (between
+ *  middle_01 and middle_02) sat ON the first finger segment, so the rope ran along the finger edge. */
+export const fistCentre = (root: THREE.Object3D | null | undefined, side: "l" | "r"): THREE.Vector3 | null => {
+  if (!root) return null;
+  const a = root.getObjectByName(`middle_01_${side}`), b = root.getObjectByName(`middle_03_${side}`), h = root.getObjectByName(`hand_${side}`);
+  if (!a || !b || !h) return null;
+  a.updateWorldMatrix(true, false);
+  const pa = a.getWorldPosition(new THREE.Vector3()), pb = b.getWorldPosition(new THREE.Vector3()), ph = h.getWorldPosition(new THREE.Vector3());
+  // the hole is a little back from the knuckles towards the wrist too
+  return pa.multiplyScalar(0.4).add(pb.multiplyScalar(0.45)).add(ph.multiplyScalar(0.15));
+};
+
+/** Top of a posed character's shoulder (where a rope over the shoulder rests), following the bent spine. */
+export const shoulderTop = (root: THREE.Object3D | null | undefined, side: "l" | "r", up = 0.085): THREE.Vector3 | null => {
+  if (!root) return null;
+  const u = root.getObjectByName(`upperarm_${side}`), c = root.getObjectByName(`clavicle_${side}`), s2 = root.getObjectByName("spine_02"), n = root.getObjectByName("neck_01");
+  if (!u || !c || !s2 || !n) return null;
+  u.updateWorldMatrix(true, false);
+  const pu = u.getWorldPosition(new THREE.Vector3()), pc = c.getWorldPosition(new THREE.Vector3());
+  const dir = n.getWorldPosition(new THREE.Vector3()).sub(s2.getWorldPosition(new THREE.Vector3())).normalize();
+  // between the clavicle root and the arm joint, lifted along the spine onto the cloth
+  return pu.multiplyScalar(0.85).add(pc.multiplyScalar(0.15)).addScaledVector(dir, up);
+};
+
+/** A rope rebuilt every frame AFTER the characters are posed (useFrame priority -1 > pose at -2), so it always runs
+ *  through the actual fists instead of hoping the IK lands on it (owner: hands holding air / beside the rope). */
+export const LiveRope: React.FC<{ nodes: (V3 | (() => THREE.Vector3 | null))[]; r?: number }> = ({ nodes, r = 0.022 }) => {
+  const mesh = React.useRef<THREE.Mesh>(null);
+  const parent = React.useRef<THREE.Group>(null);
+  useFrame(() => {
+    const m = mesh.current, g = parent.current;
+    if (!m || !g) return;
+    g.updateWorldMatrix(true, false);
+    const inv = g.matrixWorld.clone().invert();
+    const pts: THREE.Vector3[] = [];
+    for (const n of nodes) {
+      if (typeof n === "function") {
+        const v = n();
+        if (v) pts.push(v.applyMatrix4(inv));
+      } else pts.push(new THREE.Vector3(...n));
+    }
+    if (pts.length < 2) return;
+    const c = new THREE.CatmullRomCurve3(pts, false, "centripetal", 0.3);
+    const old = m.geometry;
+    m.geometry = new THREE.TubeGeometry(c, pts.length * 10, r, 6, false);
+    old.dispose();
+  }, -1);
+  return (
+    <group ref={parent}>
+      <mesh ref={mesh} castShadow>
+        <bufferGeometry />
+        <meshStandardMaterial color="#8C7B55" roughness={1} />
+      </mesh>
     </group>
   );
 };

@@ -42,15 +42,13 @@ const ribbon = (pts: THREE.Vector3[], width: number) => {
 /** River, airstrip and pins on the DEM. Children of the DEM group (local metres, origin = DEM centre). */
 export const ValleyFeatures: React.FC<{ dem: Dem; pins?: number; lift?: number }> = ({ dem, pins = 0, lift = 14 }) => {
   const river = useMemo(() => {
-    const pts: THREE.Vector3[] = [];
-    for (let i = 0; i < RIVER.length - 1; i++)
-      for (let k = 0; k < 12; k++) {
-        const u = k / 12;
-        const lon = RIVER[i][0] + (RIVER[i + 1][0] - RIVER[i][0]) * u, lat = RIVER[i][1] + (RIVER[i + 1][1] - RIVER[i][1]) * u;
-        const [x, z] = dem.toLocal(lon, lat);
-        pts.push(new THREE.Vector3(x, dem.elev(x, z) - FLOOR + lift, z));
-      }
-    return ribbon(new THREE.CatmullRomCurve3(pts).getPoints(pts.length * 2), 90);
+    // smooth curve THROUGH the OSM vertices (the old version interpolated straight lines first: zig-zag)
+    const ctrl = RIVER.map(([lon, lat]) => {
+      const [x, z] = dem.toLocal(lon, lat);
+      return new THREE.Vector3(x, 0, z);
+    });
+    const pts = new THREE.CatmullRomCurve3(ctrl, false, "centripetal").getPoints(240).map((p) => p.setY(dem.elev(p.x, p.z) - FLOOR + lift));
+    return ribbon(pts, 90);
   }, [dem, lift]);
   const strip = useMemo(() => {
     const [x0, z0] = dem.toLocal(...AIRSTRIP.s), [x1, z1] = dem.toLocal(...AIRSTRIP.n);

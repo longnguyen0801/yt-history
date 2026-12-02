@@ -1,6 +1,6 @@
 // Soft sprite particles (camera-facing quads) for smoke, dust and fire. Textures are generated in code
 // (multi-octave noise puffs), so there is nothing to license. One draw call per cloud.
-import React, { useMemo } from "react";
+import React, { useContext, useMemo } from "react";
 import * as THREE from "three";
 import { useThree } from "@react-three/fiber";
 import { LAYER_FX, V3 } from "./Stage";
@@ -88,11 +88,18 @@ void main(){
   gl_FragColor = vec4(col, a);
 }`;
 
+/** Scene light on unlit smoke sprites (night, rain): smoke colours are multiplied by `smoke` (default white = unchanged).
+ *  Fire sprites (additive) are never dimmed. A cloud with `selfLit` ignores it (e.g. smoke right next to a flare). */
+export type SpriteLight = { smoke: THREE.Color };
+export const SpriteLightContext = React.createContext<SpriteLight | null>(null);
+
 export type Particle = { p: V3; size: number; rot: number; alpha: number; variant: number; col: THREE.Color };
 
 /** A cloud of soft sprites. `items` is recomputed every frame by the caller (deterministic from time). */
-export const SpriteCloud: React.FC<{ items: Particle[]; kind: "smoke" | "fire"; max?: number }> = ({ items, kind, max = 256 }) => {
+export const SpriteCloud: React.FC<{ items: Particle[]; kind: "smoke" | "fire"; max?: number; selfLit?: boolean }> = ({ items, kind, max = 256, selfLit = false }) => {
   const { scene } = useThree();
+  const light = useContext(SpriteLightContext);
+  const lk = kind === "smoke" && !selfLit && light ? light.smoke : null;
   const obj = useMemo(() => {
     const g = new THREE.InstancedBufferGeometry();
     const base = new THREE.PlaneGeometry(1, 1);
@@ -124,7 +131,8 @@ export const SpriteCloud: React.FC<{ items: Particle[]; kind: "smoke" | "fire"; 
     const it = items[i];
     P.setXYZ(i, it.p[0], it.p[1], it.p[2]);
     D.setXYZW(i, it.size, it.rot, it.alpha, it.variant);
-    C.setXYZ(i, it.col.r, it.col.g, it.col.b);
+    if (lk) C.setXYZ(i, it.col.r * lk.r, it.col.g * lk.g, it.col.b * lk.b);
+    else C.setXYZ(i, it.col.r, it.col.g, it.col.b);
   }
   g.instanceCount = n;
   P.needsUpdate = D.needsUpdate = C.needsUpdate = true;

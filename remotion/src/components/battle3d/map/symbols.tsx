@@ -12,8 +12,60 @@ export type UnitSize = "battalion" | "regiment" | "division";
 const SIZE_MARK: Record<UnitSize, string> = { battalion: "II", regiment: "III", division: "XX" };
 
 /**
+ * Side helmet, drawn in a unit square (−0.5…0.5), side profile facing right. Ink outline, side-colour fill, never red.
+ * French Union: M1-pattern steel helmet (sources.md U1). Việt Minh: woven helmet covered with leaves ("mũ phủ lá", U2).
+ * Generic silhouettes only: they say which side a symbol belongs to, they are not a uniform study.
+ */
+export const HelmetGlyph: React.FC<{ side: "fr" | "vm"; x: number; y: number; size: number; color: string; ink?: string }> = ({
+  side,
+  x,
+  y,
+  size,
+  color,
+  ink = palette.night,
+}) => {
+  const sw = 1.4 / size; // ~1.6 px ink line whatever the size
+  const line = { stroke: ink, strokeWidth: sw, strokeLinejoin: "round" as const, strokeLinecap: "round" as const };
+  if (side === "fr") {
+    return (
+      <g transform={`translate(${x} ${y}) scale(${size})`}>
+        {/* M1 shell: low rounded dome, rim slightly lower at the back */}
+        <path d="M-0.44 0.2 C-0.46 -0.12 -0.26 -0.33 0.02 -0.33 C0.29 -0.33 0.46 -0.13 0.45 0.15 Z" fill={color} {...line} />
+        {/* rim */}
+        <path d="M-0.5 0.23 L0.5 0.16" fill="none" {...line} strokeWidth={sw * 1.6} />
+        {/* chin strap hanging below */}
+        <path d="M-0.06 0.21 Q0.02 0.4 0.14 0.19" fill="none" {...line} />
+      </g>
+    );
+  }
+  return (
+    <g transform={`translate(${x} ${y}) scale(${size})`}>
+      {/* domed woven helmet */}
+      <path d="M-0.32 0.12 C-0.33 -0.16 -0.18 -0.3 0 -0.3 C0.18 -0.3 0.33 -0.16 0.32 0.12 Z" fill={color} {...line} />
+      {/* leaves tucked into the cover, lying along the dome and fanning out over the edge */}
+      {[
+        [-0.3, -0.06, -70],
+        [-0.2, -0.24, -38],
+        [0.0, -0.31, 0],
+        [0.2, -0.24, 38],
+        [0.3, -0.06, 70],
+      ].map(([lx, ly, rot], i) => (
+        <g key={i} transform={`translate(${lx} ${ly}) rotate(${rot})`}>
+          <path d="M0 0.08 Q-0.1 -0.06 0 -0.2 Q0.1 -0.06 0 0.08 Z" fill={color} {...line} strokeWidth={sw * 0.85} />
+          <path d="M0 0.06 L0 -0.16" fill="none" {...line} strokeWidth={sw * 0.6} />
+        </g>
+      ))}
+      {/* wide brim sloping down front and back */}
+      <path d="M-0.56 0.27 Q0 -0.02 0.56 0.27 Q0 0.2 -0.56 0.27 Z" fill={color} {...line} />
+    </g>
+  );
+};
+
+/**
  * NATO-style frame (APP-6, simplified): rectangle, X = infantry, filled dot = artillery,
  * "heavy" (artillery-engineer division) = dot + bar. Size mark above, designation beside.
+ * A square tab on the left of the frame carries the side's helmet (competitor study 2/12/2026, Historigraph style),
+ * so the side reads without colour or flags. (x, y) is the centre of the NATO part, so arrows and offsets keep their anchors.
  * French Union: slate fill, glow outline. Việt Minh: night fill, gold outline. `accent` overrides the outline (red).
  */
 export const UnitSymbol: React.FC<{
@@ -29,23 +81,35 @@ export const UnitSymbol: React.FC<{
   dim?: number; // 0..1 fade to "spent"
   accent?: string;
   labelSize?: number;
-}> = ({ x, y, side, kind = "infantry", size = "battalion", label, labelSide = "right", w = 46, k = 1, dim = 0, accent, labelSize = 17 }) => {
+  helmet?: boolean;
+}> = ({ x, y, side, kind = "infantry", size = "battalion", label, labelSide = "right", w = 46, k = 1, dim = 0, accent, labelSize = 17, helmet = true }) => {
   if (k <= 0) return null;
   const h = w * 0.66;
   const stroke = accent ?? (side === "fr" ? glow : gold);
+  const sideCol = side === "fr" ? glow : gold;
   const fill = side === "fr" ? slate : palette.night;
   const ink = side === "fr" ? cream : gold;
   const s = 0.6 + 0.4 * k;
   const x0 = -w / 2;
   const y0 = -h / 2;
+  const tw = helmet ? h * 1.05 : 0; // helmet tab width
+  const xl = x0 - tw; // left edge of the whole frame
   const tx =
-    labelSide === "right" ? w / 2 + 9 : labelSide === "left" ? -w / 2 - 9 : 0;
+    labelSide === "right" ? w / 2 + 9 : labelSide === "left" ? xl - 9 : -tw / 2;
   const ty = labelSide === "below" ? h / 2 + labelSize + 4 : labelSide === "above" ? -h / 2 - 22 : labelSize * 0.36;
   const anchor = labelSide === "right" ? "start" : labelSide === "left" ? "end" : "middle";
   return (
     <g transform={`translate(${x} ${y}) scale(${s})`} opacity={k * (1 - 0.55 * dim)}>
-      <rect x={x0 - 2} y={y0 - 2} width={w + 4} height={h + 4} fill="none" stroke={palette.night} strokeOpacity={0.6} strokeWidth={4} rx={2} />
-      <rect x={x0} y={y0} width={w} height={h} fill={fill} fillOpacity={0.92} stroke={stroke} strokeWidth={2.6} rx={1.5} />
+      <rect x={xl - 2} y={y0 - 2} width={w + tw + 4} height={h + 4} fill="none" stroke={palette.night} strokeOpacity={0.6} strokeWidth={4} rx={2} />
+      <rect x={xl} y={y0} width={w + tw} height={h} fill={fill} fillOpacity={0.92} stroke={stroke} strokeWidth={2.6} rx={1.5} />
+      {helmet ? (
+        <>
+          {/* tab: a touch lighter so the helmet reads on both fills */}
+          <rect x={xl + 1.3} y={y0 + 1.3} width={tw - 1.3} height={h - 2.6} fill={palette.night} fillOpacity={side === "fr" ? 0.35 : 0} />
+          <line x1={x0} x2={x0} y1={y0} y2={-y0} stroke={stroke} strokeWidth={2} />
+          <HelmetGlyph side={side} x={x0 - tw / 2} y={h * 0.06} size={tw * 0.92} color={sideCol} />
+        </>
+      ) : null}
       {kind === "infantry" ? (
         <path d={`M${x0} ${y0}L${-x0} ${-y0}M${-x0} ${y0}L${x0} ${-y0}`} stroke={stroke} strokeWidth={2} />
       ) : null}

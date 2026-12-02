@@ -20,6 +20,9 @@ import {
   MapLabel,
   MovingArrow,
   Pin,
+  SideLegend,
+  DBP_SIDES,
+  DBP_FLAG_NOTE,
   RasterCanvas,
   RasterLayer,
   W,
@@ -27,6 +30,7 @@ import {
   camAt,
   camTransform,
   clamp,
+  clampCamToBox,
   cream,
   dateAt,
   fcPath,
@@ -38,7 +42,6 @@ import {
   useImages,
   useStaticJson,
 } from "../../../components/battle3d/map/mapKit";
-import { PhotoCard } from "../../../components/battle3d/map/PhotoCard";
 import {
   AIR_BRIDGE,
   AIRSTRIP,
@@ -104,12 +107,13 @@ const Graticule: React.FC<{ cam: Cam; opacity: number }> = ({ cam, opacity }) =>
 
 // Places shown in scene 1 (coordinates from public/battle3d/map/places.json; labels here).
 const S1_PLACES: { id: string; label: string; dx: number; dy: number; anchor: "start" | "middle" | "end"; at: number }[] = [
-  { id: "saigon", label: "SAIGON", dx: 14, dy: 7, anchor: "start", at: 0.03 },
-  { id: "hue", label: "HUẾ", dx: 14, dy: 7, anchor: "start", at: 0.06 },
-  { id: "vientiane", label: "VIENTIANE", dx: -14, dy: 7, anchor: "end", at: 0.09 },
-  { id: "luangprabang", label: "LUANG PRABANG", dx: 14, dy: 7, anchor: "start", at: 0.12 },
-  { id: "haiphong", label: "HAIPHONG", dx: 14, dy: 7, anchor: "start", at: 0.15 },
-  { id: "hanoi", label: "HANOI", dx: 0, dy: 30, anchor: "middle", at: 0.17 },
+  // `at` follows the pan north: each place fades in as it enters the frame
+  { id: "saigon", label: "SAIGON", dx: 14, dy: 7, anchor: "start", at: 0.02 },
+  { id: "hue", label: "HUẾ", dx: 14, dy: 7, anchor: "start", at: 0.07 },
+  { id: "vientiane", label: "VIENTIANE", dx: -14, dy: 7, anchor: "end", at: 0.1 },
+  { id: "luangprabang", label: "LUANG PRABANG", dx: 14, dy: 7, anchor: "start", at: 0.13 },
+  { id: "haiphong", label: "HAIPHONG", dx: 14, dy: 7, anchor: "start", at: 0.16 },
+  { id: "hanoi", label: "HANOI", dx: 0, dy: 30, anchor: "middle", at: 0.18 },
 ];
 
 export const MapIndochina: React.FC<{ dur: number }> = ({ dur }) => {
@@ -145,21 +149,29 @@ export const MapIndochina: React.FC<{ dur: number }> = ({ dur }) => {
   }, [json]);
 
   const dbp = places?.dienbienphu ?? { lon: TOWN.lon, lat: TOWN.lat };
+  // The relief and land data stop at RELIEF_BBOX (lon 98–112, lat 8–24), so the frame must never leave it:
+  // instead of one wide shot (which showed empty dark bands at the sides), the camera opens on the south at the
+  // widest scale that fits (s ≈ 148) and pans north up Indochina, then zooms to Điện Biên Phủ.
   const keys: CamKey[] = [
-    { f: 0, lon: 104.6, lat: 15.6, s: 80 },
-    { f: T(0.14), lon: 104.5, lat: 15.95, s: 84 },
+    { f: 0, lon: 105.0, lat: 12.3, s: 160 },
+    { f: T(0.2), lon: 104.9, lat: 18.7, s: 165 },
     { f: T(0.4), lon: 104.3, lat: 20.25, s: 190 },
     { f: T(0.66), lon: 104.1, lat: 20.55, s: 212 },
-    { f: D - 1, lon: dbp.lon, lat: dbp.lat, s: 2400 },
+    // ends on the valley with the DEM hillshade filling the frame (s ≥ 7640 for its 0.27° width), so the zoom
+    // never stops on a small DEM rectangle inside the coarse relief
+    // centre kept at lon 103.015 (the only longitudes where a 1920-px frame at this scale stays inside the DEM)
+    { f: D - 1, lon: 103.015, lat: dbp.lat, s: 7800 },
   ];
-  const cam = camAt(keys, frame);
+  const cam = clampCamToBox(camAt(keys, frame), RELIEF_BBOX);
 
   if (!paths || !places || !imgs) return <AbsoluteFill style={{ background: palette.night }} />;
 
   const demIn = fade(frame, T(0.8), T(0.97));
   const layers: RasterLayer[] = [
-    { img: imgs[0], bbox: RELIEF_BBOX, alpha: 1 - 0.55 * demIn, filter: RELIEF_FILTER, feather: 1.1 },
-    { img: imgs[1], bbox: DEM_BBOX, alpha: demIn, filter: DEM_FILTER, feather: 0.05 },
+    // no feather: the camera stays inside RELIEF_BBOX, so the relief always reaches every frame edge
+    { img: imgs[0], bbox: RELIEF_BBOX, alpha: 1, filter: RELIEF_FILTER },
+    // wide soft edge while the DEM is smaller than the frame, none once it fills it (edges then lie outside)
+    { img: imgs[1], bbox: DEM_BBOX, alpha: demIn, filter: DEM_FILTER, feather: 0.07 * (1 - fade(cam.s, 3500, 7600)) },
   ];
 
   const baseIn = fade(frame, 0, 18);
@@ -186,6 +198,18 @@ export const MapIndochina: React.FC<{ dur: number }> = ({ dur }) => {
   const dbpK = fade(frame, T(0.21), T(0.21) + 10);
   const pulse = frame >= T(0.21) ? ((frame - T(0.21)) % 40) / 40 : undefined;
 
+  // Flags: the ONLY time in the demo (first map with both sides). ~4.5 s in the legend, then colour swatches only.
+  // The two flags count as the frame's red, so the Điện Biên Phủ pin stays cream until they are gone and only
+  // turns red for the zoom into the valley (review 3, item 1).
+  const legendIn = T(0.4);
+  const flagK = fade(frame, legendIn, legendIn + 12) * (1 - fade(frame, legendIn + 135, legendIn + 150));
+  const flagsDone = frame >= legendIn + 150;
+  let reds = 0;
+  if (flagK > 0.02) reds++;
+  const pinRed = flagsDone && dbpK > 0;
+  if (pinRed) reds++;
+  if (reds > 1) console.warn(`MapIndochina frame ${frame}: ${reds} red elements`);
+
   const vmLabel = project(cam, 104.05, 20.82);
 
   return (
@@ -206,8 +230,8 @@ export const MapIndochina: React.FC<{ dur: number }> = ({ dur }) => {
         <MovingArrow cam={cam} route={air} t={airT} color={glow} width={4} dashed opacity={routesOut} head={20} />
         <MovingArrow cam={cam} route={smoothRoute(VM_SUPPLY_ROAD, 18)} t={roadT} color={gold} width={6} opacity={routesOut} />
         <MapLabel x={mid.x} y={mid.y - 22} text="FRENCH UNION AIR BRIDGE FROM HANOI" size={17} color={glow} anchor="middle" opacity={airT > 0.3 ? routesOut * fade(airT, 0.3, 0.6) * (1 - fade(roadT, 0.15, 0.3)) : 0} />
-        <MapLabel x={vmLabel.x} y={vmLabel.y} text="VIỆT MINH (PEOPLE'S ARMY OF VIETNAM)" size={19} color={gold} anchor="middle" opacity={routesOut * fade(roadT, 0.5, 0.8)} />
-        <MapLabel x={vmLabel.x} y={vmLabel.y + 24} text="SUPPLY ROAD, APPROXIMATE" size={14} color={gold} anchor="middle" opacity={routesOut * fade(roadT, 0.5, 0.8)} />
+        {/* the legend already names the side: the road label only says what the line is */}
+        <MapLabel x={vmLabel.x} y={vmLabel.y} text="SUPPLY ROAD (APPROXIMATE)" size={19} color={gold} anchor="middle" opacity={routesOut * fade(roadT, 0.5, 0.8)} />
 
         {/* places */}
         {S1_PLACES.map((p) => {
@@ -221,10 +245,11 @@ export const MapIndochina: React.FC<{ dur: number }> = ({ dur }) => {
             </g>
           );
         })}
-        <Pin x={pd.x} y={pd.y} r={8} fill={palette.red} opacity={dbpK} pulse={pulse} />
+        <Pin x={pd.x} y={pd.y} r={8} fill={pinRed ? palette.red : cream} opacity={dbpK} pulse={pulse} />
         <MapLabel x={pd.x - 16} y={pd.y - 16} text="ĐIỆN BIÊN PHỦ" size={26} anchor="end" opacity={dbpK} weight={600} />
 
       </svg>
+      <SideLegend sides={DBP_SIDES} opacity={fade(frame, T(0.4), T(0.48)) * routesOut} flagK={flagK} flagNote={DBP_FLAG_NOTE} />
       <DateBox text={date.text} flip={date.flip} opacity={baseIn} />
       <Footer opacity={baseIn} />
     </AbsoluteFill>
@@ -280,8 +305,45 @@ const tickingDates = (keys: { f: number; day?: [number, number]; text?: string }
 };
 
 // Siege map timing in seconds of the main body (the last 60 frames are the hand-off to the 3D shot).
-const SIEGE_BODY_S = 33;
-export const MAP_SIEGE_FRAMES = SIEGE_BODY_S * 30 + 60; // 1050 frames = 35 s
+// Tightened 1/12/2026 (review 2, item 10): the narration covers only ~1.5–12.5 s, so the body is 22.5 s
+// instead of 33 s. Set-up in ~3.4 s, then one dated step every ~1.5–2 s. The first two steps follow the voice line
+// ("On 13 March 1954, the attack begins at Béatrice. Gabrielle falls two days later.", from 1.5 s).
+const SIEGE_BODY_S = 22.5;
+export const MAP_SIEGE_FRAMES = Math.round(SIEGE_BODY_S * 30) + 60; // 735 frames = 24.5 s
+
+/** Event times in seconds of the body (= seconds from scene start when the scene runs MAP_SIEGE_FRAMES at 30 fps). */
+const EV = {
+  river: [0.1, 1.2],
+  strip: [0.3, 0.9],
+  road: [0.5, 1.5],
+  sp0: 0.8,
+  units: 1.6,
+  air: [1.8, 2.8],
+  vm: 2.2,
+  mar13: 3.4,
+  mar15: 6.2,
+  mar17: 7.9,
+  mar28: 9.6,
+  mar30: 11.3,
+  apr18: 13.4,
+  apr23: 15.0,
+  may1: 16.6,
+  may6: 18.1,
+  may7: 19.5,
+  may8: 20.9,
+} as const;
+const PIN_STEP = 0.15; // s between strongpoint pins
+
+const bodyToScene = (sec: number) => Number(((sec / SIEGE_BODY_S) * (MAP_SIEGE_FRAMES - 60) / 30).toFixed(2));
+/**
+ * Seconds from scene start of each dated step, for the sound sheet (sound.tsx), in this order:
+ * 13 Mar, 15 Mar, 17 Mar, 28 Mar, 30 Mar, 18 Apr, 23 Apr, 1 May, 6 May, 7 May, night 7–8 May.
+ */
+export const SIEGE_EVENT_TIMES: number[] = (
+  ["mar13", "mar15", "mar17", "mar28", "mar30", "apr18", "apr23", "may1", "may6", "may7", "may8"] as const
+).map((k) => bodyToScene(EV[k]));
+/** Seconds from scene start when each strongpoint pin pops in (one per STRONGPOINTS group, in order). */
+export const SIEGE_PIN_TIMES: number[] = STRONGPOINTS.map((_, i) => bodyToScene(EV.sp0 + i * PIN_STEP));
 
 const sp = (id: string) => {
   const g = STRONGPOINTS.find((s) => s.id === id);
@@ -314,23 +376,26 @@ export const MapSiege: React.FC<{ dur: number }> = ({ dur }) => {
 
   // exact final framing: DEM latitude span 21.2995–21.4705 fills 1080 px, centred on lon 103.017, lat 21.385
   const FINAL: Cam = { lon: TOWN.lon, lat: TOWN.lat, s: H / (21.4705 - 21.2995) };
+  const ev = EV;
   // Body keys stay at s ≥ 7700 so the DEM (lon 102.88–103.15) always covers the full frame width.
   const keys: CamKey[] = [
     { f: 0, lon: 103.01, lat: 21.375, s: 8200 },
-    { f: S(4.6), lon: 103.01, lat: 21.374, s: 8600 },
-    { f: S(8.4), lon: 103.012, lat: 21.383, s: 8100 },
-    { f: S(10.4), lon: 103.028, lat: 21.41, s: 12500 },
-    { f: S(12.8), lon: 103.02, lat: 21.411, s: 12500 },
-    { f: S(15.0), lon: 103.002, lat: 21.399, s: 13500 },
-    { f: S(17.0), lon: 103.004, lat: 21.389, s: 14000 },
-    { f: S(19.4), lon: 103.026, lat: 21.394, s: 13500 },
-    { f: S(22.6), lon: 103.022, lat: 21.39, s: 13000 },
-    { f: S(23.7), lon: 102.996, lat: 21.392, s: 13500 },
-    { f: S(26.2), lon: 102.998, lat: 21.391, s: 13000 },
-    { f: S(27.4), lon: 103.012, lat: 21.373, s: 8800 },
-    { f: S(28.8), lon: 103.02, lat: 21.385, s: 13000 },
-    { f: S(30.3), lon: 103.015, lat: 21.384, s: 11500 },
-    { f: S(31.5), lon: 103.0, lat: 21.343, s: 11500 },
+    { f: S(ev.units), lon: 103.01, lat: 21.374, s: 8500 },
+    { f: S(ev.vm + 0.4), lon: 103.012, lat: 21.378, s: 8200 }, // Isabelle stays clear of the date box
+    { f: S(ev.mar13 + 0.6), lon: 103.028, lat: 21.41, s: 12500 }, // Béatrice, Gabrielle
+    { f: S(ev.mar15 - 0.1), lon: 103.02, lat: 21.411, s: 12500 },
+    { f: S(ev.mar17 - 0.2), lon: 103.002, lat: 21.399, s: 13500 }, // Anne-Marie
+    { f: S(ev.mar28 - 0.2), lon: 103.004, lat: 21.389, s: 14000 }, // airstrip
+    { f: S(ev.mar30 - 0.2), lon: 103.026, lat: 21.394, s: 13500 }, // Dominique, Éliane
+    { f: S(ev.apr18 - 0.6), lon: 103.022, lat: 21.39, s: 13000 },
+    { f: S(ev.apr18 + 0.1), lon: 102.996, lat: 21.392, s: 13500 }, // Huguette
+    { f: S(ev.apr23 + 0.6), lon: 102.998, lat: 21.391, s: 13000 },
+    // whole camp incl. Isabelle: held with a slow push so Isabelle stays above the date box and 308 clear of the legend
+    { f: S(ev.may1 + 0.2), lon: 103.004, lat: 21.371, s: 8400 },
+    { f: S(ev.may1 + 0.75), lon: 103.006, lat: 21.372, s: 8650 },
+    { f: S(ev.may6 - 0.2), lon: 103.02, lat: 21.385, s: 13000 }, // Éliane 2
+    { f: S(ev.may7 + 0.1), lon: 103.015, lat: 21.384, s: 11500 },
+    { f: S(ev.may8 + 0.1), lon: 103.0, lat: 21.343, s: 11500 }, // Isabelle
     { f: F, lon: 103.014, lat: 21.378, s: 7800 },
     { f: D - 1, ...FINAL },
   ];
@@ -359,57 +424,40 @@ export const MapSiege: React.FC<{ dur: number }> = ({ dur }) => {
     },
   ];
 
-  // ---------------------------------------------------------------- events
-  const ev = {
-    river: [0.3, 2.6],
-    strip: [1.0, 1.8],
-    road: [1.8, 3.4],
-    sp0: 2.5,
-    units: 4.6,
-    air: [5.6, 7.6],
-    vm: 7.6,
-    mar13: 10.5,
-    mar15: 12.9,
-    mar17: 15.2,
-    mar28: 17.2,
-    mar30: 19.6,
-    apr18: 23.8,
-    apr23: 25.4,
-    may1: 27.4,
-    may6: 29.0,
-    may7: 30.2,
-    may8: 31.4,
-  };
+  // ---------------------------------------------------------------- events (EV, above)
+
 
   const d312 = div("312"), d316 = div("316"), d308 = div("308"), d304 = div("304"), d351 = div("351");
   const attacks: Attack[] = [
-    { at: ev.mar13, draw: 1.2, redTo: ev.mar13 + 2.0, from: ll(d312), to: ll(sp("beatrice")), lift: 0.12, fadeAt: ev.mar28 },
-    { at: ev.mar15, draw: 1.1, redTo: ev.mar15 + 1.9, from: ll(d312), to: ll(sp("gabrielle")), lift: 0.22, fadeAt: ev.mar28 },
-    { at: ev.mar30, draw: 1.1, redTo: ev.mar30 + 1.5, from: ll(d312), to: ll(member("d2")), lift: 0.12, fadeAt: ev.apr18 },
-    { at: ev.mar30 + 1.5, draw: 1.1, redTo: ev.mar30 + 3.3, from: ll(d316), to: ll(member("e1")), lift: -0.12, fadeAt: ev.apr18 },
-    { at: ev.apr23 - 0.2, draw: 1.0, redTo: ev.apr23 + 1.1, from: ll(d308), to: ll(member("h1")), lift: -0.08, fadeAt: ev.may1 },
-    { at: ev.may1, draw: 1.0, redTo: 0, from: ll(d312), to: ll(member("d3")), lift: 0.15, fadeAt: ev.may8 },
-    { at: ev.may1 + 0.1, draw: 1.0, redTo: 0, from: ll(d316), to: ll(member("e2")), lift: -0.12, fadeAt: ev.may8 },
-    { at: ev.may1 + 0.2, draw: 1.0, redTo: 0, from: ll(d308), to: ll(member("h3")), lift: -0.12, fadeAt: ev.may8 },
-    { at: ev.may8, draw: 0.9, redTo: ev.may8 + 1.3, from: ll(d304), to: ll(sp("isabelle")), lift: 0.15 },
+    { at: ev.mar13, draw: 1.2, redTo: ev.mar13 + 1.6, from: ll(d312), to: ll(sp("beatrice")), lift: 0.12, fadeAt: ev.mar28 },
+    { at: ev.mar15, draw: 1.0, redTo: ev.mar15 + 1.6, from: ll(d312), to: ll(sp("gabrielle")), lift: 0.22, fadeAt: ev.mar28 },
+    { at: ev.mar30, draw: 0.8, redTo: ev.mar30 + 1.0, from: ll(d312), to: ll(member("d2")), lift: 0.12, fadeAt: ev.apr18 },
+    { at: ev.mar30 + 1.0, draw: 0.8, redTo: ev.mar30 + 2.0, from: ll(d316), to: ll(member("e1")), lift: -0.12, fadeAt: ev.apr18 },
+    // lifts chosen so arrow heads land beside the strongpoint labels, not on them (308 → h1 comes in from the north,
+    // 308 → h3 from the south-west, 316 → e2 from the south-east)
+    { at: ev.apr23 - 0.2, draw: 0.8, redTo: ev.apr23 + 1.0, from: ll(d308), to: ll(member("h1")), lift: 0.55, fadeAt: ev.may1 },
+    { at: ev.may1, draw: 0.8, redTo: 0, from: ll(d312), to: ll(member("d3")), lift: 0.15, fadeAt: ev.may8 },
+    { at: ev.may1 + 0.1, draw: 0.8, redTo: 0, from: ll(d316), to: ll(member("e2")), lift: 0.3, fadeAt: ev.may8 },
+    { at: ev.may1 + 0.2, draw: 0.8, redTo: 0, from: ll(d308), to: ll(member("h3")), lift: -0.4, fadeAt: ev.may8 },
+    { at: ev.may8, draw: 0.7, redTo: ev.may8 + 1.1, from: ll(d304), to: ll(sp("isabelle")), lift: 0.15 },
   ];
 
   // when does each member fall / each group come under attack (seconds)
   const fallS: Record<string, number> = {
-    beatrice: ev.mar13 + 1.4,
-    gabrielle: ev.mar15 + 1.4,
-    am12: ev.mar17 + 0.9,
-    d2: ev.mar30 + 1.2,
-    d1: ev.mar30 + 1.4,
-    e1: ev.mar30 + 2.7,
+    beatrice: ev.mar13 + 1.2,
+    gabrielle: ev.mar15 + 1.2,
+    am12: ev.mar17 + 0.7,
+    d2: ev.mar30 + 0.8,
+    d1: ev.mar30 + 1.0,
+    e1: ev.mar30 + 1.8,
     h6: ev.apr18 + 0.4,
-    h1: ev.apr23 + 0.9,
+    h1: ev.apr23 + 0.8,
     e2: ev.may7,
-    claudine: ev.may7 + 0.5,
-    isabelle: ev.may8 + 1.0,
+    claudine: ev.may7 + 0.4,
+    isabelle: ev.may8 + 0.8,
   };
   ["d3", "d5", "e4", "e10", "h2", "h3", "h4", "h5", "h7"].forEach((id, j) => (fallS[id] = ev.may7 + 0.15 + j * 0.06));
-  const contestS: Record<string, number> = { dominique: ev.mar30, eliane: ev.mar30 + 1.5, huguette: ev.apr18, claudine: ev.may1, isabelle: ev.may1 };
+  const contestS: Record<string, number> = { dominique: ev.mar30, eliane: ev.mar30 + 1.0, huguette: ev.apr18, claudine: ev.may1, isabelle: ev.may1 };
   const isFallen = (id: string) => fallS[id] !== undefined && frame >= S(fallS[id]);
 
   // the date box ticks day by day between the narrated dates
@@ -428,7 +476,7 @@ export const MapSiege: React.FC<{ dur: number }> = ({ dur }) => {
       { f: S(ev.may7), day: [7, 5] },
       { f: S(ev.may8), text: "NIGHT OF 7–8 MAY 1954" },
     ],
-    S(0.55),
+    S(0.45),
   );
   const date = dateAt(dates, frame);
   const day = Math.round((Date.UTC(1954, 4, 7) - Date.UTC(1954, 2, 13)) / 86400000) + 1; // 56 days, 13 March – 7 May inclusive
@@ -447,27 +495,36 @@ export const MapSiege: React.FC<{ dur: number }> = ({ dur }) => {
   // the air bridge enters from the east (towards Hanoi) and ends at the airstrip; after 28 March: parachutes only
   const airRoute: LL[] = arcRoute([103.2, 21.36], [(AIRSTRIP.a[0] + AIRSTRIP.b[0]) / 2 + 0.002, (AIRSTRIP.a[1] + AIRSTRIP.b[1]) / 2], 0.1, 40);
   const airT = fs(ev.air[0], ev.air[1]);
-  const airOut = 1 - fs(ev.mar28 + 0.6, ev.mar28 + 1.4);
-  const planeT = ((frame - S(ev.air[0])) / S(3.2)) % 1;
+  const airOut = 1 - fs(ev.mar28 + 0.5, ev.mar28 + 1.1);
+  const planeT = ((frame - S(ev.air[1])) / S(2.6)) % 1;
   const plane = alongRoute(cam, airRoute, planeT);
-  const chuteK = fs(ev.mar28 + 0.8, ev.mar28 + 1.6) * (1 - fs(ev.apr18 - 0.4, ev.apr18 + 0.2));
+  const chuteK = fs(ev.mar28 + 0.7, ev.mar28 + 1.3) * (1 - fs(ev.apr18 - 0.4, ev.apr18 + 0.2));
 
   // encirclement band (schematic), centred on the main camp; Isabelle gets its own ring once cut off
-  const ringK = fs(ev.vm + 0.4, ev.vm + 1.4) * overlay;
-  const u = fs(ev.vm + 1, 32);
+  const ringK = fs(ev.vm + 0.3, ev.vm + 1.0) * overlay;
+  const u = fs(ev.vm + 1, SIEGE_BODY_S - 0.5);
   const rx = 4.6 + (1.7 - 4.6) * u;
   const ry = 6.9 + (1.6 - 6.9) * u;
   const ring = ringPath(cam, 103.009, 21.384, rx, ry, 1.3);
   const isa = sp("isabelle");
   const isaK = fs(ev.mar30, ev.mar30 + 1) * overlay;
-  const isaR = 1.4 + (0.75 - 1.4) * fs(ev.mar30, 32);
+  const isaR = 1.4 + (0.75 - 1.4) * fs(ev.mar30, SIEGE_BODY_S - 0.5);
   const isaRing = ringPath(cam, isa.lon, isa.lat, isaR, isaR, 4.1);
   const band = 1.0 * pxKm;
+  // control-zone tint (competitor study 2/12/2026): from late March, the ground outside the shrinking perimeter is
+  // tinted Việt Minh gold (15 → 22 %); the French-held area inside the rings stays clear. Drawn under the river,
+  // roads, symbols and labels so it never hides them.
+  const tintK = fs(ev.mar28 - 0.3, ev.mar30 + 0.5) * overlay;
+  const tintA = 0.15 + 0.07 * fs(ev.mar30, ev.may7);
 
-  const garrisonK = fs(ev.units + 0.4, ev.units + 1.0) * (1 - fs(ev.vm - 0.2, ev.vm + 0.4)) * overlay;
-  const vmK = fs(ev.vm + 0.8, ev.vm + 1.4) * (1 - fs(ev.mar13 - 0.4, ev.mar13)) * overlay;
-  const numK = fs(ev.strip[0] + 0.4, ev.strip[1] + 0.4) * (1 - fs(ev.units - 0.2, ev.units + 0.4)) * overlay;
-  const num = { x: Math.min(stripMid.x - 150, W - 260), y: stripMid.y + 10 };
+  // side labels next to each block of forces, the first time it appears (~3 s), geo-anchored in open ground
+  const frBlockK = fs(ev.units + 0.1, ev.units + 0.5) * (1 - fs(ev.units + 2.9, ev.units + 3.3)) * overlay;
+  const vmBlockK = fs(ev.vm + 0.5, ev.vm + 0.9) * (1 - fs(ev.vm + 3.3, ev.vm + 3.7)) * overlay;
+
+  // no flags here: they are shown once, in MapIndochina (review 3, item 1); the legend keeps the colour swatches
+  // airstrip length: shown before the strongpoint labels around the strip pop in, well left of them
+  const numK = fs(ev.strip[0] + 0.1, ev.strip[1]) * (1 - fs(ev.sp0 + 0.5, ev.sp0 + 0.8)) * overlay;
+  const num = { x: Math.min(stripMid.x - 330, W - 260), y: stripMid.y + 10 };
 
   // red bookkeeping: at most one red element per frame (asserted below in dev builds)
   let reds = 0;
@@ -481,10 +538,24 @@ export const MapSiege: React.FC<{ dur: number }> = ({ dur }) => {
 
   const labelK = (a: number, b: number) => fs(a, a + 0.5) * (1 - fs(b, b + 0.5)) * overlay;
 
-  const bike = alongRoute(cam, road, (((frame - S(ev.vm + 0.6)) / S(5)) % 1) * 0.55);
+  const bike = alongRoute(cam, road, (((frame - S(ev.vm + 0.3)) / S(4)) % 1) * 0.55);
 
   const svgOverlays = (
     <svg width={W} height={H} style={{ position: "absolute", inset: 0 }}>
+      {/* Việt Minh-held ground outside the perimeter (under everything else) */}
+      {tintK > 0 ? (
+        <g>
+          <defs>
+            <mask id="vm-zone" maskUnits="userSpaceOnUse" x={0} y={0} width={W} height={H}>
+              <rect x={0} y={0} width={W} height={H} fill="#fff" />
+              <path d={ring} fill="#000" />
+              <path d={isaRing} fill="#000" opacity={isaK} />
+            </mask>
+          </defs>
+          <rect x={0} y={0} width={W} height={H} fill={gold} opacity={tintA * tintK} mask="url(#vm-zone)" />
+        </g>
+      ) : null}
+
       {/* river Nậm Rốm */}
       <g opacity={overlay}>
         <path d={routeD(cam, river, riverT)} fill="none" stroke={palette.night} strokeOpacity={0.5} strokeWidth={8} strokeLinecap="round" strokeLinejoin="round" />
@@ -509,9 +580,9 @@ export const MapSiege: React.FC<{ dur: number }> = ({ dur }) => {
 
       {/* trenches across the airstrip (April) */}
       {(() => {
-        const k = fs(ev.apr18 - 0.4, ev.apr18 + 1.2);
+        const k = fs(ev.apr18 - 0.3, ev.apr18 + 0.9);
         if (k <= 0) return null;
-        const o = overlay * (1 - fs(ev.may1 + 1, ev.may1 + 2));
+        const o = overlay * (1 - fs(ev.may1 + 0.6, ev.may1 + 1.2));
         const lines: [LL, LL][] = [
           [[102.984, 21.392], [103.0045, 21.3895]],
           [[102.986, 21.383], [103.0035, 21.385]],
@@ -536,7 +607,7 @@ export const MapSiege: React.FC<{ dur: number }> = ({ dur }) => {
 
       {/* airstrip (1 150 m) */}
       {(() => {
-        const lastLanding = red(inWin(ev.mar28, ev.mar28 + 1.6));
+        const lastLanding = red(inWin(ev.mar28, ev.mar28 + 1.3));
         const c = lastLanding ? palette.red : cream;
         return (
           <g opacity={stripK}>
@@ -549,7 +620,16 @@ export const MapSiege: React.FC<{ dur: number }> = ({ dur }) => {
 
       {/* French air bridge from Hanoi */}
       <MovingArrow cam={cam} route={airRoute} t={airT} color={glow} width={4} dashed opacity={airOut * overlay} head={18} />
-      {airT >= 1 && airOut > 0 ? <PlaneIcon x={plane.x} y={plane.y} angle={plane.angle} size={50} opacity={airOut * overlay * Math.min(1, Math.sin(planeT * Math.PI) * 3)} /> : null}
+      {airT >= 1 && airOut > 0 ? (
+        <PlaneIcon
+          x={plane.x}
+          y={plane.y}
+          angle={plane.angle}
+          size={50}
+          // hidden while it crosses the bottom strip (date box, day counter, footer)
+          opacity={airOut * overlay * Math.min(1, Math.sin(planeT * Math.PI) * 3) * (1 - interpolate(plane.y, [H - 150, H - 110], [0, 1], clamp))}
+        />
+      ) : null}
 
       {/* parachute supply over the central camp after the last landing */}
       {chuteK > 0
@@ -569,14 +649,14 @@ export const MapSiege: React.FC<{ dur: number }> = ({ dur }) => {
       {/* 351 heavy division: artillery range ring around its sector (schematic, no range in km on screen) */}
       {(() => {
         const c = P(d351);
-        const t = fs(ev.vm + 0.6, ev.vm + 2.2);
-        const o = overlay * (1 - fs(ev.mar13 + 2, ev.mar13 + 3));
+        const t = fs(ev.vm + 0.3, ev.vm + 1.3);
+        const o = overlay * (1 - fs(ev.mar13 + 1.0, ev.mar13 + 1.8));
         return <RangeRing x={c.x} y={c.y} r={4.2 * pxKm} t={t} opacity={o} />;
       })()}
 
       {/* strongpoints: small dots for each member, one marker + label per group */}
       {STRONGPOINTS.map((g, i) => {
-        const t0 = S(ev.sp0 + i * 0.28);
+        const t0 = S(ev.sp0 + i * PIN_STEP);
         const k = interpolate(frame, [t0, t0 + 8], [0, 1], { ...clamp, easing: Easing.out(Easing.back(2)) }) * overlay;
         if (k <= 0) return null;
         const allFallen = g.members.every((mm) => isFallen(mm.id));
@@ -614,14 +694,14 @@ export const MapSiege: React.FC<{ dur: number }> = ({ dur }) => {
 
       {/* HQ (PC GONO) */}
       {(() => {
-        const k = fs(ev.sp0 + 2.4, ev.sp0 + 2.8) * overlay;
+        const k = fs(ev.sp0 + 1.2, ev.sp0 + 1.5) * overlay;
         if (k <= 0) return null;
-        const taken = red(inWin(ev.may7 + 0.4, ev.may7 + 1.2));
-        const fallen = sec >= ev.may7 + 0.6;
+        const taken = red(inWin(ev.may7 + 0.3, ev.may7 + 1.0));
+        const fallen = sec >= ev.may7 + 0.5;
         return (
           <g opacity={k}>
             <rect x={hq.x - 8} y={hq.y - 8} width={16} height={16} transform={`rotate(45 ${hq.x} ${hq.y})`} fill={taken ? palette.red : fallen ? palette.night : cream} stroke={fallen && !taken ? gold : palette.night} strokeWidth={2.5} />
-            <MapLabel x={hq.x - 4} y={hq.y + 34} text="HQ" size={15} anchor="end" color={fallen ? gold : cream} opacity={labelK(ev.sp0 + 2.4, ev.may8)} />
+            <MapLabel x={hq.x - 4} y={hq.y + 34} text="HQ" size={15} anchor="end" color={fallen ? gold : cream} opacity={labelK(ev.sp0 + 1.2, ev.may8)} />
           </g>
         );
       })()}
@@ -629,14 +709,14 @@ export const MapSiege: React.FC<{ dur: number }> = ({ dur }) => {
       {/* French Union units (sourced identities labelled; others unlabelled) */}
       {STRONGPOINTS.map((g, i) => {
         const named = FR_UNITS.find((uu) => uu.sp === g.id);
-        const k = interpolate(frame, [S(ev.units + i * 0.12), S(ev.units + i * 0.12) + 8], [0, 1], { ...clamp, easing: Easing.out(Easing.back(1.6)) }) * overlay;
+        const k = interpolate(frame, [S(ev.units + i * 0.08), S(ev.units + i * 0.08) + 8], [0, 1], { ...clamp, easing: Easing.out(Easing.back(1.6)) }) * overlay;
         if (k <= 0) return null;
         const q = project(cam, g.lon, g.lat);
         const allFallen = g.members.every((mm) => isFallen(mm.id));
         const off: Record<string, [number, number]> = {
-          huguette: [-40, -40],
+          huguette: [-100, -58], // above the label, left of the 308 → Huguette 1 arrow
           dominique: [6, -40],
-          eliane: [58, 22],
+          eliane: [100, -36], // above-right: the 316 arrow lands from the south-east, label on the right
           claudine: [-50, -6],
           isabelle: [0, -40],
         };
@@ -660,13 +740,23 @@ export const MapSiege: React.FC<{ dur: number }> = ({ dur }) => {
 
       {/* Việt Minh divisions around the valley */}
       {VM_DIVISIONS.map((d, i) => {
-        const k = interpolate(frame, [S(ev.vm + i * 0.2), S(ev.vm + i * 0.2) + 9], [0, 1], { ...clamp, easing: Easing.out(Easing.back(1.6)) }) * overlay;
+        const k = interpolate(frame, [S(ev.vm + i * 0.12), S(ev.vm + i * 0.12) + 9], [0, 1], { ...clamp, easing: Easing.out(Easing.back(1.6)) }) * overlay;
         const q = P(d);
         return <UnitSymbol key={d.id} x={q.x} y={q.y} side="vm" kind={d.kind} size="division" w={56} label={d.label} labelSide={d.labelSide} labelSize={22} k={k} />;
       })}
 
+      {/* side labels for the two blocks of forces (first appearance only) */}
+      {(() => {
+        const q = P({ lon: 102.985, lat: 21.372 });
+        return <MapLabel x={q.x} y={q.y} text="FRENCH UNION GARRISON" size={21} anchor="end" color={glow} weight={700} opacity={frBlockK} />;
+      })()}
+      {(() => {
+        const q = P(d351);
+        return <MapLabel x={q.x - 60} y={q.y + 92} text="VIỆT MINH DIVISIONS" size={21} anchor="start" color={gold} weight={700} opacity={vmBlockK} />;
+      })()}
+
       {/* supply bicycle on Route 41 (logistics icon) */}
-      <SupplyBikeIcon x={bike.x} y={bike.y - 22} size={46} opacity={fs(ev.vm + 0.6, ev.vm + 1.2) * (1 - fs(ev.mar13 + 1.5, ev.mar13 + 2.2)) * overlay} />
+      <SupplyBikeIcon x={bike.x} y={bike.y - 22} size={46} opacity={fs(ev.vm + 0.3, ev.vm + 0.8) * (1 - fs(ev.mar13 + 1.0, ev.mar13 + 1.6)) * overlay} />
 
       {/* attack arrows: red only while that attack is narrated */}
       {attacks.map((a, i) => {
@@ -679,7 +769,7 @@ export const MapSiege: React.FC<{ dur: number }> = ({ dur }) => {
 
       {/* Anne-Marie, 17 March: lost without an assault (both sides agree there was no fight; they differ on why) */}
       {(() => {
-        if (!inWin(ev.mar17, ev.mar17 + 1.6)) return null;
+        if (!inWin(ev.mar17, ev.mar17 + 1.4)) return null;
         red(true);
         const q = P(sp("annemarie"));
         const ph = ((frame - S(ev.mar17)) % 22) / 22;
@@ -693,7 +783,7 @@ export const MapSiege: React.FC<{ dur: number }> = ({ dur }) => {
 
       {/* 6 May: the mine under Éliane 2 (A1) */}
       {(() => {
-        const k = interpolate(frame, [S(ev.may6), S(ev.may6) + 5, S(ev.may6 + 1.0), S(ev.may6 + 1.3)], [0, 1, 1, 0], clamp) * overlay;
+        const k = interpolate(frame, [S(ev.may6), S(ev.may6) + 5, S(ev.may6 + 0.9), S(ev.may6 + 1.2)], [0, 1, 1, 0], clamp) * overlay;
         if (k <= 0) return null;
         red(true);
         const q = P(member("e2"));
@@ -704,39 +794,40 @@ export const MapSiege: React.FC<{ dur: number }> = ({ dur }) => {
       {/* ---------------- labels (small, uppercase, Inter) */}
       {(() => {
         const p = alongRoute(cam, river, 0.42);
-        return <MapLabel x={p.x - 16} y={p.y + 6} text="NẬM RỐM RIVER" size={16} anchor="end" color="#A9C8DD" opacity={labelK(1.8, ev.mar13 - 0.5)} />;
+        return <MapLabel x={p.x - 16} y={p.y + 6} text="NẬM RỐM RIVER" size={16} anchor="end" color="#A9C8DD" opacity={labelK(ev.river[1] - 0.4, ev.mar13 - 0.3)} />;
       })()}
       {(() => {
         const p = alongRoute(cam, road, 0.42);
         const q = alongRoute(cam, road, 0.5);
         return (
           <g>
-            <MapLabel x={p.x + 8} y={p.y - 18} text="ROUTE 41" size={17} opacity={labelK(ev.road[1] - 0.6, ev.mar13 - 0.5)} />
-            <MapLabel x={q.x + 30} y={q.y + 44} text="SUPPLY ROAD FROM TUẦN GIÁO" size={15} anchor="start" color={gold} opacity={labelK(ev.vm + 1.2, ev.mar13 - 0.5)} />
+            <MapLabel x={p.x + 8} y={p.y - 18} text="ROUTE 41" size={17} opacity={labelK(ev.road[1] - 0.4, ev.mar13 - 0.3)} />
+            <MapLabel x={q.x + 30} y={q.y + 44} text="SUPPLY ROAD FROM TUẦN GIÁO" size={15} anchor="start" color={gold} opacity={labelK(ev.vm + 0.4, ev.mar13 + 0.2)} />
           </g>
         );
       })()}
       {(() => {
         const p = alongRoute(cam, airRoute, 0.5);
-        return <MapLabel x={p.x} y={p.y - 26} text="AIR BRIDGE FROM HANOI" size={15} color={glow} anchor="middle" opacity={labelK(ev.air[0] + 0.8, ev.vm + 0.2)} />;
+        return <MapLabel x={p.x} y={p.y - 26} text="AIR BRIDGE FROM HANOI" size={15} color={glow} anchor="middle" opacity={labelK(ev.air[0] + 0.5, ev.mar13 - 0.3)} />;
       })()}
-      <MapLabel x={a1.x - 18} y={a1.y - 4} text="AIRSTRIP" size={14} anchor="end" opacity={labelK(ev.strip[1], ev.units - 0.3)} />
-      <Callout from={stripMid} dx={-330} dy={190} text="LAST LANDING" color={cream} k={labelK(ev.mar28, ev.mar28 + 1.6)} />
-      <Callout from={stripMid} dx={-330} dy={190} text="SUPPLY BY PARACHUTE ONLY" color={glow} k={labelK(ev.mar28 + 1.6, ev.mar30 - 0.3)} />
-      <Callout from={stripMid} dx={-120} dy={250} text="TRENCHES ACROSS THE AIRSTRIP" color={gold} k={labelK(ev.apr18 + 0.4, ev.apr23 + 1.2)} />
+      <MapLabel x={a1.x - 18} y={a1.y - 4} text="AIRSTRIP" size={14} anchor="end" opacity={labelK(ev.strip[1], ev.units + 0.3)} />
+      {/* 28 → 30 March is only ~1.7 s: the two callouts stack instead of replacing each other */}
+      <Callout from={stripMid} dx={-330} dy={190} text="LAST LANDING" color={cream} k={labelK(ev.mar28, ev.mar30 - 0.2)} />
+      <Callout from={stripMid} dx={-330} dy={232} text="SUPPLY BY PARACHUTE ONLY" color={glow} k={labelK(ev.mar28 + 0.8, ev.mar30 + 0.3)} />
+      <Callout from={stripMid} dx={-120} dy={250} text="TRENCHES ACROSS THE AIRSTRIP" color={gold} k={labelK(ev.apr18 + 0.3, ev.apr23 + 0.8)} />
       {(() => {
         const q = P(sp("annemarie"));
-        return <MapLabel x={q.x - 22} y={q.y + 34} text="LOST WITHOUT A BATTLE" size={14} anchor="end" color={gold} opacity={labelK(ev.mar17 + 0.4, ev.mar28 - 0.4)} />;
+        return <MapLabel x={q.x - 22} y={q.y + 34} text="LOST WITHOUT A BATTLE" size={14} anchor="end" color={gold} opacity={labelK(ev.mar17 + 0.3, ev.mar28 - 0.3)} />;
       })()}
       {(() => {
-        return <Callout from={P(member("e2"))} dx={200} dy={170} text="MINE UNDER ÉLIANE 2" color={cream} k={labelK(ev.may6 + 0.1, ev.may7 + 0.2)} />;
+        return <Callout from={P(member("e2"))} dx={200} dy={170} text="MINE UNDER ÉLIANE 2" color={cream} k={labelK(ev.may6 + 0.1, ev.may7 + 0.1)} />;
       })()}
       {(() => {
         const q = P(HQ);
-        return <MapLabel x={q.x - 22} y={q.y - 18} text="HQ TAKEN" size={15} anchor="end" color={gold} opacity={labelK(ev.may7 + 0.7, ev.may8)} />;
+        return <MapLabel x={q.x - 22} y={q.y - 18} text="HQ TAKEN" size={15} anchor="end" color={gold} opacity={labelK(ev.may7 + 0.5, ev.may8)} />;
       })()}
       {(() => {
-        return <Callout from={P(isa)} dx={190} dy={-70} text="BREAK-OUT FAILS" color={gold} k={labelK(ev.may8 + 1.0, 40)} />;
+        return <Callout from={P(isa)} dx={190} dy={-70} text="BREAK-OUT FAILS" color={gold} k={labelK(ev.may8 + 0.7, SIEGE_BODY_S + 5)} />;
       })()}
 
       {numK > 0 ? (
@@ -770,19 +861,8 @@ export const MapSiege: React.FC<{ dur: number }> = ({ dur }) => {
         <RasterCanvas cam={cam} layers={layers} wash={0.4 * (1 - endK)} />
       </AbsoluteFill>
       {svgOverlays}
-      {/* side captions: who is where (small, fade quickly) */}
-      <SideCaption k={garrisonK} color={glow} side="left" title="FRENCH UNION GARRISON" sub="12 INFANTRY BATTALIONS · 13 MARCH" />
-      <SideCaption k={vmK} color={gold} side="right" title="VIỆT MINH" sub="4 INFANTRY DIVISIONS + 1 HEAVY DIVISION" />
-      <PhotoCard
-        src="battle3d/photos/nh84043_uss_saipan_tourane_1954.jpg"
-        name="USS Saipan off Tourane (Da Nang): U.S. aircraft for France"
-        year="18 April 1954"
-        credit="U.S. Navy / NHHC NH 84043 · public domain"
-        k={fs(ev.apr18 + 0.3, ev.apr18 + 0.7) * (1 - fs(ev.may1 - 0.5, ev.may1 - 0.1)) * overlay}
-        width={330}
-        height={210}
-        style={{ left: 60, bottom: 140 }}
-      />
+      {/* corner legend: who is which colour; numbers show inside it while each side is introduced */}
+      <SideLegend sides={DBP_SIDES} opacity={fs(ev.units - 0.4, ev.units) * overlay} />
       <DateBox text={date.text} flip={date.flip} opacity={baseIn * overlay} />
       <DayCounter
         k={fs(ev.mar13, ev.mar13 + 0.3) * overlay * (date.text.startsWith("NIGHT") ? 0 : 1)}
@@ -824,40 +904,21 @@ const DayCounter: React.FC<{ k: number; n: number }> = ({ k, n }) =>
   k <= 0 || !Number.isFinite(n) ? null : (
     <div
       style={{
+        // boxed and docked right of the date box, so map lines (air bridge) pass under it instead of through the text
         position: "absolute",
-        left: "calc(50% + 230px)",
-        bottom: 60,
+        left: "calc(50% + 236px)",
+        bottom: 46,
+        padding: "16px 18px 13px",
+        background: "rgba(14,26,40,0.82)",
+        border: "1.5px solid rgba(242,232,213,0.35)",
         fontFamily: fonts.typewriter,
         fontSize: 22,
         letterSpacing: 4,
         color: cream,
-        opacity: 0.85 * k,
-        textShadow: "0 1px 4px rgba(0,0,0,0.9)",
+        opacity: 0.95 * k,
       }}
     >
       DAY {n} OF 56
-    </div>
-  );
-
-/** Small caption panel at the left or right edge naming a side. */
-const SideCaption: React.FC<{ k: number; color: string; side: "left" | "right"; title: string; sub: string }> = ({ k, color, side, title, sub }) =>
-  k <= 0 ? null : (
-    <div
-      style={{
-        position: "absolute",
-        top: 64,
-        [side]: 64,
-        opacity: k,
-        transform: `translateX(${(side === "left" ? -1 : 1) * (1 - k) * 20}px)`,
-        textAlign: side,
-        padding: "12px 18px",
-        background: "rgba(14,26,40,0.78)",
-        borderLeft: side === "left" ? `4px solid ${color}` : undefined,
-        borderRight: side === "right" ? `4px solid ${color}` : undefined,
-      }}
-    >
-      <div style={{ fontFamily: fonts.body, fontWeight: 600, fontSize: 24, letterSpacing: 3, color }}>{title}</div>
-      <div style={{ fontFamily: fonts.body, fontWeight: 400, fontSize: 17, letterSpacing: 2, color: cream, marginTop: 4 }}>{sub}</div>
     </div>
   );
 

@@ -28,6 +28,22 @@ export type CamKeys = {
   glide?: number;
   /** frame offset into the glide (lets two shots share one move) */
   offset?: number;
+  /** depth-of-field focus distance / aperture for this camera (overrides the Look) */
+  focus?: number;
+  aperture?: number;
+  /** hard cuts inside one shot: from frame `at` on, use `cam` (its glide runs from `at` to the next cut).
+   *  The set keeps one clock, so action stays continuous across the cuts (coverage: wide → medium → close). */
+  cuts?: { at: number; cam: CamKeys }[];
+};
+
+/** The camera in use at a frame, with its local frame and length (resolves `cuts`). */
+export const activeCam = (cam: CamKeys, frame: number, dur: number): { cam: CamKeys; frame: number; dur: number } => {
+  const cuts = cam.cuts;
+  if (!cuts || !cuts.length || frame < cuts[0].at) return { cam, frame, dur: cuts && cuts.length ? cuts[0].at : dur };
+  let i = 0;
+  for (let k = 0; k < cuts.length; k++) if (frame >= cuts[k].at) i = k;
+  const end = i + 1 < cuts.length ? cuts[i + 1].at : dur;
+  return { cam: cuts[i].cam, frame: frame - cuts[i].at, dur: end - cuts[i].at };
 };
 export type Look = {
   sky?: THREE.Texture;
@@ -165,9 +181,11 @@ uniform vec3 warm, cool;
 float lin(float d){ float z = d * 2.0 - 1.0; return (2.0 * near * far) / (far + near - z * (far - near)); }
 vec3 aces(vec3 x){ return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
 float coc(vec2 uv){ float d = lin(texture2D(tDepth, uv).r); return clamp(aperture * abs(d - focus) / max(d, 0.1), 0.0, 1.0); }
+float cocD(float d){ return clamp(aperture * abs(d - focus) / max(d, 0.1), 0.0, 1.0); }
 float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233)) + time) * 43758.5453); }
 void main(){
-  float c0 = coc(vUv);
+  float d0 = lin(texture2D(tDepth, vUv).r);
+  float c0 = cocD(d0);
   vec3 acc = texture2D(tInk, vUv).rgb; float wsum = 1.0;
   float maxR = 14.0;
   for (int i = 1; i < DOF_N; i++) {
@@ -175,8 +193,12 @@ void main(){
     float r = sqrt(fi / float(DOF_N)) * maxR;
     float a = fi * 2.39996;
     vec2 uv2 = vUv + vec2(cos(a), sin(a)) * r * texel;
-    float c2 = coc(uv2);
-    float w = smoothstep(r - 1.5, r + 0.5, max(c2, c0 * 0.6) * maxR + 0.75);
+    float d2 = lin(texture2D(tDepth, uv2).r);
+    float c2 = cocD(d2);
+    // a sample BEHIND this pixel may not spread over it (bright sky bled over sharp figures as a jagged white halo):
+    // its reach is limited by this pixel's own blur; samples in front may spread (soft foreground edges)
+    float reach = d2 > d0 * 1.05 ? min(c2, c0) : max(c2, c0 * 0.6);
+    float w = smoothstep(r - 1.5, r + 0.5, reach * maxR + 0.75);
     acc += texture2D(tInk, uv2).rgb * w; wsum += w;
   }
   vec3 col = acc / wsum;
@@ -322,7 +344,8 @@ function Pipeline({ look, q }: { look: Look; q: Quality }) {
 const ease = (k: CamKeys["ease"]) => (k === "linear" ? (x: number) => x : k === "out" ? Easing.out(Easing.cubic) : Easing.inOut(Easing.sin));
 
 /** Camera pose at a frame; also used outside the canvas to project 3D points for 2D overlays. */
-export const camPose = (cam: CamKeys, frame: number, dur: number, fps: number) => {
+export const camPose = (cam0: CamKeys, frame0: number, dur0: number, fps: number) => {
+  const { cam, frame, dur } = activeCam(cam0, frame0, dur0);
   const g = cam.glide ?? dur;
   const t = interpolate(frame + (cam.offset ?? 0), [0, Math.max(1, g - 1)], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp", easing: ease(cam.ease) });
   const L = (a: V3, b: V3) => new THREE.Vector3(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t);
@@ -330,7 +353,7 @@ export const camPose = (cam: CamKeys, frame: number, dur: number, fps: number) =
   const pos = L(cam.from, cam.to).add(new THREE.Vector3(Math.sin(ts * 0.9) * s, Math.sin(ts * 1.3 + 1) * s * 0.6, 0));
   const look = L(cam.lookFrom, cam.lookTo ?? cam.lookFrom);
   const fov = (cam.fov ?? 50) + ((cam.fovTo ?? cam.fov ?? 50) - (cam.fov ?? 50)) * t;
-  return { pos, look, fov };
+  return { pos, look, fov, focus: cam.focus, aperture: cam.aperture };
 };
 
 function Rig({ cam, dur, look, shake }: { cam: CamKeys; dur: number; look: Look; shake?: (f: number) => number }) {
@@ -424,8 +447,12 @@ function Env({ file, intensity }: { file: string; intensity: number }) {
   return null;
 }
 
-export const Stage: React.FC<{ look: Look; cam: CamKeys; dur: number; shake?: (f: number) => number; quality?: Quality; children: React.ReactNode }> = ({ look, cam, dur, shake, quality, children }) => {
+export const Stage: React.FC<{ look: Look; cam: CamKeys; dur: number; shake?: (f: number) => number; quality?: Quality; children: React.ReactNode }> = ({ look: look0, cam, dur, shake, quality, children }) => {
   const { width, height } = useVideoConfig();
+  const frameNow = useCurrentFrame();
+  // per-camera focus (cuts): the active camera may carry its own depth of field
+  const ac = activeCam(cam, frameNow, dur).cam;
+  const look = ac.focus !== undefined || ac.aperture !== undefined ? { ...look0, focus: ac.focus ?? look0.focus, aperture: ac.aperture ?? look0.aperture } : look0;
   const ctxQ = useQuality();
   const q = quality ?? ctxQ;
   const far = look.far ?? 400;

@@ -35,7 +35,7 @@ const m = (id: string, name: string, lon: number, lat: number, conf: Conf): Memb
 
 export const STRONGPOINTS: SpGroup[] = [
   {
-    id: "gabrielle", name: "GABRIELLE", lon: 103.007, lat: 21.422, dx: -20, dy: 7, anchor: "end",
+    id: "gabrielle", name: "GABRIELLE", lon: 103.007, lat: 21.422, dx: 0, dy: 34, anchor: "middle", // below: clear of the legend
     members: [m("gabrielle", "Gabrielle (Độc Lập)", 103.007, 21.422, "high")],
   },
   {
@@ -48,7 +48,7 @@ export const STRONGPOINTS: SpGroup[] = [
   },
   {
     // Anne-Marie 3 and 4 were renamed Huguette 6 and 7 on 17 March 1954 (Peccavet JM)
-    id: "huguette", name: "HUGUETTE", lon: 102.999, lat: 21.388, dx: -22, dy: 7, anchor: "end",
+    id: "huguette", name: "HUGUETTE", lon: 102.999, lat: 21.388, dx: -22, dy: -10, anchor: "end", // raised: the May arrow to Huguette 3 comes in below it
     members: [
       m("h1", "Huguette 1 (206)", 102.999, 21.388, "low"),
       m("h2", "Huguette 2", 103.0, 21.386, "schematic"),
@@ -161,7 +161,7 @@ export const VM_DIVISIONS: { id: string; label: string; kind: "infantry" | "heav
   { id: "316", label: "316", kind: "infantry", lon: 103.05, lat: 21.381, labelSide: "right" },
   { id: "308", label: "308", kind: "infantry", lon: 102.968, lat: 21.41, labelSide: "left" },
   { id: "304", label: "304", kind: "infantry", lon: 102.978, lat: 21.338, labelSide: "left" },
-  { id: "351", label: "351 HEAVY", kind: "heavy", lon: 103.062, lat: 21.405, labelSide: "right" },
+  { id: "351", label: "351 HEAVY", kind: "heavy", lon: 103.062, lat: 21.405, labelSide: "below" }, // below: "right" ran off the frame edge
 ];
 
 /**

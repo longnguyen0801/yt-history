@@ -18,7 +18,7 @@ export const TroopLineup: React.FC<{ close?: boolean; plane?: boolean; poses?: b
   return (
     <QualityContext.Provider value={QUALITY.high}>
       <AbsoluteFill style={{ background: "#ccc" }}>
-        <Stage look={lookClose({ fogDensity: 0.001, focus: 4, aperture: 0.1 })} cam={bike ? { from: [1.9, 1.35, 1.4], to: [1.9, 1.35, 1.4], lookFrom: [0.3, 0.95, 0.15], fov: 34, sway: 0 } : plane ? { from: [14, 1.2, 20], to: [14, 1.2, 20], lookFrom: [0, 4, 0], fov: 45, sway: 0 } : close ? { from: [0.55, 1.68, 1.0], to: [0.55, 1.68, 1.0], lookFrom: [0.2, 1.62, 0], fov: 30, sway: 0 } : { from: [0, 1.45, 4.2], to: [0, 1.45, 4.2], lookFrom: [0, 1.15, 0], fov: 32, sway: 0 }} dur={60}>
+        <Stage look={lookClose({ fogDensity: 0.001, focus: 4, aperture: 0.1 })} cam={bike ? { from: [-1.6, 1.3, 0.6], to: [-1.6, 1.3, 0.6], lookFrom: [0.3, 0.95, 0.1], fov: 36, sway: 0 } : plane ? { from: [14, 1.2, 20], to: [14, 1.2, 20], lookFrom: [0, 4, 0], fov: 45, sway: 0 } : close ? { from: [0.55, 1.68, 1.0], to: [0.55, 1.68, 1.0], lookFrom: [0.2, 1.62, 0], fov: 30, sway: 0 } : { from: [0, 1.45, 4.2], to: [0, 1.45, 4.2], lookFrom: [0, 1.15, 0], fov: 32, sway: 0 }} dur={60}>
           <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
             <planeGeometry args={[40, 40]} />
             <meshStandardMaterial color="#8A7A5E" />
@@ -27,7 +27,7 @@ export const TroopLineup: React.FC<{ close?: boolean; plane?: boolean; poses?: b
           {bike ? (
             <group>
               <HaulBike dist={t} gripRef={gripRef} sackRef={sackRef} />
-              <mesh position={[0.24, 0.66, -0.12]} rotation={[Math.PI / 2, 0, 0.07]} scale={[0.8, 1, 1.1]}>
+              <mesh position={[0.25, 0.8, -0.1]} rotation={[Math.PI / 2, 0, 0.07]} scale={[0.8, 1, 1.1]}>
                 <capsuleGeometry args={[0.16, 0.48, 6, 12]} />
                 <meshStandardMaterial color="#CDBE96" />
               </mesh>

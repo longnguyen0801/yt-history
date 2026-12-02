@@ -252,3 +252,8 @@ Composition `TroopLineup` (chỉ để kiểm): xếp 4 nhân vật cạnh nhau;
 - Lỗi đã gặp và cách kiểm: dân công từng đi giật lùi (so hai ảnh cách nhau vài chục khung); tay từng nắm vào không khí
   (xem cận cảnh `TroopLineup` `{"bike":true}`).
 - Thu gọn dáng: `slimBody` kéo các đỉnh lưới về trục xương theo trọng số (ngực/lưng 0,72–0,82, vai 0,72, bắp tay 0,76, cẳng tay 0,86, đùi 0,94), khung xương giữ nguyên nên mọi động tác vẫn khớp.
+
+## Lượt 8 (2/12/2026): góc máy cắt, nội cảnh, đêm/mưa/phòng không, súng đúng thời kỳ, sửa tay (review 3, 4)
+- DbpDemo 4966 khung (165,6 s) mức `high`: render 290 s (concurrency 4), bản cuối 254 MB, xem trước 720p 33 MB. Flash check ĐẠT.
+- Thứ tự: open, mapA, porters, hands, mapForces, haul, hqVM, mapB, sandTable, valley, assault, night, air, flak, drop, hqFrench,
+  trench, rain, guns, end.

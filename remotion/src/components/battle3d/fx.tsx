@@ -33,7 +33,7 @@ const scorchTex = (() => {
 })();
 
 /** Shell or bomb burst. t = seconds since impact (nothing before 0). size ~ 1 for a shell, 2.5 for a bomb. */
-export const Blast: React.FC<{ at: V3; t: number; size?: number; seed?: number; dirt?: string; plate?: boolean }> = ({ at, t, size = 1, seed = 1, dirt = "#6E5A40", plate = false }) => {
+export const Blast: React.FC<{ at: V3; t: number; size?: number; seed?: number; dirt?: string; plate?: boolean; light?: number }> = ({ at, t, size = 1, seed = 1, dirt = "#6E5A40", plate = false, light = 1 }) => {
   const P = useMemo(() => {
     const r = rng(seed);
     const chunks = Array.from({ length: 30 }).map(() => {
@@ -75,7 +75,7 @@ export const Blast: React.FC<{ at: V3; t: number; size?: number; seed?: number; 
   }
   return (
     <group>
-      {flash > 0.02 ? <pointLight position={[at[0], at[1] + 2 * size, at[2]]} intensity={5000 * flash * size} distance={70 * size} decay={2} color="#FFD7A0" /> : null}
+      {flash > 0.02 ? <pointLight position={[at[0], at[1] + 2 * size, at[2]]} intensity={5000 * flash * size * light} distance={70 * size} decay={2} color="#FFD7A0" /> : null}
       {flash > 0.02 ? (
         <SpriteCloud
           kind="fire"
@@ -105,7 +105,7 @@ export const Blast: React.FC<{ at: V3; t: number; size?: number; seed?: number; 
 };
 
 /** A tracer streak flying from a to b; t = seconds since it was fired. */
-export const Tracer: React.FC<{ a: V3; b: V3; t: number; speed?: number; color?: string }> = ({ a, b, t, speed = 260, color = "#FFC870" }) => {
+export const Tracer: React.FC<{ a: V3; b: V3; t: number; speed?: number; color?: string; width?: number; len?: number }> = ({ a, b, t, speed = 260, color = "#FFC870", width = 0.07, len: streak = 7 }) => {
   const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b);
   const len = A.distanceTo(B);
   const d = t * speed;
@@ -115,7 +115,7 @@ export const Tracer: React.FC<{ a: V3; b: V3; t: number; speed?: number; color?:
   const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
   return (
     <mesh position={p} quaternion={q} layers={LAYER_FX}>
-      <cylinderGeometry args={[0.07, 0.07, 7, 5]} />
+      <cylinderGeometry args={[width, width, streak, 5]} />
       <meshBasicMaterial color={new THREE.Color(color).multiplyScalar(5)} transparent opacity={0.95} depthWrite={false} toneMapped={false} />
     </mesh>
   );
@@ -239,4 +239,123 @@ export const SmokeColumn: React.FC<{ at: V3; t: number; height?: number; width?:
     };
   });
   return <SpriteCloud items={items} kind="smoke" max={60} />;
+};
+
+/**
+ * Anti-aircraft shell burst in the sky: a brief hot core (blooms), then a dark puff that billows out in a fraction of a
+ * second, drifts with the wind and thins out over ~10 s. Sprites only (no polygon spheres). t = seconds since the burst.
+ */
+export const FlakBurst: React.FC<{ at: V3; t: number; size?: number; seed?: number; wind?: V3; color?: string; life?: number }> = ({
+  at,
+  t,
+  size = 1,
+  seed = 1,
+  wind = [2, 0.3, 0.6],
+  color = "#3A3632",
+  life = 10,
+}) => {
+  const P = useMemo(() => {
+    const r = rng(seed * 13 + 5);
+    return Array.from({ length: 16 }).map((_, i) => {
+      const a = r() * Math.PI * 2, b = Math.acos(2 * r() - 1);
+      const d: V3 = [Math.sin(b) * Math.cos(a), Math.cos(b) * 0.7, Math.sin(b) * Math.sin(a)];
+      return { d, k: i === 0 ? 0 : 0.4 + r() * 0.8, s: 0.8 + r() * 0.6, rot: r() * 6, spin: (r() - 0.5) * 0.3, v: Math.floor(r() * 4), sh: 0.8 + r() * 0.45 };
+    });
+  }, [seed]);
+  if (t < 0 || t > life) return null;
+  const grow = 1 - Math.exp(-t * 7);
+  const fade = Math.min(1, t * 14) * (1 - smoothK(life * 0.45, life, t));
+  const smoke: Particle[] = P.map((p) => {
+    const rad = size * 2.6 * p.k * grow + t * 0.08 * size;
+    return {
+      p: [at[0] + p.d[0] * rad + wind[0] * t, at[1] + p.d[1] * rad + wind[1] * t, at[2] + p.d[2] * rad + wind[2] * t],
+      size: size * p.s * (1.4 + 3.2 * (1 - Math.exp(-t * 2.5)) + t * 0.12),
+      rot: p.rot + p.spin * t,
+      alpha: fade * 0.92,
+      variant: p.v,
+      col: new THREE.Color(color).multiplyScalar(p.sh * 1.3),
+    };
+  });
+  const core = Math.exp(-t * 22);
+  const fire: Particle[] =
+    core > 0.02
+      ? [
+          { p: at, size: size * (1.4 + 2 * (1 - core)), rot: seed, alpha: core, variant: seed % 4, col: new THREE.Color("#FFE2A8").multiplyScalar(7) },
+          { p: [at[0] + 0.4 * size, at[1] + 0.2 * size, at[2]], size: size * 2.6, rot: seed + 1, alpha: core * 0.6, variant: (seed + 1) % 4, col: new THREE.Color("#FF9A40").multiplyScalar(3) },
+        ]
+      : [];
+  return (
+    <group>
+      <SpriteCloud items={smoke} kind="smoke" max={16} />
+      {fire.length ? <SpriteCloud items={fire} kind="fire" max={2} /> : null}
+    </group>
+  );
+};
+const smoothK = (a: number, b: number, x: number) => {
+  const u = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return u * u * (3 - 2 * u);
+};
+
+/** Sparks rising from a fire: small additive sprites that climb, wander, cool from yellow to red and go out. Deterministic. */
+export const Embers: React.FC<{ at: V3; t: number; radius?: number; height?: number; n?: number; seed?: number; wind?: V3; size?: number; life?: number }> = ({
+  at,
+  t,
+  radius = 1,
+  height = 6,
+  n = 40,
+  seed = 1,
+  wind = [0.6, 0, 0.2],
+  size = 1,
+  life = 2.6,
+}) => {
+  const P = useMemo(() => {
+    const r = rng(seed * 7 + 1);
+    return Array.from({ length: n }).map(() => ({ ph: r(), x: (r() - 0.5) * 2, z: (r() - 0.5) * 2, up: 0.6 + r() * 0.8, w: r() * 6, f: 2 + r() * 3, l: life * (0.6 + r() * 0.6), s: 0.035 + r() * 0.045 }));
+  }, [n, seed, life]);
+  const hot = new THREE.Color("#FFD27A"), cool = new THREE.Color("#E0501A");
+  const items: Particle[] = P.map((p) => {
+    const age = (((t + 50) / p.l + p.ph) % 1) * p.l;
+    const u = age / p.l;
+    const rise = (height / p.l) * p.up * age * (1 - 0.25 * u);
+    const wig = Math.sin(age * p.f + p.w) * 0.25 * u * size;
+    const blink = 0.75 + 0.25 * Math.sin(age * 19 + p.w); // embers twinkle
+    return {
+      p: [at[0] + p.x * radius + wind[0] * age + wig, at[1] + rise, at[2] + p.z * radius + wind[2] * age + wig * 0.6],
+      size: p.s * size * (1 - 0.5 * u),
+      rot: 0,
+      alpha: Math.min(1, u * 8) * (1 - u),
+      variant: 0,
+      col: hot.clone().lerp(cool, Math.min(1, Math.max(0, u * 1.3))).multiplyScalar(7 * blink),
+    };
+  });
+  return <SpriteCloud items={items} kind="fire" max={n} />;
+};
+
+/** A small fire burning on the ground (a dugout roof, a supply dump): flame sprites, warm flickering light, embers above. */
+export const Blaze: React.FC<{ at: V3; t: number; size?: number; seed?: number; light?: number; embers?: boolean }> = ({ at, t, size = 1, seed = 1, light = 1, embers = true }) => {
+  const P = useMemo(() => {
+    const r = rng(seed * 3 + 9);
+    return Array.from({ length: 14 }).map(() => ({ x: (r() - 0.5) * 1.6, z: (r() - 0.5) * 1.6, ph: r(), l: 0.7 + r() * 0.6, rot: r() * 6, v: Math.floor(r() * 4) }));
+  }, [seed]);
+  const items: Particle[] = P.map((p) => {
+    const age = (((t + 20) / p.l + p.ph) % 1) * p.l;
+    const u = age / p.l;
+    return {
+      p: [at[0] + p.x * size * (1 - u * 0.6), at[1] + (0.2 + u * 1.6) * size, at[2] + p.z * size * (1 - u * 0.6)],
+      size: size * (1.1 - 0.6 * u),
+      rot: p.rot + u * 0.6,
+      alpha: Math.min(1, u * 6) * (1 - u),
+      variant: p.v,
+      col: new THREE.Color("#FFD08A").lerp(new THREE.Color("#D2481A"), u).multiplyScalar(4.5),
+    };
+  });
+  // gentle flicker (±10 %, several incommensurate frequencies): never a strobe
+  const flick = 1 + 0.06 * Math.sin(t * 13 + seed) + 0.04 * Math.sin(t * 23.7 + seed * 2);
+  return (
+    <group>
+      <SpriteCloud items={items} kind="fire" max={14} />
+      <pointLight position={[at[0], at[1] + 1.2 * size, at[2]]} intensity={260 * size * light * flick} distance={0} decay={2} color="#FFB060" />
+      {embers ? <Embers at={[at[0], at[1] + 1.2 * size, at[2]]} t={t} radius={0.6 * size} height={5 * size} n={30} seed={seed} size={size} /> : null}
+    </group>
+  );
 };

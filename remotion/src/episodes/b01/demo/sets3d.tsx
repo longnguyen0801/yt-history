@@ -6,7 +6,7 @@ import { InstancedGlb } from "../../../components/battle3d/dem";
 import { PbrMat, TexSet } from "../../../components/battle3d/assets";
 import { SplatGround } from "../../../components/battle3d/ground";
 import { Trooper, faceZ, gaitTime } from "../../../components/battle3d/troops";
-import { makePath, RopePath, HaulBike } from "../../../components/battle3d/kit2";
+import { makePath, HaulBike, LiveRope, fistCentre, shoulderTop } from "../../../components/battle3d/kit2";
 import { Howitzer } from "../../../components/battle3d/kit";
 import { Mist } from "../../../components/battle3d/terrain";
 import { useQuality } from "../../../components/battle3d/quality";
@@ -52,16 +52,34 @@ const usePortersWorld = () =>
   useMemo(() => {
     const flatPath = makePath(ROAD_PTS, () => 0);
     const samples = Array.from({ length: 220 }, (_, i) => flatPath.at((i / 219) * flatPath.len).pos);
+    // distance to the road centre line and the road height there, INTERPOLATED along the nearest segment.
+    // (Taking the height of the nearest sample made the road a staircase: bikes and porters jumped up and down
+    //  every ~1 m, which the owner saw as constant jerking.)
+    const ys = samples.map((p) => roadBase(p[0], p[2]));
     const dist = (x: number, z: number) => {
-      let best = 1e9, by = 0;
-      for (const p of samples) {
-        const d = (p[0] - x) ** 2 + (p[2] - z) ** 2;
+      let bi = 0, best = 1e9;
+      for (let i = 0; i < samples.length; i++) {
+        const d = (samples[i][0] - x) ** 2 + (samples[i][2] - z) ** 2;
         if (d < best) {
           best = d;
-          by = roadBase(p[0], p[2]);
+          bi = i;
         }
       }
-      return { d: Math.sqrt(best), by };
+      let bd = Math.sqrt(best), by = ys[bi];
+      for (const j of [bi - 1, bi]) {
+        if (j < 0 || j + 1 >= samples.length) continue;
+        const a = samples[j], b = samples[j + 1];
+        const ex = b[0] - a[0], ez = b[2] - a[2];
+        const L2 = ex * ex + ez * ez || 1;
+        const u = Math.min(1, Math.max(0, ((x - a[0]) * ex + (z - a[2]) * ez) / L2));
+        const px = a[0] + ex * u, pz = a[2] + ez * u;
+        const d = Math.hypot(x - px, z - pz);
+        if (d <= bd + 1e-6) {
+          bd = d;
+          by = ys[j] + (ys[j + 1] - ys[j]) * u;
+        }
+      }
+      return { d: bd, by };
     };
     const h = (x: number, z: number) => {
       const { d, by } = dist(x, z);
@@ -131,6 +149,7 @@ export const HaulSet: React.FC = () => {
   const frame = useCurrentFrame();
   const q = useQuality();
   const t = frame / 30;
+  const bodies = useMemo(() => Array.from({ length: 32 }, () => React.createRef<THREE.Group>()), []);
   const gz = 6 - t * 0.35; // gun creeps uphill (-z)
   const gy = haulH(0, gz);
   const pitch = Math.atan(0.42);
@@ -171,21 +190,36 @@ export const HaulSet: React.FC = () => {
         const toWorld = (m: { x: number; y: number; z: number }, p: V3): V3 => {
           // the body bends forward from the hips (about 1 m up), legs stay upright
           const hip = new THREE.Vector3(0, 1.0, 0);
-          const v = new THREE.Vector3(...p).sub(hip).applyEuler(new THREE.Euler(LEAN * 0.9, 0, 0)).add(hip).applyEuler(new THREE.Euler(0, Math.PI, 0));
+          const v = new THREE.Vector3(...p).sub(hip).applyEuler(new THREE.Euler(LEAN, 0, 0)).add(hip).applyEuler(new THREE.Euler(0, Math.PI, 0));
           return [m.x + v.x, m.y + v.y, m.z + v.z];
         };
         const pts: V3[] = [[side * 0.45, gy + 0.55, gz - 1.1]];
+        const grips: { r: V3; l: V3 }[] = [];
         for (const m of men) {
-          pts.push(toWorld(m, [-0.16, 1.5, -0.14]));
-          pts.push(toWorld(m, [0.02, 1.3, 0.32]));
+          const sh = toWorld(m, [-0.15, 1.53, -0.03]);
+          // both fists on the rope IN FRONT OF THE CHEST (given in the upright frame; toWorld leans them with the body —
+          // the old targets were chest-high before the lean and ended at the waist, rope sagging between men)
+          // rope drops VERTICALLY from the shoulder down the front of the chest; fists stacked one above the other on it
+          const hr = toWorld(m, [-0.14, 1.3, 0.2]);
+          const hl = toWorld(m, [-0.14, 1.18, 0.21]);
+          pts.push(sh, hr, hl);
+          grips.push({ r: hr, l: hl });
         }
         const last = men[men.length - 1];
-        pts.push([last.x, last.y + 0.6, last.z - 1.2]);
+        // the lead man's free end hangs from his lower fist and lies on the ground ahead of him (review 4, item 6)
+        const tail: V3[] = [[last.x + 0.02, haulH(last.x, last.z - 0.7) + 0.03, last.z - 0.7], [last.x + 0.12, haulH(last.x + 0.12, last.z - 2.4) + 0.03, last.z - 2.4]];
+        // the rope is drawn THROUGH each man's actual fists after posing (LiveRope); the IK grips only shape the arms
+        const nodes: (V3 | (() => THREE.Vector3 | null))[] = [pts[0]];
+        men.forEach((m, i) => {
+          // shoulder node read from the posed body (the rope rests ON the right shoulder, then drops to the stacked fists)
+          nodes.push(() => shoulderTop(bodies[k * 16 + i].current, "r") ?? new THREE.Vector3(...pts[1 + i * 3]), () => fistCentre(bodies[k * 16 + i].current, "r"), () => fistCentre(bodies[k * 16 + i].current, "l"));
+        });
+        nodes.push(...tail);
         return (
           <group key={k}>
-            <RopePath pts={pts} />
-            {men.map((m) => (
-              <Trooper key={m.i} side="pavn" pos={[m.x, m.y, m.z]} rotY={Math.PI} clip="Walk_Loop" t={gaitTime("Walk_Loop", t * 0.35) + m.i * 0.29 + k * 0.6} seed={40 + m.i + k * 10} pose="pull" lean={LEAN + Math.sin((gaitTime("Walk_Loop", t * 0.35) + m.i * 0.29) * 2 * Math.PI * 0.75) * 0.04} />
+            <LiveRope nodes={nodes} r={0.017} />
+            {men.map((m, i) => (
+              <RopeHauler key={m.i} m={m} grip={grips[i]} t={t} k={k} lean={LEAN} bodyRef={bodies[k * 16 + i]} />
             ))}
           </group>
         );
@@ -204,9 +238,6 @@ export { haulH };
 
 // One porter walking on the left of a loaded bicycle; his hands are pinned to anchors on the bike every frame.
 const PorterAndBike: React.FC<{ i: number; t: number; path: ReturnType<typeof makePath>; hGround: (x: number, z: number) => number }> = ({ i, t, path, hGround }) => {
-  const gripRef = useRef<THREE.Object3D>(null);
-  const sackRef = useRef<THREE.Object3D>(null);
-  const reach = useMemo(() => ({ l: gripRef, r: sackRef }), []);
         // bike and porter move as one rigid group along the track; the porter walks on the bike's left
         const SPEED = 1.0;
         const s = 141 + i * 6.5 + (i % 3) * 0.4 - t * SPEED;
@@ -215,10 +246,18 @@ const PorterAndBike: React.FC<{ i: number; t: number; path: ReturnType<typeof ma
         const pitch = Math.atan2(front.pos[1] - back.pos[1], 3.2); // averaged over 3 m so bumps do not shake the bike
         const travelled = t * SPEED + i * 3.1;
         // the porter walks 0.42 m to the side of the bike: put his feet on the ground there, not at the bike's height
-        const off = new THREE.Vector3(0.5, 0, 0.1).applyEuler(new THREE.Euler(0, rot, 0));
+        const off = new THREE.Vector3(0.55, 0, 0.1).applyEuler(new THREE.Euler(0, rot, 0));
         const porterDy = hGround(c.pos[0] + off.x, c.pos[2] + off.z) - c.pos[1];
+        return <PorterBikeRig i={i} pos={c.pos} rot={rot} pitch={pitch} travelled={travelled} porterDy={porterDy} />;
+};
+
+/** the bike + porter group itself (also used by the dev close-up `handsBike`, ShotsCheck) */
+export const PorterBikeRig: React.FC<{ i: number; pos: V3; rot: number; pitch: number; travelled: number; porterDy: number }> = ({ i, pos, rot, pitch, travelled, porterDy }) => {
+  const gripRef = useRef<THREE.Object3D>(null);
+  const sackRef = useRef<THREE.Object3D>(null);
+  const reach = useMemo(() => ({ l: gripRef, r: sackRef }), []);
         return (
-          <group key={i} position={c.pos} rotation={[0, rot, 0]}>
+          <group key={i} position={pos} rotation={[0, rot, 0]}>
             <group rotation={[-pitch, 0, 0]}>
               <HaulBike
                 gripRef={gripRef}
@@ -228,7 +267,7 @@ const PorterAndBike: React.FC<{ i: number; t: number; path: ReturnType<typeof ma
                 sack={
                   <>
                     {[0.24, -0.24].map((x, k) => (
-                      <mesh key={k} position={[x, 0.66, -0.12]} rotation={[Math.PI / 2, 0, x * 0.3]} scale={[0.8, 1, 1.1]} castShadow receiveShadow>
+                      <mesh key={k} position={[x * 1.05, x > 0 ? 0.8 : 0.66, -0.1]} rotation={[Math.PI / 2, 0, x * 0.3]} scale={[0.8, 1, 1.1]} castShadow receiveShadow>
                         <capsuleGeometry args={[0.16, 0.48, 6, 12]} />
                         <PbrMat set={TEX.hessian} repeat={2} color={(i + k) % 2 ? "#E8D9B0" : "#CDBE96"} />
                       </mesh>
@@ -247,7 +286,25 @@ const PorterAndBike: React.FC<{ i: number; t: number; path: ReturnType<typeof ma
                 }
               />
             </group>
-            <Trooper reach={reach} side="porter" pos={[0.5, porterDy, 0.1]} rotY={0} clip="Walk_Loop" t={gaitTime("Walk_Loop", travelled)} seed={i} hat={i % 4 !== 3} pose="bike" lean={0.34 + Math.sin(travelled * 4.6 + i) * 0.02} />
+            <Trooper reach={reach} side="porter" pos={[0.55, porterDy, 0.1]} rotY={0} clip="Walk_Loop" t={gaitTime("Walk_Loop", travelled)} seed={i} hat={i % 4 !== 3} pose="bike" lean={0.34 + Math.sin(travelled * 4.6 + i) * 0.02} />
           </group>
         );
+};
+
+
+// One man on the haul rope: both fists pinned (IK) to points that lie ON the rope.
+const RopeHauler: React.FC<{ m: { x: number; y: number; z: number; i: number }; grip: { r: V3; l: V3 }; t: number; k: number; lean: number; bodyRef?: React.RefObject<THREE.Group | null> }> = ({ m, grip, t, k, lean, bodyRef }) => {
+  const rRef = useRef<THREE.Object3D>(null);
+  const lRef = useRef<THREE.Object3D>(null);
+  const reach = useMemo(() => ({ l: lRef, r: rRef }), []);
+  const ph = gaitTime("Walk_Loop", t * 0.35) + m.i * 0.29 + k * 0.6;
+  return (
+    <group>
+      <object3D ref={rRef} position={grip.r} />
+      <object3D ref={lRef} position={grip.l} />
+      <group ref={bodyRef}>
+      <Trooper reach={reach} side="pavn" pos={[m.x, m.y, m.z]} rotY={Math.PI} clip="Walk_Loop" t={ph} seed={40 + m.i + k * 10} pose="pull" lean={lean + Math.sin(ph * 2 * Math.PI * 0.75) * 0.04} />
+      </group>
+    </group>
+  );
 };

@@ -1,137 +1,411 @@
 ---
 name: battle-3d
 description: >-
-  Dựng cảnh trận đánh 3D cho kênh The Weaker Hand (Remotion + three.js): địa hình DEM thật, nhân vật chung chung có
-  khuôn mặt và quân phục đúng từng bên, tư thế bằng IK, khói lửa nổ, bản đồ động, lời đọc và âm thanh, kiểm ảnh tĩnh,
-  render high/standard. Dùng khi chủ kênh nói "làm cảnh 3D", "trận ... 3D", "thêm cảnh chiến đấu", "sửa nhân vật/hiệu ứng",
-  "render bản trình diễn", hoặc khi sửa bất cứ file nào trong remotion/src/components/battle3d/ hay remotion/src/episodes/b*/.
+  Build 3D battle scenes for The Weaker Hand channel (Remotion + three.js): real DEM terrain, generic figures with
+  faces and side-correct uniforms, IK poses, smoke, fire and explosions, animated maps, narration and sound, still-frame
+  checks, high/standard renders. Use when the channel owner says "làm cảnh 3D" (make a 3D scene), "trận ... 3D" (3D battle),
+  "thêm cảnh chiến đấu" (add a combat scene), "sửa nhân vật/hiệu ứng" (fix characters/effects), "render bản trình diễn"
+  (render the demo), or when editing any file in remotion/src/components/battle3d/ or remotion/src/episodes/b*/.
 ---
 
-# Loạt trận đánh 3D
+# 3D battle series
 
-Đọc `CLAUDE.md` trước (mục "Loạt trận đánh 3D" và các quy tắc nguồn, người thật, bản quyền). Chi tiết kỹ thuật và số đo
-ở `docs/battle-3d-style.md`. Prototype mẫu: Điện Biên Phủ, `remotion/src/episodes/b01/demo/` (composition `DbpDemo`,
-`DbpDemoStandard`, kiểm tra nhân vật `TroopLineup`).
+Talk to the channel owner in Vietnamese; this file is in English on purpose (owner, 2/12/2026).
 
-**Quy tắc của skill này:** sau MỖI thay đổi về cách dựng (một lỗi mới, một kỹ thuật mới, một yêu cầu mới của chủ kênh),
-cập nhật ngay skill này (và `CLAUDE.md` nếu là quy tắc chung) trong cùng lượt làm việc. Đừng để bài học chỉ nằm trong hội thoại.
+Read `CLAUDE.md` first (section "3D battle series" and the rules on sources, real people, copyright). Technical details and
+measurements are in `docs/battle-3d-style.md`. Reference prototype: Điện Biên Phủ, `remotion/src/episodes/b01/demo/` (compositions
+`DbpDemo`, `DbpDemoStandard`, character check `TroopLineup`).
 
-## Yêu cầu chất lượng của chủ kênh (tích lũy)
-- Hình **chi tiết, đẹp, chuyển động mượt**; low-poly đơn giản là chưa đạt. Phong cách tham khảo: phim tài liệu 3D kiểu Yarnhub,
-  nhưng không chép giao diện, nhân vật, khung hình của ai.
-- Người: **có khuôn mặt cơ bản** (mắt, lông mày, mũi, miệng, tai, tóc), không giống người thật nào; thân **liền mạch**, không lộ
-  khớp ma-nơ-canh, không "ống áo đắp vào"; tay chân chuyển động tự nhiên, không cứng.
-- **Động tác đúng việc thật**: kéo pháo = dây quàng vai, ngả người, tay nắm dây trước ngực; đẩy xe đạp thồ lên dốc = đi bên trái
-  xe, ngả người về trước, **một tay nắm ngang quanh tay lái, một tay đặt lên bao gạo**; bắn = ôm súng ngắm, giật báng.
-- **Trang phục, vũ khí, xe cộ đúng từng bên và thời kỳ**, có nguồn (ghi vào `sources.md` phần U) trước khi vẽ.
-- Có cảnh chiến đấu: bắn súng, đạn vạch, pháo nổ, máy bay bổ nhào thả bom. Không thương vong, không thương tích.
-- Có lời đọc, hiệu ứng âm thanh, nhạc nền. Lời đọc chủ kênh duyệt trước khi thu (tốn credit).
-- Có cảnh bản đồ động (kiểu phòng tác chiến): mũi tên, cứ điểm hiện dần, vòng vây, ô ngày tháng, thẻ ảnh tư liệu thật.
-- Gửi chủ kênh bản xem trước 720p sau mỗi lần render (`SendUserFile`, status proactive, display render).
+**Rule of this skill:** after EVERY change to how scenes are built (a new bug, a new technique, a new request from the owner),
+update this skill right away (and `CLAUDE.md` if it is a general rule) in the same working turn. Do not leave lessons only in
+the conversation. New entries to this skill are written in English.
 
-## Các phần của engine (`remotion/src/components/battle3d/`)
-| File | Dùng cho |
+## Owner's quality requirements (cumulative)
+- Visuals **detailed, beautiful, smooth motion**; simple low-poly is not good enough. Reference style: Yarnhub-like 3D
+  documentaries, but do not copy anyone's interface, characters or framing.
+- People: **basic faces** (eyes, eyebrows, nose, mouth, ears, hair), not resembling any real person; body **seamless**, no
+  visible mannequin joints, no "sleeves stuck on"; arms and legs move naturally, not stiffly.
+- **Actions match the real task**: hauling artillery = rope over the shoulder, leaning, hands gripping the rope in front of the
+  chest; pushing a cargo bicycle uphill = walk on the left of the bike, lean forward, **one hand wrapped across the handlebar, one
+  hand resting on the rice sack**; shooting = rifle shouldered, aiming, stock recoils.
+- **Uniforms, weapons, vehicles correct for each side and period**, sourced (recorded in `sources.md` section U) before drawing.
+- Combat scenes: rifle fire, tracers, artillery explosions, dive-bombing aircraft dropping bombs. No casualties, no wounds.
+- Narration, sound effects, background music. The owner approves narration before recording (costs credits).
+- Animated map scenes (war-room style): arrows, strongpoints appearing one by one, encirclement, date box, real archival photo cards.
+- Send the owner a 720p preview after every render (`SendUserFile`, status proactive, display render).
+
+## Engine parts (`remotion/src/components/battle3d/`)
+| File | Used for |
 |---|---|
-| `Stage.tsx` | Một cảnh = một Stage. Pipeline: cảnh → pháp tuyến → viền mực + AO → bloom 2 tầng + tia sáng mặt trời → DOF + chỉnh màu + hạt. Camera trượt `from→to` (`CamKeys`), `camPose()` để chiếu điểm 3D ra 2D. |
-| `quality.ts` | Mức `high` / `standard` (siêu lấy mẫu, bóng, lưới DEM, mật độ cây/người, AO, DOF). |
-| `assets.tsx` | `Model` (GLB, clip animation theo khung, `animFile` lấy clip từ file khác cùng bộ xương, `attach`, `pose`), `PbrMat`, vật liệu trộn texture địa hình. |
-| `dem.tsx` | Địa hình DEM thật (`useDem`, `DemTerrain` có `modElev` để san phẳng phần cảnh gần thay thế), `InstancedGlb`. |
-| `ground.tsx` | Mặt đất cảnh gần có texture trộn (`SplatGround`). |
-| `troops.tsx` | Nhân vật: thân liền khối `BASE_BODY` (Quaternius Universal Base Characters, CC0, cùng 65 xương với hình nộm UAL nên mọi clip chạy nguyên; clip lấy từ `MANNEQUIN` qua `animFile`), quần áo tô theo xương và **phồng theo pháp tuyến** (`inflate`) để đọc như vải, giữ mắt/lông mày mô hình sẵn, thêm tóc ngắn; `Trooper` (side french/pavn/porter), `dress` (tô màu theo xương, rằn ri, mặt, đồ đeo), tư thế `pose` ("pull", "aim", "bike"), IK hai đốt `ikArm` có trừ lòng bàn tay, `reach` = ghim tay vào vật thật (ref), xoay cổ tay úp xuống khi cầm thanh ngang. |
-| `kit.tsx`, `kit2.tsx` | Đồ vật: bao cát, lều, hầm, pháo, C-47, dù, khói pháo; xe đạp thồ `HaulBike` (bánh quay theo quãng đường, có mốc `gripRef`, `sackRef`), dây `RopePath`. |
-| `fx.tsx` | `Blast` (chớp, cầu lửa, tàn lửa, đất đá, khói bụi, hố cháy sém), `Tracer`, `Bomb`, `Fighter`, `SmokeColumn`. |
-| `sprites.tsx` | Hạt sprite mềm cho khói/bụi/lửa (texture vẽ bằng code). |
-| `plate.tsx` | Ghép lớp nổ Blender (PNG trong suốt) neo vào điểm 3D đã chiếu. |
-| `map/` | Bản đồ động: `mapKit.tsx`, `PhotoCard.tsx` (ảnh tư liệu thật có giấy phép), `dbpGeo.ts`. |
+| `Stage.tsx` | One scene = one Stage. Pipeline: scene → normals → ink outline + AO → 2-level bloom + sun rays → DOF + colour grading + grain. Camera glides `from→to` (`CamKeys`), `camPose()` projects a 3D point to 2D. |
+| `quality.ts` | `high` / `standard` levels (supersampling, shadows, DEM mesh, tree/people density, AO, DOF). |
+| `assets.tsx` | `Model` (GLB, per-frame animation clip, `animFile` takes a clip from another file with the same skeleton, `attach`, `pose`), `PbrMat`, blended terrain-texture materials. |
+| `dem.tsx` | Real DEM terrain (`useDem`, `DemTerrain` with `modElev` to flatten the part replaced by the near scene), `InstancedGlb`. |
+| `ground.tsx` | Near-scene ground with blended textures (`SplatGround`). |
+| `troops.tsx` | Characters: one-piece body `BASE_BODY` (Quaternius Universal Base Characters, CC0, same 65 bones as the UAL mannequin so every clip runs unchanged; clips taken from `MANNEQUIN` via `animFile`), clothes painted by bone and **inflated along normals** (`inflate`) to read as cloth, keeps the model's own eyes/eyebrows, adds short hair; `Trooper` (side french/pavn/porter), `dress` (paint by bone, camouflage, face, gear), poses `pose` ("pull", "aim", "bike"), two-bone IK `ikArm` with palm offset, `reach` = pin the hand to a real object (ref), wrist turned palm-down when holding a horizontal bar. |
+| `kit.tsx`, `kit2.tsx` | Props: sandbags, tents, dugouts, artillery, C-47, parachutes, gun smoke; cargo bicycle `HaulBike` (wheels turn with distance, anchors `gripRef`, `sackRef`), rope `RopePath`. |
+| `fx.tsx` | `Blast` (flash, fireball, embers, earth and debris, smoke and dust, scorched crater), `Tracer`, `Bomb`, `Fighter`, `SmokeColumn`. |
+| `sprites.tsx` | Soft sprite particles for smoke/dust/fire (textures drawn in code). |
+| `plate.tsx` | Composites Blender explosion layers (transparent PNG) anchored to a projected 3D point. |
+| `map/` | Animated maps: `mapKit.tsx`, `PhotoCard.tsx` (real archival photos with licences), `dbpGeo.ts`. |
 
-Âm thanh: `tools/battle_sfx.py` (tự tổng hợp, nhiều lớp: tiếng nổ đanh + ùng trầm tụt giọng + gầm + vang thung lũng bằng `afir`
-với đáp ứng xung tự tạo + tiếng vọng đồi; bom thêm đất đá rơi; mỗi phát súng đổi `rate` 0,85–1,15 để không lặp y hệt;
-chủ kênh chê tiếng đơn giản là "chưa hay"), `tools/temp_music.py` (nhạc tạm), bảng cue trong `episodes/b01/demo/sound.tsx`.
-Lời đọc: `episodes/<tập>/script.md` → `python3 tools/tts.py episodes/<tập>` (xem trước, rồi `--yes` khi chủ kênh duyệt).
-Lớp nổ Blender: `tools/blender/explosion_vfx.py --preset bomb|shell --out <dir> --cache <dir> --render` (Mantaflow + EEVEE,
-nền trong suốt, bom ~24 phút, đạn pháo ~8 phút), `measure_plates.py` ghi `README.json`, `contact_sheet.sh` để xem.
-Ghép bằng `<Plate plate={PLATES.bomb|shell} at={điểm nổ} startFrame cam dur scale/>` đặt NGAY SAU `<Stage>` của cảnh;
-khi dùng plate, `Blast` truyền `plate` để bỏ khói/lửa sprite (giữ chớp, đất đá, hố sém). Cache Blender rất nặng (2,8 GB):
-để trong scratchpad, xóa khi xong. Mantaflow ghi `waveletNoiseTile.bin` vào thư mục đang chạy: chạy trong thư mục cache.
+Sound: `tools/battle_sfx.py` (self-synthesised, many layers: sharp crack + deep falling boom + roar + valley reverb via `afir`
+with a self-made impulse response + hill echo; bombs add falling earth and debris; each shot varies `rate` 0.85–1.15 so none
+repeats exactly; the owner called the simple sounds "not good yet" ("chưa hay"); music ducks 18 dB under narration (0.42 → 0.05)
+and is filtered below 120 Hz so it does not mask the voice; the hill echo takes ONLY the low-passed bass part, never echo the
+whole sharp crack: echoing the whole sound makes two "crack crack" sounds after each shot, like a shotgun; check by measuring
+high-frequency energy after 300 ms), `tools/temp_music.py` (temporary music), cue table in `episodes/b01/demo/sound.tsx`.
+Narration: `episodes/<episode>/script.md` → `python3 tools/tts.py episodes/<episode>` (preview, then `--yes` once the owner approves).
+Blender explosion layers: `tools/blender/explosion_vfx.py --preset bomb|shell --out <dir> --cache <dir> --render` (Mantaflow + EEVEE,
+transparent background, bomb ~24 min, shell ~8 min), `measure_plates.py` writes `README.json`, `contact_sheet.sh` to review.
+Composite with `<Plate plate={PLATES.bomb|shell} at={blast point} startFrame cam dur scale/>` placed RIGHT AFTER the scene's `<Stage>`;
+when using a plate, pass `plate` to `Blast` to drop the sprite smoke/fire (keeps flash, debris, scorch crater). The Blender cache is
+very heavy (2.8 GB): keep it in the scratchpad, delete when done. Mantaflow writes `waveletNoiseTile.bin` into the working
+directory: run it inside the cache directory.
 
-## Quy trình một cảnh mới
-1. Nguồn trước: vị trí, ngày tháng, trang phục, vũ khí của từng bên có trong `sources.md` (đúng mức C/V/N).
-2. Dựng bối cảnh (DEM thật làm nền nếu là trận có thật), đặt camera **tính độ cao từ địa hình**, loại cây cối khỏi đường camera.
-3. Nhân vật: dùng `Trooper`; động tác không có clip sẵn thì dựng bằng `pose` + IK; tay cầm vật thật thì dùng `reach` với mốc trên vật.
-   Người và vật họ mang đi chung một nhóm cứng; nhịp clip đi bộ khớp tốc độ di chuyển; bánh xe quay theo quãng đường.
-4. Hiệu ứng: sprite cho khói/lửa; chớp, lửa, đạn vạch sáng vượt ngưỡng để bloom; vụ nổ lớn ở cảnh chính dùng lớp Blender.
-5. Kiểm ảnh tĩnh (bắt buộc, xem dưới), sửa, rồi render.
-6. Ghi tài nguyên mới vào `episodes/<tập>/assets.csv`, cập nhật `docs/battle-3d-style.md` và **skill này**.
+## Workflow for a new scene
+1. Sources first: positions, dates, uniforms, weapons of each side are in `sources.md` (at the right level C/V/N).
+2. Build the setting (real DEM as the base if it is a real battle), place the camera **with height computed from the terrain**,
+   remove trees from the camera path.
+3. Characters: use `Trooper`; for actions with no ready clip, build them with `pose` + IK; for hands holding a real object use
+   `reach` with an anchor on the object. People and what they carry move as one rigid group; walk-clip rate matches movement
+   speed; wheels turn with distance travelled.
+4. Effects: sprites for smoke/fire; flashes, fire, tracers brighter than the threshold so bloom catches them; big explosions in
+   main scenes use the Blender layer.
+5. Still-frame check (mandatory, see below), fix, then render.
+6. Record new assets in `episodes/<episode>/assets.csv`, update `docs/battle-3d-style.md` and **this skill**.
 
-## Kiểm ảnh tĩnh trước khi render (lỗi đã gặp, kiểm mỗi lần)
-- **Nhịp bước = tốc độ đi.** Clip đi tại chỗ có tốc độ riêng (đo bằng `node out/gait.mjs <glb> <clip...>`: Walk_Loop 0,923 m/s,
-  Push_Loop 0,252, Crouch_Fwd_Loop 0,712). Luôn dùng `gaitTime(clip, quãng_đường)` cho người đang di chuyển; không bao giờ cho
-  người "đi bộ tại chỗ" khi đứng yên (dùng Idle). Sai nhịp làm chân trượt, chủ kênh thấy là "giật". Kiểm bằng dãy 12 khung liên tiếp:
+## Still-frame check before rendering (bugs already seen, check every time)
+- **Step rate = walking speed.** In-place clips have their own speed (measure with `node out/gait.mjs <glb> <clip...>`: Walk_Loop
+  0.923 m/s, Push_Loop 0.252, Crouch_Fwd_Loop 0.712). Always use `gaitTime(clip, distance)` for moving people; never let a
+  standing person "walk in place" (use Idle). Wrong rate makes feet slide, which the owner sees as "jerky". Check with a
+  sequence of 12 consecutive frames:
   `npx remotion render out/bundle DbpDemo out/seq --sequence --frames=180-191 --image-format=jpeg --props='{"only":"porters",...}'`.
-- Độ nghiêng xe theo dốc lấy trung bình trên ~3 m, không theo từng mấp mô (rung).
-- **Ngả người = gập lưng (spine_01..03) trong `pose`, KHÔNG nghiêng cả nhóm người quanh bàn chân** (làm bàn chân trước cắm xuyên
-  đất, chủ kênh thấy "giả"). Chân mỗi người đặt theo độ cao mặt đất tại chỗ người đó đứng, không lấy độ cao của xe/vật đi cạnh.
-- Tay nắm thanh ngang: điểm cổ tay đặt hơi thấp hơn mốc (−4,5 cm), người đứng sát xe (0,5 m bên cạnh, ngang ghi-đông) để tay với tới.
-- Thân người: không dùng hình nộm khúc rời và không đắp ống áo che khớp (nhìn như dán vào). Dùng `BASE_BODY` liền khối.
-  Bản miễn phí chỉ có dáng lực lưỡng: `slimBody` (bảng `SLIM` trong `troops.tsx`) thu gọn ngực, lưng, vai, tay về dáng người
-  bình thường ngay trên lưới gốc (khung xương giữ nguyên); quần áo phồng ra (`inflate`) để không lộ cơ như sơn lên da.
-  Chủ kênh muốn dáng **người bình thường**, không lực lưỡng.
+- Vehicle tilt on slopes is averaged over ~3 m, not every bump (shaking).
+- **Path height must be continuous.** Do not take the height of the nearest sample point (the path becomes steps, people and
+  bike jump 20 cm every metre: the owner saw it as "very jerky"); interpolate along the nearest segment. Check numerically: the
+  second derivative of y per frame must be < ~1 mm (measured: 0.199 m → 0.0006 m after the fix). Do not judge "no more jerk"
+  from still frames alone.
+- **Leaning = bending the back (spine_01..03) in `pose`, NOT tilting the whole group around the feet** (makes the front foot
+  stab through the ground, the owner saw it as "fake"). Each person's feet are placed at the ground height where that person
+  stands, not the height of the bike/object beside them.
+- A hand resting on an object must have the object visible under it from the camera: the sack on the walker's side is raised
+  (sack top ~0.98 m, above the frame's top tube) and the `sackRef` anchor sits exactly on the sack's top surface; also check from
+  the close-up camera (`only: "hands"`).
+- Hand gripping a horizontal bar: wrist target slightly below the anchor (−4.5 cm), person standing close to the bike (0.5 m
+  to the side, level with the handlebar) so the hand can reach.
+- Body: do not use the segmented mannequin and do not stick sleeves over joints (looks glued on). Use the one-piece `BASE_BODY`.
+  The free version only has a muscular build: `slimBody` (table `SLIM` in `troops.tsx`) slims chest, back, shoulders, arms to a
+  normal build directly on the original mesh (skeleton unchanged); clothes inflate (`inflate`) so muscles do not show like paint
+  on skin. The owner wants a **normal build**, not muscular.
 ```bash
-cd remotion && out/dst.sh high p1:150:porters h1:120:haul      # tên:khung:cảnh, ra out/stills/sheet.png
-npx remotion still out/bundle TroopLineup out/stills/x.png --frame=10 --gl=angle --props='{"close":true}'   # cận mặt
-#   {"poses":true} tư thế, {"bike":true} người + xe đạp thồ, {"plane":true} máy bay
+cd remotion && out/dst.sh high p1:150:porters h1:120:haul      # name:frame:scene, output out/stills/sheet.png
+npx remotion still out/bundle TroopLineup out/stills/x.png --frame=10 --gl=angle --props='{"close":true}'   # face close-up
+#   {"poses":true} poses, {"bike":true} person + cargo bicycle, {"plane":true} aircraft
 ```
-- Đầu, giữa, cuối mỗi cảnh + một ảnh cận người.
-- **Hướng đi:** so hai ảnh cách nhau vài chục khung; người phải bước về phía mặt mình nhìn (đã từng bị đi giật lùi).
-- **Tay cầm:** xem cận cảnh, tay phải chạm đúng vật (ghi-đông, bao, dây, báng súng), không nắm vào không khí, không vòng ra sau lưng.
-- Camera không chui dưới đất; không có lá cây, thân tre che sát ống kính (cả điểm đầu và cuối đường camera).
-- Màu nội suy kẹp trong [0,1] (từng sinh màu đỏ lạ); hàm băm nhiễu trộn hai trục (từng tạo dải ngang).
-- Hàm truyền vào bộ dựng hình học bọc `useMemo`/`useCallback` (nếu không lưới dựng lại mỗi khung, rất chậm).
-- Sương ≤ 0,15; kiểm khung ngay sau khi pháo bắn và sau khi bom nổ (khói không được che hết khung).
-- Điểm nổ, đường bay máy bay nằm trong khung; mục tiêu không bị đỉnh dốc che.
-- Cảnh nhìn từ rất cao: tắt AO (`ao: 0`); mảnh phủ dưới DEM phải thấp hơn đáy thung lũng.
-- Xem riêng một cảnh (`only`) có lớp mờ đen mở màn vài khung đầu: không phải lỗi.
+- Start, middle, end of each scene + one close-up of a person.
+- **Walking direction:** compare two stills a few dozen frames apart; people must step toward where their face points (they
+  once walked backwards).
+- **Grip:** look at a close-up; hands must touch the right object (handlebar, sack, rope, rifle stock), not grab air, not wrap
+  behind the back.
+- Camera not under the ground; no leaves or bamboo stems blocking right at the lens (at both start and end of the camera path).
+- Interpolated colours clamped to [0,1] (once produced a strange red); noise hash mixes both axes (once produced horizontal bands).
+- Functions passed to geometry builders are wrapped in `useMemo`/`useCallback` (otherwise the mesh rebuilds every frame, very slow).
+- Fog ≤ 0.15; check the frame right after artillery fires and after bombs explode (smoke must not cover the whole frame).
+- Blast points and aircraft flight paths are inside the frame; targets are not hidden behind a ridge.
+- Scenes seen from very high: turn AO off (`ao: 0`); the patch under the DEM must sit lower than the valley floor.
+- Viewing a single scene (`only`) has a black fade-in over the first few frames: not a bug.
 
-## Bài học từ review 1/12/2026 (`docs/3d-prototype-review-2026-12-01.md` ở checkout chính)
-- Mở đầu bằng một khoảnh khắc mạnh 3–5 giây (pháo khai hỏa có chớp, rung, khói), bản đồ vào sau.
-- Cảnh có người chạy: máy thấp, chếch ngang 3/4 để thấy mũ và mặt nghiêng; không quay thẳng sau lưng (lính trông "mất đầu").
-- Chuyển giữa hai cảnh 3D có người: CẮT (`cut: true` trong `DEMO_SHOTS`), không hòa cảnh (người thành trong suốt).
-- Lòng chảo nhìn rộng: có ruộng (hash số nguyên, không nhân số thực tràn), sông Nậm Rốm, đường băng, ghim cứ điểm khớp bản đồ
-  (`valleyFeatures.tsx`); ribbon trên DEM phải `side={DoubleSide}` và nâng ~14 m (DEM là mặt tán cây).
-- Sân bay: sương mỏng (fogDensity ≤ 0,0002) để thấy núi DEM làm nền; máy bay bay gần, thấp.
-- Chiến hào: đào thật (sàn −1,3 m, vách ván có cọc, ván lót sàn, bao cát hai mép); camera ngồi trong hào (mắt dưới mặt đất).
-- Kéo pháo: lựu pháo 105 ly bánh lốp (procedural `Howitzer`), không dùng pháo bánh nan; chiều cao người đa dạng.
-- Thêm cận cảnh không mặt ~5–6 s (tay trên ghi-đông, bao gạo) để đổi nhịp.
-- Bản đồ (`map/symbols.tsx`, `MapScenes.tsx`): tràn khung 16:9; ký hiệu đơn vị kiểu NATO (X bộ binh, chấm pháo binh) màu kênh,
-  chỉ ghi tên đơn vị có nguồn; mũi tên tự vẽ, đỏ chỉ mũi tên/cứ điểm đang kể (có `console.warn` nếu >1 thứ đỏ); ô ngày chạy
-  theo từng mốc có nguồn; chuyển sang 3D bằng mặt nạ tròn mềm. `MapForces`: chỉ số liệu đạt mức C (≈15.000 / hơn 50.000);
-  pháo, thương vong, tù binh chưa đạt C thì không đưa.
-- Thẻ chỉ huy (`cards/CommanderCard.tsx`): ảnh thật có giấy phép mở, cùng bố cục cho mọi bên; bên nào chưa có ảnh thì khung
-  "photo not yet licensed". Câu trích chỉ đưa khi các bên đều có (cân bằng); câu của Giáp đang giữ trong `commanders-notes.md`.
 
-## Render và gửi
+## Error log (every bug the owner or a checker has caught; read BEFORE building a new scene, check each row before rendering)
+| # | Bug seen | Cause | How to avoid, how to check |
+|---|---|---|---|
+| 1 | Fog whitens the whole scene | fog layer too thick | fog ≤ 0.15; look at stills |
+| 2 | Giant trees, trees lined up in bands | wrong scale; hash multiplying floats overflows | correct scale in metres; `Math.imul` hash |
+| 3 | Strange colour (red) on hills | `lerp` > 1 | clamp factor to [0,1] |
+| 4 | Camera under the ground, trees blocking the lens | camera not computed from terrain | camera y = terrain + height; remove trees from camera path |
+| 5 | People look like mannequins, exposed joints, stuck-on sleeves | segmented mannequin | one-piece body `BASE_BODY`; clothes painted by bone |
+| 6 | Muscular people | "superhero" base body | `slimBody` to a normal build |
+| 7 | Blank face / face not visible | no face; camera high or behind | model's own face; camera at 1.2–1.5 m, angled in front of the face |
+| 8 | Artillery hauled by pushing with hands | wrong clip used | rope over the shoulder, leaning |
+| 9 | **Hands not holding the rope / handlebar / sack** (many times) | hand target guessed from fixed coordinates | pin the hand with IK to an anchor (`reach`) placed EXACTLY on the object (rope: a point on the rope line; bike: `gripRef`, `sackRef`); check a close-up from that scene's own camera |
+| 10 | Object under the hand hidden, hand seems to float | sack lower than the bike frame | place the object high, visible |
+| 11 | People walking backwards | wrong facing | compare two stills a few dozen frames apart |
+| 12 | **Jerky movement** (many times) | (a) step rate does not match speed → feet slide; (b) path height taken from nearest sample → 20 cm steps | `gaitTime`; interpolate height; MEASURE second derivative of y < 1 mm/frame, do not only look at stills |
+| 13 | Feet stabbing through the ground | whole body tilted around the feet | lean = bend the back; feet at local ground height |
+| 14 | Soldiers turn transparent at scene transitions | crossfade between two 3D scenes with people | hard cut (`cut: true`) |
+| 15 | Muzzle flash is a sharp-edged polygon block | rigid mesh | soft sprite along the barrel direction |
+| 16 | Explosion looks like a "black dandelion", like a toy | Blender layer not suited to the scene; spheres | fire sprites + brown dust; use the Blender plate only where it fits |
+| 17 | **Explosion has no effect on trees or ground** | effect is only flying particles | trees near the blast must bend, shake, get scorched, break or fall; ground keeps a scorch crater |
+| 18 | **Scene "standing still"** (trench) | all clips standing/sitting in place | every scene has at least one action: walking, shooting, carrying, reacting to a blast (startle, ducking), falling dust |
+| 19 | Two "crack crack" sounds after an artillery shot | echo repeats the whole sharp crack | echo only the filtered bass part |
+| 20 | Music masks the voice | not ducked enough, too much bass | −18 dB under narration; filter < 120 Hz |
+| 21 | Tracers doubled, flashes break into blocks | 60 fps interpolation via `minterpolate` | deliver at 30 fps |
+| 22 | Hills as "floating islands", jagged river, unnamed pins | mesh edge exposed; straight lines between OSM points | fog hides the edge; curve through the vertices; add names |
+| 23 | Slide-style screen of text with a photo | the owner dislikes it | do not use |
+| 24 | New render round before the checker reviewed | wrong process | review → report to owner → fix → render |
+| 25 | Map hard to read: unclear which colour is which side | no legend | `SideLegend` top-left on every map (small flag the first time, then colour swatch) |
+| 27 | People in the communication trench "sink into the ground" in close shots | camera higher than the ground around the trench, ground edge hides the lower half of people | camera in the trench always **below ground level** (y < 0), at people's eye level |
+| 28 | Face close-up of a leaning person (porter, gun hauler) shows only the top of the helmet/hair or the back | person bent forward, face pointing down | camera lower than the face, in front of the person LEADING the line (no one in the way), check stills; if the face is not visible, drop the face close-up and use a detail close-up |
+| 29 | The owner wanted an "AK-47 rifle" | AK-47 is wrong for 1954 (Chinese Type 56 only from 1956) | correct rifle for each side, sourced (`weapons.tsx`); explain to the owner |
+| 30 | Hand gripping the haul rope lies horizontal, looks fake (owner raised it many times) | wrist placed horizontally by default | grip **along the rope** (rope runs through the fist, thumb pointing along the rope); check a close-up every time |
+| 26 | Side text boxes cover map labels ("ROUTE 41") | box fixed in the right corner | troop numbers go into a sub-line of the legend (`extra`), drop `SideCaption` |
+| 31 | Crossed arms (anchor on the wrong side) | hand anchor set from guessed world coordinates | a character facing +z has the LEFT hand at +x; set anchors in the character's frame (`rel(pos, rotY, [x,y,z])`) |
+| 32 | Hand cannot reach the anchor | anchor > 0.5 m from the shoulder | person stands 0.1–0.2 m from the table edge, anchor ≤ 0.45 m in front, `lean` 0.45–0.6 when leaning on the table |
+| 33 | Box sandbags look like cardboard in close-ups | box shape | soft pillow bags packed tight (`BagWall`, sets3d4) |
+| 34 | Falling dust turns into "cotton wool" | large smoke sprites | 1–3 cm particles, most of them sharp |
+| 35 | Dugout lamp flickers fast | cos 40 rad/s: violates flash safety | only a single smooth dimming when a shell hits |
+| 36 | Việt Minh uniform turns skin-coloured under warm light | #8A8658 too bright | darker `dressOpts` + collar; warm white pressure lamp |
+| 37 | Glossy black object next to a lamp gets a glowing rim (bloom) | low roughness | roughness ≥ 0.8 for black objects near lamps |
+| 38 | Default hair looks like a wool cap in face close-ups | crude `face` hairOnly | wear a hat in face close-ups for now; hair needs redoing |
+| 39 | Left hand rests on top of the handguard instead of supporting it from below | `gripL` anchor at the centre of the wood | wrist target 5 cm below the anchor, palm up |
+| 40 | Hands grip the rope at waist height, rope sags between two people | grip point given before the lean is applied | grip point in front of the CHEST in the upright frame, then lean (`toWorld`); rope hangs down the chest, the two fists stacked |
+| 41 | Hand cannot reach the table (15 cm short) | short mannequin arm: shoulder→wrist only 0.53–0.57 m | stand 0.1–0.2 m from the table edge, `lean` ≥ 0.55 for a 0.75 m table; if still out of reach, use a pointer stick or point with the index finger |
+| 42 | Right arm always shorter than the left | Idle clip raises the right shoulder 6–10 cm | put the right-hand anchor closer, check by measuring wrist position (≤ 2 cm from anchor) |
+| 43 | Gunner "picks up" air | `PickUp_Table` clip has no object | do not use `PickUp_Table` if the hand holds nothing; kneel by the ammo crate (`Fixing_Kneeling` within 0.95–4.05 s via `kneelT`, object 0.15–0.2 m below the hands) |
+| 44 | Assaulting soldier empty-handed | running clip has no rifle | `port` pose (rifle across the chest, both hands on the rifle) |
+| 45 | Tracers hit people's backs, muzzle flash behind a comrade's back | bullet path does not avoid people | `tracerClear` (drop tracers within 1.8 m of a body), `lineBlocked` (stop firing when a comrade is in front of the muzzle) |
+| 46 | Rifle pokes into the sandbag ledge | ledge higher than the shooter's shoulder | open a loophole with a sandbag rest |
+| 47 | People walk through others in the trench | path ignores standing people | have the walker stop or pass along the edge, move standers against the wall; check the middle of the scene too |
+| 48 | Jagged white halo around people against a bright sky | DOF of FAR samples (sky) spreads over the sharp person in front | in `finalFrag` (Stage.tsx): samples behind the pixel (d2 > d0·1.05) spread only up to the pixel's own blur (`min(c2, c0)`) |
+| 49 | Person walks in then "spins" in place (Mường Phăng hut 0:55) | direction and clip changed in one frame, backpack disappears at the same moment | turn smoothly over 0.7 s while still walking, keep gear on; every change of direction/pose needs a transition |
+| 50 | Officer "bobs", head snaps up when a shell hits (French dugout 2:15) | look target changed in one frame; Idle clip breathing fast while hands are pinned on the table | blend the look target over time (0.6 s up, ~1 s down); Idle clip at 0.5× speed when hands rest on the table |
+| 51 | Sudden sitting/standing (trench 2:22) ("ngồi đứng bất chợt") | instant Idle ↔ Crouch clip switch | blend the two clips (`clipB`/`blend`) over ~0.35 s |
+| 52 | MAT-49 fires single shots like a rifle (2:25) | `shootEvery` one round | submachine gun fires bursts of 3–6 rounds at ~10 rounds/s; MAS-36 rifle fires single shots; one gunshot sound per round |
+| 53 | Sandal standing upright behind the heel, sandal toe through the toes | one rigid plate attached to `foot_*`; when the heel lifts the foot bone tilts ~50° while the toes stay flat | two-part sandal (heel on `foot_*`, toe on `ball_*`, 3 cm overlap) built from the sole outline of the mesh itself; check `handsFeet` frames 10/25/40 |
+| 54 | Chest strap sticks out in front of the belly when leaning | 0.4 m bar rigidly attached to `spine_03` | multi-segment strap over the convex hull of the shirt, each segment attached to the spine bone at its height |
+| 55 | Phone mouthpiece under the chin | mouth anchor estimated from the `Head` bone (5 cm low) | face anchors measured on the mesh, stored in the `Head` bone frame (`lm` in bindWork, `headPt`) |
+| 56 | Eye higher than the sight, cheek not on the stock | only the head rotated | bend the neck to bring the eye 7 cm behind `sight`, remainder raises the rifle ≤ 3 cm |
+| 57 | White dot at the muzzle | glossy steel bayonet lug reflects the sky | matte steel on hand-held weapons (`dullBright`) |
+| 58 | Crossed fingers when hugging the ammo box | thumb curled across the palm | keep the thumb straight (`curlFingers(..., ["thumb"])`) |
+| 59 | Back cloth bundle floating; strap over the shoulder forms a handle above the shoulder | placed by bones, rigid strap not following the collarbone | bundle placed on the mesh's back surface; strap loops around the chest under the armpits, knot in front of the chest |
+| 60 | Hand "flat" is still a fist, "pointing" index finger still curled | `curlFingers` stacked on the clip's fingers (`Idle_Loop` already a fist) | finger curl always computed from the BIND pose (`fromBind`), not from the clip |
+| 61 | Cargo-bike hands do not adjust the wrist | `bindWork` only runs for poses with `wrist` | every hand-placing pose calls `bindWork` + `orientHand` + `curlFingers` |
+| 62 | Rope runs along the edge of the fingers | `fistCentre` placed on finger joint 1 | fist centre = the fist hole: between `middle_01` and `middle_03` (pulled 15% toward the wrist) |
+| 63 | Fist pulling the rope at the chin / waist | anchor set in the scene, lean faked by rotating around the hip | compute the anchor in the pose from real bones (`chestFrame`: up axis = `spine_02`→`neck_01`), shoulder rope knot read from bones (`shoulderTop`) |
+| 64 | Rope cuts across the face at low angles | shoulder knot near the neck, fists offset toward the middle of the chest | shoulder knot 85% toward the shoulder joint; fists just below the right shoulder, in the same vertical plane |
+| 65 | Hand on the rifle misplaced, fist on the handguard | hand direction constant in the body frame | hand direction in the RIFLE frame (rifle quaternion); shooter's right = barrel × up (not +X) |
+| 66 | Rifle held mirrored (bolt on the left) | `weapons.tsx` builds the bolt at +X; a person facing +z has their right at −X | hand-held/slung rifles mirrored with `scale.x = -1`; fix the source in weapons.tsx later |
+| 67 | Left hand cannot reach the handguard | `gripL` too far from the shoulder (IK fully straight, slides off the wood) | anchor ≤ arm reach (MAS-36 z 0.21); check shoulder → anchor distance |
+| 68 | Phone handset held like a stick | handset axis along the fingers | handset axis = knuckle line (little → index, earpiece on the index side); hand frame derived from the handset: fingers = face × axis, palm toward the face |
+| 69 | Slung rifle cuts through the helmet | angle ±0.55, tight to the back | ±0.28, 0.34 m behind `spine_03` |
+| 70 | Rifle held while running crouched points at the ground | uses the torso's "up" direction while bent over | place the rifle in the chest plane (X + chest up axis), sight end pointing outward + world up |
+| 71 | Cannot read the console when rendering stills | Remotion still does not print browser logs | use `DEV_MARKS` colour dots (ShotsCheck `handsRopeMarks`) to see anchors |
+| 72 | Hand close-ups cannot be checked | camera behind the person, off angle | one DevShots close-up per hand type (rope, cargo bike, table, phone, rifle, MAT-49, port); look at a zoomed crop, compare with the previous crop |
+| 73 | Seated writer flips round the hips in the video (0:55), stills look right | three.js mixer does not rewrite bones when the clip is still, `lean` accumulates every frame | `Model` restores the post-clip state every frame; check with a sequence of consecutive frames, not only stills |
+
+## Lessons from review 1/12/2026 (`docs/3d-prototype-review-2026-12-01.md` in the main checkout)
+- Open with a strong 3–5 second moment (artillery firing with flash, shake, smoke), the map comes after.
+- Scenes with running people: low camera, 3/4 side angle to see helmets and faces in profile; do not film straight from behind
+  (soldiers look "headless").
+- Transition between two 3D scenes with people: CUT (`cut: true` in `DEMO_SHOTS`), no crossfade (people turn transparent).
+- Wide valley view: rice paddies (integer hash, no overflowing float multiplication), Nậm Rốm river, airstrip, strongpoint pins
+  matching the map (`valleyFeatures.tsx`); ribbons on the DEM must be `side={DoubleSide}` and raised ~14 m (the DEM is the canopy surface).
+- Airfield: thin fog (fogDensity ≤ 0.0002) so the DEM mountains show in the background; aircraft fly close and low.
+- Trench: actually dug (floor −1.3 m, plank walls with stakes, floor boards, sandbags on both lips); camera sits in the trench
+  (eye below ground level).
+- Gun hauling: 105 mm howitzer on pneumatic tyres (procedural `Howitzer`), not a spoked-wheel gun; varied heights of people.
+- Add faceless close-ups ~5–6 s (hands on the handlebar, rice sack) to change the rhythm.
+- Maps (`map/symbols.tsx`, `MapScenes.tsx`): fill the 16:9 frame; NATO-style unit symbols (X infantry, dot artillery) in channel
+  colours, unit names only when sourced; hand-drawn arrows, red only for the arrow/strongpoint being narrated (`console.warn` if
+  >1 red thing); date box advances through sourced milestones; transition into 3D with a soft circular mask. `MapForces`: only
+  figures at level C (≈15,000 / more than 50,000); artillery, casualties, prisoners not yet at C are left out.
+- **The owner does not want slide-style screens of text with a photo** (commander cards, photo cards on the map): removed from
+  the demo (1/12/2026). Do not put them back unless the owner asks. The code is kept for possible later use.
+- Commander cards (`cards/CommanderCard.tsx`): real photos with open licences, same layout for every side; a side without a
+  photo gets a "photo not yet licensed" frame. Quotes only when every side has one (balance); Giáp's quote is held in
+  `commanders-notes.md`.
+
+- **Fix process:** the owner wants the checker to review FIRST (agent reviews the video, writes `docs/3d-demo-review-N.md`),
+  report the list of suggestions to the owner, and only then fix and render. Do not render a new round before review.
+
+- Review 2 (`docs/3d-demo-review-2.md`) fixed: faces visible (camera low at 1.2–1.5 m, angled in front of the face); Việt Minh
+  uniform with two-tone shirt/trousers; muzzle flash as a soft sprite along the barrel; explosions in the assault scene as brown
+  dust sprites (the Blender `shell` layer looked like a "black dandelion" in this scene: do not use); smoke columns low and wide
+  (not like a tornado); bombing scene: camera ~30 m high, fog 0.0011 so hill edges fade into the background (no "floating
+  islands"), dive-bombers close to the camera; river drawn as a curve through the OSM vertices (not straight segments);
+  strongpoint pins named (`PinLabels`); French camouflage with VERTICAL streaks; one scene in slanting sunlight (`SUNNY`, godRays 0.45).
+- **Do not interpolate to 60 fps with minterpolate** for video with tracers or explosion flashes: it creates double images and
+  block artefacts. Deliver at 30 fps.
+
+## Camera cuts within a scene (2/12/2026, competitor study)
+- `CamKeys.cuts: [{ at, cam }]` in `Stage.tsx`: hard cut to another camera mid-scene, the scene keeps one clock (continuous
+  action). Each camera can have its own `focus`/`aperture`. `resume(main, at, dur)` (DbpDemo) returns to the main camera path at
+  the right point.
+- Each scene 3–5 angles of 3–6 s: wide (establishing) → medium → face/reaction close-up → detail; ≥1 angle with foreground
+  covering 10–30% of the frame.
+- Face close-ups: check stills that the face is visible (see bugs 27, 28). Hands holding objects must be clearly visible and
+  oriented correctly (bug 30).
+- **Rope in hands: use `LiveRope` (`kit2.tsx`)**: the rope is rebuilt every frame AFTER the person is posed (useFrame -1, after
+  pose -2), passing through the real fist centre (`fistCentre`: between joints `middle_01` and `middle_02`). IK only shapes the
+  hand; the rope follows the hand, the hand does not guess where the rope is. The `pull` pose has its own `wrist`: fist upright,
+  thumb along the rope (not flat like gripping a handlebar).
+  Check with `DevShots` (`ShotsCheck.tsx`): `handsRope`/`handsRopeSide`/`handsRopeFront`, `handsBike`/`handsBikeSack`,
+  `handsTable`, `handsPhone`, `handsRifleR`/`handsRifleL`, `handsMat49`, `handsPort`. **Every time characters change: render all
+  these close-ups and have the checker review them before rendering video** (owner 2/12/2026: "be careful with hand detail ...
+  let the checker check thoroughly" ("làm chi tiết tay cẩn thận ... để checker check kĩ càng")).
+- **Grips (owner reminder 2/12/2026): polish the grip on everything** — rifles (right hand on the wrist of the stock, left hand
+  on the handguard, stock against the shoulder), rope (grip along the rope), handlebar (grip across), rice sack (palm resting on
+  it). Every build must have a hand close-up.
+
+## Infantry weapons (2/12/2026, `weapons.tsx`, proposed sources `sources-pending-weapons.md` U5–U10)
+- **No AK-47 in 1954 scenes** (Chinese Type 56 only from 1956). The owner once asked for an AK-47: explain and use the correct rifle.
+- French: **MAS-36** (main rifle), MAT-49 for NCOs (level V, Small Arms Review 2002, ECPAD photo captions).
+- Việt Minh: MAS-36/MAT-49 **captured from the French** (level V). Mosin M44/K44 is built but **not yet sourced**: do not put it on screen.
+- API: `<Rifle kind="mas36"|"m44"|"mat49" />` or `buildWeapon(kind)`; origin at the trigger, barrel along +Z, top +Y, bolt
+  handle +X. Anchors: `gripR` (stock wrist, trigger hand), `gripL` (handguard), `butt` (against the shoulder), `muzzle` (muzzle
+  flash, tracers), `sight` (eye 6–8 cm behind). Right hand IK to `gripR`, left hand to `gripL`, stock against the shoulder;
+  muzzle flash uses the `fx.tsx` sprite at `muzzle`.
+- Rifle slings not drawn yet (not sourced). Check with the `WeaponsLineup` composition (1 m ruler).
+- `weapons.tsx` builds the bolt at +X (the LEFT of a shooter facing +z): rifles in `troops.tsx` are mirrored with `scale.x = -1`.
+  Anyone placing a `<Rifle>` directly in a scene must also mirror it (or fix the source in `weapons.tsx` and drop the mirroring in troops).
+
+## 3D scene label
+- "3D reconstruction · generic figures · not to scale" bottom right, **only for the first 3–4 seconds of each 3D scene**, then
+  fades (`ReconTag` in `DbpDemo.tsx`: appears frames 4–14, holds until 105, gone at 125; frames counted from the scene's
+  Sequence). The owner found the label showing for the whole scene distracting (2/12/2026). Do not remove it entirely: the label
+  says the scene is reconstructed, the figures generic, not to scale (channel safety).
+
+## Side legend and flags on maps (2/12/2026, after competitor study `docs/competitor-study-2026-12-02.md`)
+- Every map frame has `SideLegend` (`map/mapKit.tsx`) in the **top-left corner**: side colour swatch + side name (Inter, name
+  ≥ 22 px at 1080p). Date at bottom centre, map notes bottom right; no other text box in the top corners.
+- Side names: "VIỆT MINH / People's Army of Vietnam"; "FRENCH UNION FORCES" (do not write "French" for the whole force: it
+  included the Foreign Legion, North Africans, Vietnamese, Thái; sources F3, U4).
+- **Flags only in the legend, once in the whole video**: on the Indochina map (mapA) when the legend appears, ~5 s, drawn in code
+  (`MiniFlag`, 1945–55 star with fat points, muted colours), with the line "Flags: Democratic Republic of Vietnam · French
+  Republic, 1954". **The flag counts as the frame's red thing**: while the flag shows, the ĐBP pin turns cream, and only turns
+  red afterwards (mapA's `reds` counter includes the flag). No flags on unit symbols.
+- Legend: side name 26 px, sub-line 20 px (at 1080p); the two sub-lines in the same style: "People's Army of Vietnam" / "French
+  Far East Expeditionary Corps & allied units". No troop numbers in the legend (already in `MapForces`). Footer 20 px, brighter.
+- Unit symbols have a **helmet shape** (`HelmetGlyph`, `symbols.tsx`): leaf-covered helmet for the Việt Minh (U2), M1-style
+  steel helmet for the French (U1).
+- Side label next to a force block the first time ("FRENCH UNION GARRISON", "VIỆT MINH DIVISIONS") ~3 s, pinned to map coordinates.
+- Việt Minh-held area gets a 15–22% yellow overlay from 28/3 (SVG mask, not evenodd: two overlapping rings would be filled
+  twice), below rivers, roads, symbols, text.
+- A map never stands still more than 6 s (measured by script: mapB's longest still stretch is 0.3 s). Text in the bottom band
+  (date, DAY N OF 56, footer) has a solid background box.
+- A bigger legend means rechecking every label at high latitudes in every frame; choose arrow curvature so the arrowhead comes
+  from the side without labels.
+- 3D scenes: flags appear only as sourced objects (e.g. the flag on de Castries' bunker 7/5/1954), with a caption.
+- Other checkable rules from the competitor study (not done yet, ordered by impact): cut each 3D scene into 3–5 camera angles of
+  3–6 s; one face close-up with a 2–3 s reaction per chapter; foreground covering 10–30% of the frame; weather following the real
+  calendar (flare-lit nights, April rain); continuous map blocks ≤ 25 s, never still > 6 s; one commander interior scene per
+  side; 4-layer sound, silence ≥ 0.5 s before a big blast.
+  Counter-lesson: 3D with correct terrain but all flycam, few people, one colour tone does not hold viewers.
+
+## Night, rain, anti-aircraft fire (2/12/2026, `weather.tsx`, `ShotsNight.tsx`, proposed sources `sources-pending-night.md` W1–W3)
+- `Flare` (parachute flare: white core above the bloom threshold, a real point light lighting ground and people, ramps up over
+  0.8 s, flickers ±8%, no flashing); `Rain` (rain streaks following the camera, one draw call, `DoubleSide`),
+  `Puddle`/`WetFilm`/`RainRipples`; `FlakBurst`, `Embers`, `Blaze` (`fx.tsx`).
+- At night wrap the scene in `SpriteLightContext` (inside `<Stage>`): smoke is not self-lit, otherwise smoke glows grey against
+  the dark sky.
+- Bugs seen: flare light at 11000 turned night into day (use ~2600, place flares low, in frame); tracers passing through the
+  lens and debris flying into the close-up camera (drop tracers passing < 3.5 m from the camera, keep blasts away from close-up
+  cameras); invisible rain (quads culled → `DoubleSide`); wet floor too glossy, reflecting the white sky like snow; aircraft
+  flying into flak smoke looking hit (burst beside/above/below the flight path).
+- Do not draw: moon and stars, aircraft dropping flares, numbers of aircraft shot down, aircraft being hit (not sourced / needs level C).
+  Paradrop aircraft fly at ~55 m (really ≥ 2,000 m): the "not to scale" label already covers it.
+
+## Continuous narration (owner 2/12/2026: "always have explanation and storytelling" ("luôn có lời giải thích và kể chuyện"))
+- The current demo has only 8 sentences (131 words) for 2:46: many silent stretches with no voice. For real episodes:
+  **every scene has narration**; stretches of picture + sound only ≤ ~4 s, except deliberate pauses ≤ 3 s around a big blast or
+  a chapter card.
+- Process: make a scene table (id, length, what is happening) → write narration per scene (~2.4 words/second for the Daniel
+  Santorro voice, leaving 0.5 s at the start/end of each scene) → every sentence has a source code → owner approves → record →
+  set `vAt` from the scene start in `sound.tsx`.
+- Check before rendering: compute the gaps with no voice from `vAt` + `VOICE_LEN`; a gap > 4 s (other than deliberate pauses) is a bug.
+- Action scenes need no description of the picture: the narration says what the picture cannot (why, sourced figures, who
+  decided, what the other side thought).
+
+## Firing, pose changes, faces (2/12/2026, fix round 5)
+- MAT-49 fires BURSTS (3–6 rounds, 10 rounds/s, pause `shootEvery`); MAS-36 fires single shots ≥ 1.2 s apart, hand working the
+  bolt between shots. Sound: one gunshot per time from `shotTimes(trooperGun(side, seed), shootEvery, seed, t0, t1)` (`sound.tsx`).
+  The owner tends to call every gun an "AK": explain the real weapon type, but fix exactly what they saw as wrong (firing
+  pattern, recoil).
+- Pose changes (standing ↔ crouching): `clipB` + `blend` on Trooper/Model, raise `blend` over ~0.35 s; never switch `clip` in 1 frame.
+  Turning a person: rotate over ≥ 0.6 s while still walking. Changing look target: blend over time. Do not toggle gear
+  (backpack, rifle) on/off mid-scene.
+- Faces: `faces.tsx` `upgradeFace(o, { seed })` after `dress` (eyes with whites, iris, pupil, highlight; eyelids; painted
+  eyebrows; lips, nostrils; short hair painted on the scalp; warm light in the face's shadows). Call once per body MESH (calling
+  twice loses the body). Compare with the `FaceLab` composition (`variant` fr|vm + warm|day, `close-…`). The base model's brow
+  ridge still makes the face look a little "worried" under top lighting: softening it needs a geometry change.
+- Gear on the body (sandals, straps, bundles) is built from the vertices of the body mesh itself after `slimBody`, not estimated
+  from bone positions.
+- **Pose accumulating across frames (bug at 0:55, seated writer flipping round the hips).** three.js `AnimationMixer` only
+  rewrites a bone when the clip value CHANGES since the last write; a nearly still clip (`Sitting_Idle_Loop`) leaves the bone
+  alone, and `lean`/`look` in `pose` (rotations ADDED to the current value) accumulate every frame. `Model` (`assets.tsx`) now
+  saves the state right after `setTime` and restores it before the next frame, so every `pose` is computed from a clean clip.
+  A still (`remotion still`) builds one fresh frame so it CANNOT see this bug: **check motion with a sequence of consecutive
+  frames** (`npx remotion render … --frames=0-185 --concurrency=1`, look at a grid every 10 frames), not only with stills. A new
+  `pose` function must set absolute values or rotate from the clip value, and keep no state of its own.
+
+## Fix round 6 (2/12/2026, owner feedback)
+- **No sun streaks, no hazy glow:** `godRays: 0`, `bloom ≤ 0.2`, `fogDensity ≤ 0.0015` for daytime scenes with people
+  (the porter scene was once "hazy" ("mờ mờ") because of godRays 0.45 + bloom 0.7 + fog 0.005).
+- **Bombing:** at least two aircraft passes, each pass a stick of 3 bombs ~0.16 s apart (`PASSES`, `STICK` in `sets3d3.tsx`);
+  a single pass of 2 bombs looks "bland". Sound: one dive sound + one whistle per pass, one explosion per bomb.
+- **Muzzle flash:** 10×45 cm cone + orange sprite star (`flashStarTex`) always facing the camera, 3 frames for rifles;
+  a thin cone seen down the barrel or against a bright sky almost disappears. Check frame by frame around a shot.
+- **A person standing above the floor must have a drawn support:** a shooter on the firing step (y −1.1) needs an earth step
+  faced with planks; without it the person floats, and when crouching the boots go through the floor boards ("sinking into the
+  ground" ("chìm dưới đất")). Do not look down into a narrow trench from its lip: you only see helmets poking out of the ground.
+- **Next to firing artillery, people must react:** pose `pose="ears"` + `poseK` (0..1): both hands over the ears from ~0.55 s
+  before the shot to 0.8 s after, eyes shut when `poseK > 0.6` (`setEyesShut` in `faces.tsx`). A person sitting idle next to
+  the gun is "pointless" ("vô nghĩa").
+- **1954 army cap badge:** plain five-pointed yellow star on a round red background, ~3 cm, on the front of the split-bamboo
+  helmet (mũ nan) (Sắc lệnh 33/1946; rice-ear wreath only from 1958, do not draw). Medium confidence, source in
+  `episodes/b01-dien-bien-phu/sources-pending-badge.md`. This is a small red dot allowed alongside the frame's "one red thing".
+  The "Quyết chiến Quyết thắng" flag: no source yet for colour, lettering, size, **not drawn yet**; Karmen's photos and film of
+  the flag-raising are a re-enactment with unclear copyright: do not use.
+
+## 4-layer sound (2/12/2026, `sound.tsx`, `tools/battle_sfx.py`)
+- Each scene: **bed** (forest / wind / night with crickets / rain / dugout room), **far** (`far_battle.wav`, battle outside the
+  frame, continuous rumble), **near** (footsteps `steps.wav`, creaking rope and bikes, phone ring `phone.wav`), **accent**
+  (rifles, artillery, bombs, `flak.wav`).
+- Bed and far layers **dip ~10 dB in the 0.5 s before a big blast** (`dip: BIG` in `sound.tsx`), then come back with the blast.
+
+## Render and send
 ```bash
 cd remotion && npx remotion bundle src/index.ts --out-dir=out/bundle --log=error
 npx remotion render out/bundle DbpDemo out/dbp-demo-high.mp4 --gl=angle --concurrency=4 --crf=18 --props='{"quality":"high","only":""}'
 ffmpeg -i out/dbp-demo-high.mp4 -c:v copy -af loudnorm=I=-14:TP=-1.5:LRA=11 -c:a aac -b:a 256k out/dbp-demo-high-final.mp4
-python3 ../tools/flash_check.py out/dbp-demo-high-final.mp4        # an toàn nhấp nháy: phải ĐẠT
-ffmpeg -i out/dbp-demo-high-final.mp4 -vf "minterpolate=fps=60:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1" -c:v libx264 -crf 17 -c:a copy out/dbp-demo-high-60fps.mp4   # bản giao 60 khung/giây cho mượt (chủ kênh thấy 30 khung còn giật)
-ffmpeg -i out/dbp-demo-high-60fps.mp4 -vf scale=1280:720 -c:v libx264 -crf 24 -c:a aac -b:a 160k out/dbp-demo-preview-720p.mp4
+python3 ../tools/flash_check.py out/dbp-demo-high-final.mp4        # flash safety: must PASS
+ffmpeg -i out/dbp-demo-high-final.mp4 -vf scale=1280:720 -c:v libx264 -crf 24 -c:a aac -b:a 160k out/dbp-demo-preview-720p.mp4
 ```
-Chạy render ở nền (lâu hơn 2 phút). Nếu chủ kênh đổi yêu cầu giữa chừng, dừng bản render cũ rồi sửa.
-Ghi thời gian render và dung lượng vào `docs/battle-3d-style.md`.
+Run renders in the background (longer than 2 minutes). If the owner changes requirements midway, stop the old render, then fix.
+Record render time and file size in `docs/battle-3d-style.md`.
 
-## Tài nguyên
-- Chỉ CC0, public domain, CC BY (ghi tác giả). Không đăng nhập, không tạo tài khoản. Mỗi file một dòng `assets.csv`.
-- File nặng để trong `remotion/public/battle3d/` (ngoài git). Không commit video, ảnh gốc, âm thanh.
-- Plugin/skill bên ngoài đã xem và **không** dùng: Motion Reel, agentvfx, parallax-threejs, blender-skills (lý do trong
-  `docs/battle-3d-style.md`). Chỉ học ý tưởng (kiểm nhấp nháy, vòng tự soát ảnh tĩnh).
+## Assets
+- Only CC0, public domain, CC BY (credit the author). No sign-in, no account creation. One `assets.csv` row per file.
+- Heavy files go in `remotion/public/battle3d/` (outside git). Do not commit video, source images, audio.
+- External plugins/skills reviewed and **not** used: Motion Reel, agentvfx, parallax-threejs, blender-skills (reasons in
+  `docs/battle-3d-style.md`). Only borrow ideas (flash check, self-review loop on stills).
 
-## Nhật ký thay đổi của skill
-- 1/12/2026: tạo skill từ prototype Điện Biên Phủ (engine, DEM, bản đồ động, nhân vật có mặt và quân phục theo bên, IK, kéo pháo
-  dây vai, xung phong, ném bom, sprite khói lửa, bloom, Blender plate, kiểm nhấp nháy). Sửa: dân công đi bên trái xe, ngả người,
-  tay trái nắm ngang ghi-đông, tay phải trên bao gạo (ghim tay bằng mốc trên xe); bỏ ống áo đắp, chuyển sang thân liền khối
-  (Quaternius Universal Base Characters, cùng bộ xương với bộ chuyển động); quần áo phồng theo pháp tuyến; bỏ mặt vẽ thêm,
-  dùng mặt mô hình sẵn và thêm tóc. Thu gọn dáng lực lưỡng về người bình thường (`slimBody`). Sửa giật: nhịp bước theo tốc độ đo
-  (`GAIT`, `gaitTime`); làm lại tiếng súng, bom nhiều lớp có vang (chủ kênh: "đã tốt hơn"). Ngả người bằng gập lưng thay vì nghiêng
-  cả người (hết chân xuyên đất); xuất 60 khung/giây bằng nội suy chuyển động.
+## Skill changelog
+- 1/12/2026: skill created from the Điện Biên Phủ prototype (engine, DEM, animated maps, characters with faces and side-specific
+  uniforms, IK, gun hauling with shoulder ropes, assault, bombing, smoke/fire sprites, bloom, Blender plate, flash check). Fixed:
+  porters (dân công) walk on the left of the bike, lean, left hand gripping across the handlebar, right hand on the rice sack
+  (hands pinned to anchors on the bike); dropped stuck-on sleeves, switched to a one-piece body (Quaternius Universal Base
+  Characters, same skeleton as the animation set); clothes inflated along normals; dropped the extra painted face, used the
+  model's own face and added hair. Slimmed the muscular build to a normal one (`slimBody`). Fixed jerk: step rate from measured
+  speed (`GAIT`, `gaitTime`); redid gunshots and bombs as multi-layer sounds with reverb (owner: "better now" ("đã tốt hơn")).
+  Leaning by bending the back instead of tilting the whole body (no more feet through the ground); 60 fps export via motion interpolation.
+- 2/12/2026: side legend `SideLegend` with a small flag (first time only) on every map; troop numbers moved into the legend;
+  dropped `SideCaption`; added the "Side legend and flags" section and bugs 25–26 to the error log; summarised competitor-study rules.
+- 2/12/2026: 3D label only shows for the first 3–4 s of each scene then fades (`ReconTag`); also recorded in CLAUDE.md.
+- 2/12/2026: `CamKeys.cuts` (multiple camera angles in one scene), face close-ups and foregrounds; bugs 27–30 (sinking in the
+  trench, face close-up of a bent person, period-wrong AK-47, rope grip).
+- 2/12/2026: `LiveRope` + `fistCentre` (rope through the real fist), per-pose `wrist` in `IK_POSES`, `DevShots` composition +
+  `ShotsCheck.tsx` to inspect grips.
+- 2/12/2026: map upgrade (helmets in symbols, side labels, area overlay, flag once in mapA, bigger text, fixed overlapping text).
+- 2/12/2026: period-correct weapons `weapons.tsx` (MAS-36, MAT-49; M44 not sourced), bug 29 AK-47.
+- 2/12/2026: night/rain/anti-aircraft scenes added to DbpDemo; 4-layer sound + silence before blasts; force map moved before the
+  gun-hauling scene (map block ≤ 25 s).
+- 2/12/2026: interiors `sets3d4.tsx`/`ShotsInterior.tsx` (French dugout, Mường Phăng hut, sand table), poses
+  table/point/phone/write, rifles in hand by anchors `gripR`/`gripL`/`butt`; bugs 31–40; new sources copied into sources.md.
+- 2/12/2026: hand fixes from review 4 (27 items, 3 parallel agents A core / B interiors / C outdoors): finger curl from bind pose,
+  cargo-bike hands, rope through the fist hole, rifle in the rifle frame, phone handset, `port` pose; bugs 41–60.
+- 2/12/2026: continuous-narration rule (also in CLAUDE.md); motion bugs: spinning in place, head snapping, instant clip
+  switches, MAT-49 bursts.
+- 2/12/2026 (round 5): two-part sandals, chest strap following the back, handset from face anchors, cheek weld, MAT-49 bursts +
+  per-round sound, `clipB`/`blend`, new faces `faces.tsx`; soft crouching in the trench.

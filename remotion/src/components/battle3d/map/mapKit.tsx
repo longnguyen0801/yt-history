@@ -48,6 +48,24 @@ export const camAt = (keys: CamKey[], frame: number): Cam => {
   return keys[keys.length - 1];
 };
 
+/**
+ * Keeps the whole 1920×1080 frame inside a lon/lat box (e.g. the bbox of a raster that has no data outside it):
+ * raises the zoom to the smallest scale that fits, then slides the centre inwards. Continuous, so it can be
+ * applied to every frame of an animated camera without jumps.
+ */
+export const clampCamToBox = (cam: Cam, bbox: [number, number, number, number], margin = 0.002): Cam => {
+  const [w, s0, e, n] = bbox;
+  const sMin = Math.max(W / (KX * (e - w)), H / (n - s0)) * (1 + margin);
+  const s = Math.max(cam.s, sMin);
+  const hx = W / 2 / (s * KX);
+  const hy = H / 2 / s;
+  return {
+    s,
+    lon: Math.min(e - hx, Math.max(w + hx, cam.lon)),
+    lat: Math.min(n - hy, Math.max(s0 + hy, cam.lat)),
+  };
+};
+
 // ---------------------------------------------------------------- data loading
 
 type Geom =
@@ -454,7 +472,10 @@ export const dateAt = (steps: [number, string][], frame: number) => {
   let i = 0;
   for (let k = 0; k < steps.length; k++) if (frame >= steps[k][0]) i = k;
   const since = frame - steps[i][0];
-  const flip = i === 0 ? 1 : interpolate(since, [0, 8], [0, 1], { ...clamp, easing: Easing.out(Easing.cubic) });
+  // quick day-by-day flip-throughs (steps a few frames apart) flip faster, so the box never reads as empty
+  const gap = i + 1 < steps.length ? steps[i + 1][0] - steps[i][0] : 8;
+  const flipLen = Math.max(1, Math.min(8, gap * 0.6));
+  const flip = i === 0 ? 1 : interpolate(since, [-1, flipLen], [0, 1], { ...clamp, easing: Easing.out(Easing.cubic) });
   return { text: steps[i][1], flip };
 };
 
@@ -465,8 +486,8 @@ export const Footer: React.FC<{ opacity?: number; extra?: string }> = ({ opacity
       right: 36,
       bottom: 22,
       fontFamily: fonts.body,
-      fontSize: 17,
-      color: "rgba(242,232,213,0.55)",
+      fontSize: 20,
+      color: "rgba(242,232,213,0.8)",
       opacity,
       textAlign: "right",
       lineHeight: 1.45,
@@ -477,3 +498,98 @@ export const Footer: React.FC<{ opacity?: number; extra?: string }> = ({ opacity
     <div>Schematic map · positions approximate</div>
   </div>
 );
+
+// ============================================================== side legend with small flags
+
+/** Small flag drawn in code (no image file). Colours are muted so the flag never competes with the one red
+ *  accent per frame; the legend row next to it always says whose flag it is (CLAUDE.md: flags carry context). */
+export const MiniFlag: React.FC<{ kind: "drv" | "france"; w?: number }> = ({ kind, w = 44 }) => {
+  const h = Math.round((w * 2) / 3);
+  const red = "#8E4A3F"; // desaturated, not palette.red
+  if (kind === "france") {
+    return (
+      <svg width={w} height={h} viewBox="0 0 3 2" style={{ display: "block", boxShadow: "0 1px 3px rgba(0,0,0,0.6)" }}>
+        <rect x={0} y={0} width={1} height={2} fill="#3E4F72" />
+        <rect x={1} y={0} width={1} height={2} fill="#E6DECB" />
+        <rect x={2} y={0} width={1} height={2} fill={red} />
+      </svg>
+    );
+  }
+  // Democratic Republic of Vietnam, 1945–55: red field, yellow five-pointed star in the centre
+  const star = Array.from({ length: 10 }, (_, i) => {
+    const a = -Math.PI / 2 + (i * Math.PI) / 5;
+    // 1945–55 flag: broader, shorter points than the post-1955 star (inner/outer ≈ 0.5)
+    const r = i % 2 ? 0.3 : 0.6;
+    return `${(1.5 + r * Math.cos(a)).toFixed(3)},${(1 + r * Math.sin(a)).toFixed(3)}`;
+  }).join(" ");
+  return (
+    <svg width={w} height={h} viewBox="0 0 3 2" style={{ display: "block", boxShadow: "0 1px 3px rgba(0,0,0,0.6)" }}>
+      <rect x={0} y={0} width={3} height={2} fill={red} />
+      <polygon points={star} fill="#CDB45E" />
+    </svg>
+  );
+};
+
+export type LegendSide = { flag: "drv" | "france"; color: string; name: string; sub: string };
+
+/** Corner legend: which colour is which side. Stays on screen for the whole map scene so viewers who join late
+ *  can always check it. Top-left, away from the date box (bottom centre) and footer (bottom right). */
+export const SideLegend: React.FC<{ sides: LegendSide[]; opacity?: number; corner?: "tl" | "tr"; flagK?: number; flagNote?: string }> = ({
+  sides,
+  opacity = 1,
+  corner = "tl",
+  flagK = 0,
+  flagNote,
+}) =>
+  opacity <= 0 ? null : (
+    <div
+      style={{
+        position: "absolute",
+        top: 40,
+        [corner === "tl" ? "left" : "right"]: 40,
+        opacity,
+        padding: "12px 16px 10px",
+        background: "rgba(14,26,40,0.8)",
+        border: "1px solid rgba(242,232,213,0.25)",
+        boxShadow: "0 6px 18px rgba(0,0,0,0.35)",
+        display: "flex",
+        flexDirection: "column",
+        gap: 10,
+      }}
+    >
+      {sides.map((s) => (
+        <div key={s.name} style={{ display: "flex", alignItems: "center", gap: 12 }}>
+          {flagK > 0 ? (
+            <div style={{ width: 44 * flagK, opacity: flagK, overflow: "hidden" }}>
+              <MiniFlag kind={s.flag} />
+            </div>
+          ) : null}
+          <div style={{ width: 22, height: 6, background: s.color, borderRadius: 1 }} />
+          <div>
+            <div style={{ fontFamily: fonts.body, fontWeight: 600, fontSize: 26, letterSpacing: 2, color: s.color, lineHeight: 1.1 }}>
+              {s.name}
+            </div>
+            <div style={{ fontFamily: fonts.body, fontSize: 20, letterSpacing: 0.5, color: "rgba(242,232,213,0.85)", marginTop: 2 }}>
+              {s.sub}
+            </div>
+          </div>
+        </div>
+      ))}
+      {flagNote && flagK > 0 ? (
+        <div style={{ fontFamily: fonts.body, fontSize: 20, letterSpacing: 0.5, color: "rgba(242,232,213,0.82)", opacity: flagK, marginTop: -2 }}>
+          {flagNote}
+        </div>
+      ) : null}
+    </div>
+  );
+
+/** Shown under the flags the first time they appear (context for the flags, CLAUDE.md). */
+export const DBP_FLAG_NOTE = "Flags: Democratic Republic of Vietnam · French Republic, 1954";
+
+/** The two sides at Điện Biên Phủ, in map colours (gold = Việt Minh, glow blue = French Union).
+ *  Sub lines are parallel in kind: each names the force (review 3, item 4). Flags are shown ONCE in the whole demo,
+ *  in MapIndochina (first time both sides are on a map), never in a frame with another red element. */
+export const DBP_SIDES: LegendSide[] = [
+  { flag: "drv", color: gold, name: "VIỆT MINH", sub: "People's Army of Vietnam" },
+  { flag: "france", color: glow, name: "FRENCH UNION FORCES", sub: "French Far East Expeditionary Corps & allied units" },
+];

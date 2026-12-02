@@ -10,6 +10,9 @@ import { BachDang938 } from "./style-tests/BachDang938";
 import { DbpProto, DBP_PROTO_FRAMES } from "./episodes/b01/DbpProto";
 import { DbpDemo, demoFrames } from "./episodes/b01/demo/DbpDemo";
 import { TroopLineup } from "./episodes/b01/demo/TroopLineup";
+import { DevShots } from "./episodes/b01/demo/DevShots";
+import { WeaponsLineup } from "./episodes/b01/demo/WeaponsLineup";
+import { FaceLab } from "./episodes/b01/demo/FaceLab";
 
 export const RemotionRoot: React.FC = () => {
   return (
@@ -119,6 +122,9 @@ export const RemotionRoot: React.FC = () => {
       <Folder name="Battles3D">
         <Composition id="DbpProto" component={DbpProto} durationInFrames={DBP_PROTO_FRAMES} fps={30} width={1920} height={1080} defaultProps={{ only: "" }} />
         <Composition id="DbpDemo" component={DbpDemo} durationInFrames={demoFrames()} fps={30} width={1920} height={1080} defaultProps={{ quality: "high" as const, only: "" }} />
+        <Composition id="FaceLab" component={FaceLab} durationInFrames={30} fps={30} width={1920} height={1080} defaultProps={{ variant: "" }} />
+        <Composition id="WeaponsLineup" component={WeaponsLineup} durationInFrames={30} fps={30} width={1920} height={1080} />
+        <Composition id="DevShots" component={DevShots} durationInFrames={600} fps={30} width={1920} height={1080} defaultProps={{ id: "", quality: "standard" as const }} />
         <Composition id="TroopLineup" component={TroopLineup} durationInFrames={60} fps={30} width={1920} height={1080} />
         <Composition id="DbpDemoStandard" component={DbpDemo} durationInFrames={demoFrames()} fps={30} width={1920} height={1080} defaultProps={{ quality: "standard" as const, only: "" }} />
       </Folder>

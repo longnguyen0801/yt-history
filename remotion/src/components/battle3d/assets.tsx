@@ -49,7 +49,11 @@ export const Model: React.FC<{
   pose?: (obj: THREE.Object3D, t: number) => void;
   /** take the animation clips from another GLB with the same skeleton (bone names) */
   animFile?: string;
-}> = ({ file, pos = [0, 0, 0], rot = [0, 0, 0], scale = 1, clip, t = 0, recolor, tint, shadows = true, attach, plain, pose, animFile }) => {
+  /** crossfade (fix 5): a second clip played on the same clock `t`, mixed in with weight `blend` (0 = clip only, 1 = clipB
+   *  only). Ramp `blend` over ~0.35 s in the scene for a soft change (stand -> crouch). Absent: single-clip path. */
+  clipB?: string;
+  blend?: number;
+}> = ({ file, pos = [0, 0, 0], rot = [0, 0, 0], scale = 1, clip, t = 0, recolor, tint, shadows = true, attach, plain, pose, animFile, clipB, blend = 0 }) => {
   const gltf = useGltf(file);
   const animGltf = useGltf(animFile ?? file);
   const obj = useMemo(() => {
@@ -80,11 +84,38 @@ export const Model: React.FC<{
     if (!clips.length) return null;
     const mx = new THREE.AnimationMixer(obj);
     const c = findClip(clips, clip);
-    if (c) mx.clipAction(c).play();
-    return mx;
-  }, [animGltf, obj, clip]);
+    const a = c ? mx.clipAction(c).play() : null;
+    const cb = clipB ? findClip(clips, clipB) : undefined;
+    const b = cb && cb !== c ? mx.clipAction(cb).play() : null;
+    // three's PropertyMixer only writes a bone when the clip value CHANGED since its last write. A pose function that
+    // rotates bones on top of their current value (lean, look) therefore adds up frame after frame wherever the clip is
+    // nearly still (2/12/2026: the seated writer in the VM hut rolled round his hips in the video; single stills looked
+    // right because a still renders one fresh frame). So: keep what the mixer left, and put it back before the next frame.
+    const rest: [THREE.Object3D, THREE.Vector3, THREE.Quaternion, THREE.Vector3][] = [];
+    obj.traverse((n) => {
+      if (n !== obj) rest.push([n, n.position.clone(), n.quaternion.clone(), n.scale.clone()]);
+    });
+    return { mx, a, b, rest };
+  }, [animGltf, obj, clip, clipB]);
   useFrame(() => {
-    if (mixer) mixer.setTime(t);
+    if (mixer) {
+      if (mixer.b) {
+        const w = Math.min(1, Math.max(0, blend));
+        mixer.a?.setEffectiveWeight(1 - w);
+        mixer.b.setEffectiveWeight(w);
+      }
+      if (pose) for (const [n, p, q, s] of mixer.rest) {
+        n.position.copy(p);
+        n.quaternion.copy(q);
+        n.scale.copy(s);
+      }
+      mixer.mx.setTime(t);
+      if (pose) for (const [n, p, q, s] of mixer.rest) {
+        p.copy(n.position);
+        q.copy(n.quaternion);
+        s.copy(n.scale);
+      }
+    }
     if (pose) pose(obj, t);
   }, -2);
   return <primitive object={obj} position={pos} rotation={rot} scale={scale} />;

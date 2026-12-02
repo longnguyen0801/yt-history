@@ -53,7 +53,9 @@ def make(out: Path):
         mix = "".join(f"[l{i}]" for i in range(n))
         fc = ";".join(labels) + f";{mix}amix=inputs={n}:duration=longest:normalize=0,asoftclip=type=tanh,apad=pad_dur=3[dry];[dry]asplit=2[a][b];[b][{n}]afir=dry=0:wet=1[rv];[a][rv]amix=inputs=2:duration=longest:weights=1 {wet}:normalize=0"
         if echoes:
-            fc += f",aecho=0.9:0.85:{echoes}"
+            # hill echoes return only the LOW rumble, smeared: echoing the full signal repeated the sharp crack
+            # as two small "clicks" after each shot (owner: sounded like a shotgun)
+            fc += f",asplit=2[m1][m2];[m2]lowpass=f=180,lowpass=f=160,aecho=0.8:0.9:{echoes},volume=0.9[e];[m1][e]amix=inputs=2:duration=longest:normalize=0"
         fc += f",atrim=end={dur},afade=t=out:st={dur - 0.6}:d=0.6,alimiter=limit=0.97{post}"
         ff(*args, "-filter_complex", fc, str(out / name))
 
@@ -63,7 +65,7 @@ def make(out: Path):
         (f"aevalsrc='sin(2*PI*(95*t-30*t*t))*exp(-5*t)':s={SR}:d=2", "volume=1.3"),
         (f"anoisesrc=color=brown:amplitude=1:sample_rate={SR}:duration=3", "lowpass=f=420,volume='exp(-2.4*t)':eval=frame,volume=1.1"),
         (f"anoisesrc=color=pink:amplitude=1:sample_rate={SR}:duration=2", "bandpass=f=900:width_type=o:w=2,volume='exp(-6*t)':eval=frame,volume=0.6"),
-    ], wet=0.55, echoes="850|1650:0.35|0.18", dur=6)
+    ], wet=0.55, echoes="900|1700:0.45|0.25", dur=6)
     # the same gun heard from far away: no crack, dark, more room
     ff("-i", str(out / "gun_close.wav"), "-af", "lowpass=f=300,lowpass=f=260,volume=0.55,aecho=0.8:0.8:700|1500:0.45|0.3,alimiter=limit=0.9", str(out / "gun_far.wav"))
     # 250 kg bomb: crack, huge sub drop, long roar, rolling thunder, earth raining down, reverb
@@ -79,7 +81,7 @@ def make(out: Path):
         (f"anoisesrc=color=white:amplitude=1:sample_rate={SR}:duration=0.5", "highpass=f=2000,volume='exp(-160*t)':eval=frame,volume=1.3"),
         (f"aevalsrc='sin(2*PI*(180*t-60*t*t))*exp(-22*t)':s={SR}:d=0.6", "volume=0.9"),
         (f"anoisesrc=color=brown:amplitude=1:sample_rate={SR}:duration=0.8", "lowpass=f=900,volume='exp(-12*t)':eval=frame,volume=0.8"),
-    ], wet=0.35, echoes="420:0.25", dur=1.6)
+    ], wet=0.35, echoes="", dur=1.6)
     # bomb whistle: falling pitch with air noise, getting louder as it comes down
     ff("-f", "lavfi", "-i", f"aevalsrc='0.22*sin(2*PI*(1900*t-520*t*t))*min(1,t*2)*(0.4+0.6*t/1.35)':s={SR}:d=1.35",
        "-f", "lavfi", "-i", f"anoisesrc=color=pink:amplitude=0.25:sample_rate={SR}:duration=1.35",
@@ -96,6 +98,36 @@ def make(out: Path):
     # Diving fighter: engine rising in pitch and level
     ff("-f", "lavfi", "-i", f"aevalsrc='(0.4*sin(2*PI*(110+25*t)*t)+0.25*sin(2*PI*(220+50*t)*t)+0.12*sin(2*PI*(330+75*t)*t))*(0.7+0.3*sin(2*PI*20*t))':s={SR}:d=7",
        "-af", "lowpass=f=1800,volume='exp(-pow((t-3.2)/1.8,2))':eval=frame,volume=0.9", str(out / "dive.wav"))
+    # --- 4-layer beds (competitor study, 2/12/2026): far battle rumble, rain, night insects, footsteps, flak, room tone ---
+    # far battle: distant guns as a continuous low rumble with irregular swells (never silent under a battle scene)
+    ff("-f", "lavfi", "-i", f"anoisesrc=color=brown:amplitude=0.6:sample_rate={SR}:duration=30",
+       "-f", "lavfi", "-i", f"aevalsrc='0.5*sin(2*PI*38*t)*exp(-2*mod(t,2.7))+0.4*sin(2*PI*45*t)*exp(-2.5*mod(t+1.1,3.9))+0.3*sin(2*PI*33*t)*exp(-3*mod(t+0.4,5.3))':s={SR}:d=30",
+       "-filter_complex", "[0]lowpass=f=160,lowpass=f=140,volume='0.5+0.5*abs(sin(2*PI*0.13*t))':eval=frame[a];[a][1]amix=inputs=2:normalize=0,afade=t=in:d=1,afade=t=out:st=29:d=1,alimiter=limit=0.9",
+       str(out / "far_battle.wav"))
+    # rain: hiss + dense droplet ticks + low patter
+    ff("-f", "lavfi", "-i", f"anoisesrc=color=pink:amplitude=0.5:sample_rate={SR}:duration=30",
+       "-f", "lavfi", "-i", f"aevalsrc='gt(random(0),0.996)*(random(1)-0.5)*1.2':s={SR}:d=30",
+       "-filter_complex", "[0]highpass=f=900,lowpass=f=7000,volume=0.6[h];[1]bandpass=f=3000:width_type=o:w=2,volume=0.8[d];[h][d]amix=inputs=2:normalize=0,volume='0.85+0.15*sin(2*PI*0.2*t)':eval=frame,afade=t=in:d=1,afade=t=out:st=29:d=1",
+       str(out / "amb_rain.wav"))
+    # night: crickets (pulsed high tone) over a dark bed
+    ff("-f", "lavfi", "-i", f"aevalsrc='0.05*sin(2*PI*4300*t)*gt(sin(2*PI*28*t),0.3)*gt(sin(2*PI*0.9*t),-0.2)+0.04*sin(2*PI*5100*t)*gt(sin(2*PI*33*t),0.4)*gt(sin(2*PI*0.7*t+1),0)':s={SR}:d=30",
+       "-f", "lavfi", "-i", f"anoisesrc=color=brown:amplitude=0.2:sample_rate={SR}:duration=30",
+       "-filter_complex", "[1]lowpass=f=300[b];[0][b]amix=inputs=2:normalize=0,afade=t=in:d=1,afade=t=out:st=29:d=1",
+       str(out / "amb_night.wav"))
+    # footsteps on dirt: soft thuds with grit, about 1.7 steps per second
+    ff("-f", "lavfi", "-i", f"aevalsrc='(random(0)-0.5)*exp(-38*mod(t,0.58))*0.9+0.6*sin(2*PI*70*t)*exp(-30*mod(t,0.58))':s={SR}:d=12",
+       "-af", "lowpass=f=1800,highpass=f=50,volume=0.7", str(out / "steps.wav"))
+    # flak burst high up: sharp crack, short dark boom, long thin tail
+    layered("flak.wav", [
+        (f"anoisesrc=color=white:amplitude=1:sample_rate={SR}:duration=0.6", "highpass=f=1500,volume='exp(-70*t)':eval=frame,volume=1.0"),
+        (f"aevalsrc='sin(2*PI*(120*t-40*t*t))*exp(-8*t)':s={SR}:d=1", "volume=0.9"),
+        (f"anoisesrc=color=pink:amplitude=1:sample_rate={SR}:duration=3", "lowpass=f=900,volume='exp(-2.5*t)':eval=frame,volume=0.5"),
+    ], wet=0.7, echoes="", dur=3.5)
+    # dugout room tone: low hum, faint creaks; field telephone ring (two-tone bell)
+    ff("-f", "lavfi", "-i", f"anoisesrc=color=brown:amplitude=0.25:sample_rate={SR}:duration=20",
+       "-af", "lowpass=f=220,volume=0.7,afade=t=in:d=1,afade=t=out:st=19:d=1", str(out / "amb_room.wav"))
+    ff("-f", "lavfi", "-i", f"aevalsrc='0.3*(sin(2*PI*1100*t)+sin(2*PI*1500*t))*gt(sin(2*PI*20*t),0)*lt(mod(t,1.6),0.9)':s={SR}:d=3.2",
+       "-af", "bandpass=f=1300:width_type=o:w=1.5,volume=0.6", str(out / "phone.wav"))
     print("SFX in", out)
 
 
