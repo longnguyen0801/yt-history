@@ -520,6 +520,10 @@ Record render time and file size in `docs/battle-3d-style.md`.
 - (3/12 00:55, Part 1) A "later moment" of the same lab clip (`<Sequence from={-150}>` on a slow push-in) still reads as the same footage (QA BLOCKER, R15) → rule 8 needs a genuinely new camera, not a time offset, for slow-moving set shots
 - (3/12 00:30, Part 4) zsh: `$M:linear=true` is read as the `:l` (lowercase) modifier → loudnorm option garbled; write `${M}:linear=true` in two-pass loudnorm
 - (3/12 00:50, Part 4) Pacing measured on stills before render (87%) dropped to 82% on the real video (cut points shifted vs the sampled seconds): re-measure on the rendered file before claiming the gate
+- (3/12 01:40, Part 4) Pacing plans that "alternate tones" failed on paper: I assumed the two-counts card was cream, but `CountCard` with no child shot renders near-black, so a "dark → cream" alternation was really dark → dark. Gate: before planning tone alternation, render one still of every 2D card at its sample second and read its real tone; then check each sample pair with `remotion/scripts/pacing-diff.py` (Part 4 worktree)
+- (3/12 02:10, Part 1) B-52 contrails start `onset` 1.4 s (~330 m) behind the aircraft (`B52_SPEC.trails`): any close/top-down shot framing < 300 m behind shows NO contrail (QA FIX 10 `sky-top`). Gate: for close shots pass `<B52 contrails={{ onset: 0.25 }} />` (the `B52Contrails` export renders null; contrails live inside `B52`), check a still that every flying B-52 shows its trail
+- (3/12 02:10, Part 1) `HanoiNight` seen from below the cloud deck at ~2 km reads as a flat street grid with black disc lakes (programmer art) — it is built for views from above the deck. Gate: don't use it for low/medium-altitude city views; use a ground set
+- (3/12 02:10, Part 1) Runs of cream document pages: cap at 2 in a row; alternate with a lacquer QuoteCard / PointsCard (summary, labelled "Summary, not a quotation") or a microfilm-negative page (`DocShot neg`) — Part 1 cards.tsx
 
 ## Skill changelog
 - 2/12/2026 (late): Part 2 continued from `docs/handoff-b02.md`: `uyno-morning` built (overcast morning, strings of water-filled
