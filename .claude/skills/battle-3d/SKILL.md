@@ -457,6 +457,9 @@ npx remotion still out/bundle TroopLineup out/stills/x.png --frame=10 --gl=angle
 - Bed and far layers **dip ~10 dB in the 0.5 s before a big blast** (`dip: BIG` in `sound.tsx`), then come back with the blast.
 
 ## Render and send
+- **Owner, 3/12/2026:** review/QA rounds use ONE render: 1080p `standard` (all measurements + independent checker run on it), then a
+  quick ffmpeg downscale to 720p (< 30 MB) for sending. The `high` render is done ONCE per part, only after the owner approves all parts,
+  right before the join.
 ```bash
 cd remotion && npx remotion bundle src/index.ts --out-dir=out/bundle --log=error
 npx remotion render out/bundle DbpDemo out/dbp-demo-high.mp4 --gl=angle --concurrency=4 --crf=18 --props='{"quality":"high","only":""}'
