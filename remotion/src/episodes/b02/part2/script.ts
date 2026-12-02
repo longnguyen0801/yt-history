@@ -76,9 +76,9 @@ const PLAN: Record<string, [string, number, boolean?][]> = {
   "32": [["gunner-target", 6.5], ["gunner-reverse", 99]],
   // §4.2: bombs → the ground (≥ 2 ground shots per release)
   "33": [["bayBelow", 99]],
-  "34": [["bayRacks", 2.0], ["bombString", 4.5], ["impact-wide", 99]],
-  "35": [["★yard-impact", 2.5], ["cityFlashes", 99]],
-  "36": [["★uyno-morning", 99]],
+  "34": [["bayRacks", 2.0], ["bombString", 4.5], ["yard-impact", 99]],
+  "35": [["cityFlashes", 99]],
+  "36": [["impact-wide", 4.0], ["★uyno-morning", 99]],
   "43": [["panorama", 2.5], ["mapEnd", 99]],
   "44": [["phulo-fields", 7.0], ["roofRumble", 12.5], ["phulo-fields", 99, true]],
 };

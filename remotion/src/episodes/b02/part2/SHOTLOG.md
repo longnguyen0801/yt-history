@@ -69,10 +69,10 @@ Total 6:02. R15: a subject's return must be a new angle/lens/moment; `REPEAT` ma
 | 4:22 | 3.2 | 33 | `bayBelow` | open bomb bay | straight below the bay | 44° |  |
 | 4:25 | 2.0 | 34 | `bayRacks` | bombs leaving the racks | close on the racks | 50° close |  |
 | 4:27 | 2.5 | 34 | `bombString` | the stick falling | below-behind the bomber | 56° wide |  |
-| 4:29 | 5.1 | 34 | `impact-wide` | bomb string landing, wide | sky lab staging | — |  |
-| 4:35 | 2.5 | 35 | `★yard-impact` | Yên Viên rail yard hit | placeholder (sky builder) | — |  |
-| 4:37 | 2.5 | 35 | `cityFlashes` | flashes under the cloud | from above the broken deck | 44° normal |  |
-| 4:40 | 10.9 | 36 | `★uyno-morning` | Uy Nỗ next morning | placeholder | — |  |
+| 4:29 | 5.1 | 34 | `yard-impact` | Yên Viên rail yard hit | 45 m up, ~210 m off: wagons, then the string walks in (sky lab) | — |  |
+| 4:35 | 5.0 | 35 | `cityFlashes` | flashes under the cloud | from above the broken deck | 44° normal |  |
+| 4:40 | 4.0 | 36 | `impact-wide` | bomb string landing, wide | sky lab staging | — |  |
+| 4:44 | 6.9 | 36 | `★uyno-morning` | Uy Nỗ next morning | placeholder | — |  |
 | 4:51 | 5.6 | 37 | `crewCockpit2` | B-52 nose (Charcoal 01) | close on the nose, instrument glow | 40° normal |  |
 | 4:56 | 5.6 | 37 | `hitApproach` | the hit missile climbing | side-on, cell above | 46° normal |  |
 | 5:02 | 5.9 | 38 | `burstWide` | burst beside #2 | near-horizon, wide, distant | 30° long |  |
@@ -81,5 +81,7 @@ Total 6:02. R15: a subject's return must be a new angle/lens/moment; `REPEAT` ma
 | 5:22 | 7.4 | 42 | `ptt` | post-target turn | behind the cell, camera banking | 50° normal |  |
 | 5:30 | 2.5 | 43 | `panorama` | night panorama | high above the deck, trails + flashes | 52° wide |  |
 | 5:32 | 2.4 | 43 | `mapEnd` | route map, complete | top-down map | flat |  |
-| 5:35 | 24.3 | 44 | `phulo-fields` | Phù Lỗ fields (empty) | along a dike at eye height, push in (sky lab) | 50° normal |  |
+| 5:35 | 7.0 | 44 | `phulo-fields` | Phù Lỗ fields (empty) | along a dike at eye height, push in (sky lab) | 50° normal |  |
+| 5:42 | 5.5 | 44 | `roofRumble` | Hà Nội rooftops | terrace, horizon flashes, tracers | 54° normal |  |
+| 5:47 | 11.8 | 44 | `phulo-fields` | Phù Lỗ fields (empty) | along a dike at eye height, push in (sky lab) | 50° normal | continues the same clip after a cutaway |
 | 5:59 | 2.9 | 45 | `titleBack` | cloud sea (closing) | low over tops looking back west, rising | 46° normal |  |

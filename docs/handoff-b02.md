@@ -1,4 +1,18 @@
-# Bàn giao: tập b02 "Hà Nội 12/1972" (cập nhật 2/12/2026, khoảng 21:30)
+# Bàn giao: tập b02 "Hà Nội 12/1972" (cập nhật 2/12/2026, khoảng 21:50)
+
+## CẬP NHẬT CUỐI (21:50): mọi agent đã dừng theo yêu cầu chủ kênh, đã commit
+- Bản Phần 2 mới nhất: `remotion/out/b02-part2-720p.mp4` (bản "dựng lại theo thực đơn cảnh", 6:02): **81 cảnh / 74 kiểu, lặp 9%** (đạt ≤ 20%),
+  kiểu cảnh mới mỗi phút 12/14/13/14/12/9 (đạt ≥ 8), luma 73,5, −14,7 LUFS, flash đạt. Sổ ghi cảnh: `remotion/src/episodes/b02/part2/SHOTLOG.md`.
+- **Chưa đạt (việc ngay tiếp theo):**
+  1. Nhịp hình 66%, phút đầu 83% (cần 85/90): đoạn sơ đồ hai chùm sóng 1:50–2:10 dài 11,2 s → tách ≤ 4–5 s, chèn cảnh 3D giữa sơ đồ
+     (chùm sóng trên tốp B-52 nhìn từ dưới; tên lửa trên ray lúc đường lệnh hiện ra); tách cảnh dù (8,4 s) và đoạn nối dài của `phulo-fields`.
+  2. Chủ thể < 8% bề ngang: `cellBelow`, `moonCross`, tách đôi chữ Y → siết ống kính hoặc bỏ.
+  3. Hai cảnh giữ chỗ: `★gci-officer` (dòng 27) → **bỏ**, thay MiG-21 leo ra khỏi tầng mây dưới trăng (câu GCI chưa thu, không có nguồn về
+     phòng chỉ huy); `★uyno-morning` (dòng 36) → dựng: hố bom đầy nước thành chuỗi trên ruộng lúc sáng sớm u ám, lũy tre làng, khói mỏng,
+     không người (agent đang làm dở: `air/fields.tsx` có thể có phần hố bom chưa xong, `LabSky` shot "uyno-morning" chưa kiểm).
+  4. Soát từng khung: mọi phát bắn đều thấy mục tiêu (quy tắc 4 trong skill).
+  5. Sau khi đạt: agent kiểm tra độc lập soát R1–R17 + so đối thủ, rồi gửi chủ kênh bản 720p.
+- Các agent cũ (dựng B-52, MiG/F-4, SAM, bầu trời, ghép phim) đã dừng; phiên mới tự giao việc lại, nhớ đưa bảng R1–R17 và skill vào mỗi lời giao.
 
 Đọc file này trước khi làm tiếp ở phiên mới. Làm việc trong worktree `.claude/worktrees/battle-3d-prototype-0c7913`
 (nhánh `claude/battle-3d-prototype-0c7913`), **không** phải `main`: `CLAUDE.md`, skill `battle-3d` và toàn bộ code 3D chỉ có ở nhánh này.

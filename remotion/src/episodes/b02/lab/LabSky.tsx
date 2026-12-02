@@ -196,17 +196,17 @@ export const LabSky: React.FC<{ shot?: string; quality?: "high" | "standard" }> 
     const imps = air
       ? bombString({ from: [-520, -260], dir: [0.55, 1], n: 34, step: 22, t0: 1.0, dt: 0.09, size: 1, fireRate: 0.15, seed: 4 })
       : bombString({ from: [-200, -30], dir: [500, 45], n: 28, step: 18, t0: 1.0, dt: 0.1, size: 1, fireRate: 0.35, seed: 2 });
-    const camPos: V3 = shot === "impact-wide" ? [-1200, 30, 2600] : air ? [-760, 70, 280] : [150, 3.2, 262];
-    const look: V3 = shot === "impact-wide" ? [60, 90, 0] : air ? [-220, 0, -90] : [10, 26, -10];
-    const cam: CamKeys = { from: camPos, to: [camPos[0] - 3, camPos[1], camPos[2] - 1], lookFrom: look, lookTo: [look[0] + 20, look[1], look[2]], fov: shot === "impact-wide" ? 24 : shot === "yard-impact" ? 30 : 36, ease: "linear", sway: 0.5 };
+    const camPos: V3 = shot === "impact-wide" ? [-1200, 30, 2600] : air ? [-760, 70, 280] : [120, 45, 280];
+    const look: V3 = shot === "impact-wide" ? [60, 90, 0] : air ? [-220, 0, -90] : [-20, -4, -20];
+    const cam: CamKeys = { from: camPos, to: [camPos[0] - 3, camPos[1], camPos[2] - 1], lookFrom: look, lookTo: [look[0] + 20, look[1], look[2]], fov: shot === "impact-wide" ? 24 : shot === "yard-impact" ? 22 : 36, ease: "linear", sway: 0.5 };
     const ev = impactEvents(imps, 0.5);
     return (
       <AbsoluteFill style={{ background: "#000" }}>
         <Stage look={{ ...AIR_LOOK({ moon, near: 0.5, far: 80000, exposure: 2.2 }), fog: "#0C0F15", fogDensity: shot === "impact-wide" ? 0.00012 : 0.00035, hemi: { sky: "#3A4866", ground: "#14130F", intensity: 0.9 } }} cam={cam} dur={300} quality={q} shake={impactShake(imps, camPos, 30, shot === "impact-wide" ? 0.01 : 0.05)}>
           <NightSkyAir moon={moon} stars={0.3} cityGlow={0.03} />
           <CloudDeck base={2400} thick={1400} coverage={0.8} t={t} lights={ev} moon={moon} seed={5} belowK={0.4} />
-          {air ? <Airfield /> : <RailYard />}
-          {shot === "yard-impact" ? <YardForeground at={[camPos[0], camPos[2] + 0.5]} /> : null}
+          {air ? <Airfield /> : <RailYard impacts={imps} t={t} />}
+          {shot === "yard-impact" ? <YardForeground at={[camPos[0], camPos[2]]} ahead={135} /> : null}
           <BombImpacts impacts={imps} t={t} dirt={air ? "#5A5246" : "#4E473D"} scale={shot === "impact-wide" ? 1.2 : 1} />
         </Stage>
         <NightBombPlates impacts={imps} cam={cam} dur={300} near={0.5} far={80000} />

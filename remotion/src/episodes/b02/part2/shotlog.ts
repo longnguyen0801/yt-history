@@ -87,4 +87,5 @@ export const DESC: Record<string, [string, string, string]> = {
   "★gci-officer": ["GCI controller (VN)", "placeholder", "—"],
   "★uyno-morning": ["Uy Nỗ next morning", "placeholder", "—"],
   chaseLow2: ["B-52 #3 (turn-out cutaway)", "low behind-below, later moment", "36°"],
+  "yard-impact": ["Yên Viên rail yard hit", "45 m up, ~210 m off: wagons, then the string walks in (sky lab)", "—"],
 };

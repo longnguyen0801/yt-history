@@ -12,7 +12,7 @@ import { V3 } from "../Stage";
 import { rng } from "../tex";
 import { SpriteCloud, Particle } from "../sprites";
 import { Glow, Glows, LightEvent, Streak, Streaks } from "./sky";
-import { paddyTex } from "./fields";
+import { paddyTex, GlbInstances } from "./fields";
 import { Img, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import { CamKeys, camPose } from "../Stage";
 import { PLATES } from "../plate";
@@ -395,7 +395,11 @@ const fieldsFloor = (size: number, color: string) => {
 
 export const YARD = { tracks: 30, gauge: 1.0, spacing: 4.6, length: 1400 };
 
-export const RailYard: React.FC<{ seed?: number; t?: number }> = ({ seed = 3 }) => {
+type Wagon = { x: number; z: number; parts: [THREE.InstancedMesh, number, V3, V3][] };
+
+/** Rail yard. With `impacts` + `t`, wagons within ~16 m of a burst are thrown: lifted, slewed and tilted, and stay
+ *  tilted/derailed afterwards (no people). */
+export const RailYard: React.FC<{ seed?: number; t?: number; impacts?: Impact[] }> = ({ seed = 3, t = 0, impacts = [] }) => {
   const set = useMemo(() => {
     const r = rng(seed * 101 + 9);
     const g = new THREE.Group();
@@ -435,6 +439,7 @@ export const RailYard: React.FC<{ seed?: number; t?: number }> = ({ seed = 3 }) 
     const tanks = new THREE.InstancedMesh(new THREE.CylinderGeometry(1, 1, 1, 14).rotateZ(Math.PI / 2), tankM, nMax);
     const wheels = new THREE.InstancedMesh(boxGeo, new THREE.MeshStandardMaterial({ color: "#151413", roughness: 1 }), nMax);
     let nb = 0, nr = 0, nt = 0, nw = 0;
+    const wagons: Wagon[] = [];
     const col = new THREE.Color();
     for (let k = 0; k < YARD.tracks; k++) {
       const z = -W / 2 + (k + 0.5) * YARD.spacing;
@@ -446,15 +451,21 @@ export const RailYard: React.FC<{ seed?: number; t?: number }> = ({ seed = 3 }) 
           const kind = r();
           const len = 12 + r() * 2;
           col.setHSL(0.06 + r() * 0.04, 0.25 + r() * 0.15, 0.16 + r() * 0.1);
+          const rec: Wagon = { x: x + len / 2, z, parts: [] };
           if (kind < 0.62) {
+            rec.parts.push([boxes, nb, [0, 1.1, 0], [len, 2.6, 2.8]], [roofs, nr, [0, 3.7, 0], [len, 0.35, 1.45]]);
             place(boxes, nb++, [x + len / 2, 1.1, z], [len, 2.6, 2.8], 0, col);
             place(roofs, nr++, [x + len / 2, 3.7, z], [len, 0.35, 1.45], 0, col);
           } else if (kind < 0.85) {
+            rec.parts.push([boxes, nb, [0, 1.1, 0], [len, 1.4, 2.8]]);
             place(boxes, nb++, [x + len / 2, 1.1, z], [len, 1.4, 2.8], 0, col); // open wagon
           } else {
+            rec.parts.push([tanks, nt, [0, 2.4, 0], [len - 1.5, 1.3, 1.3]], [boxes, nb, [0, 1.05, 0], [len, 0.35, 2.4]]);
             place(tanks, nt++, [x + len / 2, 2.4, z], [len - 1.5, 1.3, 1.3]);
             place(boxes, nb++, [x + len / 2, 1.05, z], [len, 0.35, 2.4], 0, col.setRGB(0.12, 0.11, 0.1));
           }
+          rec.parts.push([wheels, nw, [0, 0.15, 0], [len - 2, 0.9, 2.2]]);
+          wagons.push(rec);
           place(wheels, nw++, [x + len / 2, 0.15, z], [len - 2, 0.9, 2.2]);
           place(couplers, nc++, [x + len + 0.45, 0.85, z], [1.0, 0.25, 0.35]); // coupler / buffers between wagons
           x += len + 0.9;
@@ -463,6 +474,7 @@ export const RailYard: React.FC<{ seed?: number; t?: number }> = ({ seed = 3 }) 
       }
     }
     boxes.count = nb; roofs.count = nr; tanks.count = nt; wheels.count = nw; couplers.count = nc;
+    (g.userData as { wagons: Wagon[] }).wagons = wagons;
     finish(rails, boxes, roofs, tanks, wheels, couplers);
     g.add(rails, boxes, roofs, tanks, wheels, couplers);
     // sheds (long, gabled), a station building, a water tower, signal posts, embankment on the north side
@@ -525,9 +537,40 @@ export const RailYard: React.FC<{ seed?: number; t?: number }> = ({ seed = 3 }) 
     const emb = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 4, 1).rotateZ(Math.PI / 2).rotateX(Math.PI / 4), new THREE.MeshStandardMaterial({ color: "#3A352C", roughness: 1 }));
     emb.scale.set(YARD.length + 400, 4.2, 9);
     emb.position.set(0, -1.2, W / 2 + 26);
-    g.add(emb);
+    void emb; // (embankment removed: read as a pipe from above)
     return g;
   }, [seed]);
+  // throw the wagons near the bursts (pure function of t: recomputed from the rest pose every frame)
+  const wagons = (set.userData as { wagons: Wagon[] }).wagons;
+  const touched = new Set<THREE.InstancedMesh>();
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), pv = new THREE.Vector3(), sv = new THREE.Vector3(), off = new THREE.Vector3();
+  for (const w of wagons) {
+    let best: Impact | null = null, bd = 1e9;
+    for (const m of impacts) {
+      if (t < m.t) continue;
+      const d = Math.hypot(m.at[0] - w.x, m.at[2] - w.z);
+      if (d < 16 && d < bd) { best = m; bd = d; }
+    }
+    const k = best ? (1 - bd / 16) * best.size : 0;
+    const a = best ? t - best.t : 0;
+    const v0 = 9 * k;
+    const hop = best ? Math.max(0, v0 * Math.min(a, 2 * v0 / 9.81) - 4.9 * Math.min(a, 2 * v0 / 9.81) ** 2) : 0;
+    const settle = Math.min(1, a / 0.6);
+    const away = best ? Math.sign(w.z - best.at[2] || 1) : 0;
+    const tilt = away * k * 0.55 * settle; // roll onto its side away from the burst, stays tilted
+    const slew = best ? (w.x - best.at[0] > 0 ? 1 : -1) * k * 0.25 * settle : 0;
+    const shove = away * k * 2.5 * settle;
+    for (const [im, idx, lp, sc] of w.parts) {
+      e.set(tilt, slew, 0);
+      q.setFromEuler(e);
+      off.set(...lp).applyQuaternion(q);
+      pv.set(w.x + off.x, off.y + hop, w.z + off.z + shove);
+      sv.set(...sc);
+      im.setMatrixAt(idx, m4.compose(pv, q, sv));
+      touched.add(im);
+    }
+  }
+  touched.forEach((im) => (im.instanceMatrix.needsUpdate = true));
   return <primitive object={set} />;
 };
 
@@ -616,13 +659,15 @@ export const NightBombPlates: React.FC<{ impacts: Impact[]; cam: CamKeys; dur: n
       {list.map(({ m, d }, k) => {
         const f0 = Math.round(m.t * fps);
         if (frame <= f0) return null;
-        const i = Math.floor(((frame - f0) / fps) * plate.fps) + skip;
+        const vr = rng(m.seed * 7 + 3);
+        const sk = skip + Math.floor(vr() * 6), flip = vr() < 0.5 ? -1 : 1, var1 = 0.75 + vr() * 0.6, rate = 0.85 + vr() * 0.3;
+        const i = Math.floor(((frame - f0) / fps) * plate.fps * rate) + sk;
         if (i >= plate.frames) return null;
         const v = new THREE.Vector3(...m.at).project(c);
         if (v.z > 1) return null;
         const x = ((v.x + 1) / 2) * width, y = ((1 - v.y) / 2) * height;
         const pxPerMeter = height / 2 / Math.tan((pose.fov * Math.PI) / 360) / d;
-        const kk = ((plate.worldHeightMeters * pxPerMeter) / plate.plumeHeightPx) * scale * m.size;
+        const kk = ((plate.worldHeightMeters * pxPerMeter) / plate.plumeHeightPx) * scale * m.size * var1;
         // fade in over 3 frames (the 3D fireball is on top at first), out over the last 15
         const fin = Math.min(1, (frame - f0) / 3), fout = Math.min(1, (plate.frames - i) / 15);
         const src = staticFile(`${plate.dir}/${plate.pattern.replace(/%0(\d)d/, (_, n) => String(plate.firstFrame + i).padStart(Number(n), "0"))}`);
@@ -639,6 +684,7 @@ export const NightBombPlates: React.FC<{ impacts: Impact[]; cam: CamKeys; dur: n
               opacity: fin * fout * 0.92,
               pointerEvents: "none",
               filter: `brightness(${dark}) sepia(0.35) saturate(0.7)`,
+              transform: `scaleX(${flip})`,
             }}
           />
         );
@@ -651,7 +697,7 @@ export const NightBombPlates: React.FC<{ impacts: Impact[]; cam: CamKeys; dur: n
 // Foreground near a low camera beside the yard: a siding on a low ballast embankment (rails + sleepers), a drainage
 // ditch with standing water, scrub. `at` = camera ground position, the siding runs along x.
 
-export const YardForeground: React.FC<{ at: [number, number]; seed?: number }> = ({ at, seed = 7 }) => {
+export const YardForeground: React.FC<{ at: [number, number]; seed?: number; ahead?: number; wagons?: boolean }> = ({ at, seed = 7, ahead = 30, wagons = false }) => {
   const g = useMemo(() => {
     const r = rng(seed * 17 + 1);
     const grp = new THREE.Group();
@@ -663,36 +709,89 @@ export const YardForeground: React.FC<{ at: [number, number]; seed?: number }> =
     bankT.needsUpdate = true;
     bankT.repeat.set(1, 40);
     const bank = new THREE.Mesh(new THREE.BoxGeometry(400, 0.6, 4.2).translate(0, 0.3 - 0.35, 0), new THREE.MeshStandardMaterial({ map: bankT, color: "#B4AEA2", roughness: 1 }));
-    bank.position.set(0, 0, -6);
+    bank.position.set(0, 0, -ahead);
     grp.add(bank);
     const railM = new THREE.MeshStandardMaterial({ color: "#8A8884", roughness: 0.3, metalness: 0.75 });
     for (const dz of [-0.72, 0.72]) {
       const rail = new THREE.Mesh(new THREE.BoxGeometry(400, 0.15, 0.07), railM);
-      rail.position.set(0, 0.33, -6 + dz);
+      rail.position.set(0, 0.33, -ahead + dz);
       grp.add(rail);
     }
     const sl = new THREE.InstancedMesh(new THREE.BoxGeometry(0.24, 0.14, 2.4), new THREE.MeshStandardMaterial({ color: "#3A2E24", roughness: 1 }), 620);
     for (let i = 0; i < 620; i++) {
-      M4.compose(PV.set(-200 + i * 0.65 + (r() - 0.5) * 0.05, 0.22, -6), Q.setFromEuler(EU.set(0, (r() - 0.5) * 0.06, 0)), SV.set(1, 1, 1));
+      M4.compose(PV.set(-200 + i * 0.65 + (r() - 0.5) * 0.05, 0.22, -ahead), Q.setFromEuler(EU.set(0, (r() - 0.5) * 0.06, 0)), SV.set(1, 1, 1));
       sl.setMatrixAt(i, M4);
     }
     sl.instanceMatrix.needsUpdate = true;
     grp.add(sl);
     // drainage ditch between the camera and the siding: a dark water strip with muddy banks
     const ditch = new THREE.Mesh(new THREE.PlaneGeometry(400, 1.6).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: "#1C2026", roughness: 0.08, metalness: 0.2 }));
-    ditch.position.set(0, -0.32, -2.6);
+    ditch.position.set(0, -0.32, -ahead + 4);
     grp.add(ditch);
     // rough ground patches and stones close to the lens
-    const st = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1, 0), new THREE.MeshStandardMaterial({ color: "#5E584E", roughness: 1 }), 300);
-    for (let i = 0; i < 300; i++) {
-      const x = (r() - 0.5) * 120, z = -1.5 + (r() - 0.5) * 9;
-      M4.compose(PV.set(x, -0.3, z), Q.setFromEuler(EU.set(r() * 3, r() * 3, r() * 3)), SV.setScalar(0.05 + r() * 0.18));
-      st.setMatrixAt(i, M4);
+    // a post-and-wire fence along the yard boundary, a signal post, puddles that catch the flashes
+    const postM = new THREE.MeshStandardMaterial({ color: "#2E2822", roughness: 1 });
+    const wire: number[] = [];
+    for (let i = 0; i < 70; i++) {
+      const x = -175 + i * 5 + (r() - 0.5) * 0.6, z = -ahead - 9 + (r() - 0.5) * 0.4;
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 1.6, 5), postM);
+      post.position.set(x, 0.5, z);
+      post.rotation.z = (r() - 0.5) * 0.12;
+      grp.add(post);
+      if (i > 0) for (const y of [0.6, 1.0, 1.35]) wire.push(x - 5, y + (r() - 0.5) * 0.05, z, x, y, z);
     }
-    st.instanceMatrix.needsUpdate = true;
-    grp.add(st);
+    const wg = new THREE.BufferGeometry();
+    wg.setAttribute("position", new THREE.Float32BufferAttribute(wire, 3));
+    grp.add(new THREE.LineSegments(wg, new THREE.LineBasicMaterial({ color: "#121110" })));
+    const sig = new THREE.Group();
+    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, 7.5, 6).translate(0, 3.75, 0), postM);
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.25, 0.12), postM);
+    arm.position.set(0.7, 6.8, 0);
+    arm.rotation.z = -0.5;
+    const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.5, 0.3), postM);
+    lamp.position.set(0, 6.0, 0.1);
+    sig.add(mast, arm, lamp);
+    sig.position.set(-30, 0, -ahead - 4);
+    grp.add(sig);
+    const puddleM = new THREE.MeshStandardMaterial({ color: "#0E1116", roughness: 0.06, metalness: 0.1 });
+    for (let i = 0; i < 18; i++) {
+      const pd = new THREE.Mesh(new THREE.CircleGeometry(1, 20).rotateX(-Math.PI / 2), puddleM);
+      pd.scale.set(2 + r() * 7, 1, 1 + r() * 3);
+      pd.position.set((r() - 0.5) * 180, -0.27, -6 - r() * (ahead + 30));
+      grp.add(pd);
+    }
+    // a rake of goods wagons standing on the siding (planked sides, couplers), with gaps
+    const wm = new THREE.MeshStandardMaterial({ map: plankTex(), color: "#A89888", roughness: 0.9 });
+    const rm = new THREE.MeshStandardMaterial({ color: "#2E2A27", roughness: 0.85 });
+    let x = -130;
+    // (off by default: the 2D plume plates cannot be hidden behind near geometry)
+    for (let i = 0; i < (wagons ? 9 : 0); i++) {
+      if (r() < 0.25) x += 20 + r() * 25;
+      const len = 12 + r() * 2;
+      const body = new THREE.Mesh(boxGeo, wm);
+      body.scale.set(len, 2.7, 2.8);
+      body.position.set(x + len / 2, 1.25, -ahead);
+      const roof = new THREE.Mesh(new THREE.CylinderGeometry(1.45, 1.45, len, 12, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).rotateX(-Math.PI / 2), rm);
+      roof.rotation.set(0, 0, 0);
+      roof.position.set(x + len / 2, 3.95, -ahead);
+      roof.scale.set(1, 0.22, 1);
+      const under = new THREE.Mesh(boxGeo, new THREE.MeshStandardMaterial({ color: "#141312", roughness: 1 }));
+      under.scale.set(len - 2, 0.9, 2.2);
+      under.position.set(x + len / 2, 0.35, -ahead);
+      grp.add(body, roof, under);
+      x += len + 0.9;
+    }
     grp.position.set(at[0], 0, at[1]);
     return grp;
-  }, [at, seed]);
-  return <primitive object={g} />;
+  }, [at, seed, ahead, wagons]);
+  const scrub = useMemo(() => {
+    const r = rng(seed * 5 + 2);
+    return Array.from({ length: 60 }, () => ({ x: at[0] + (r() - 0.5) * 220, y: -0.3, z: at[1] - 5 - r() * (ahead + 20), s: 0.9 + r() * 1.8, ry: r() * 6 }));
+  }, [at, seed, ahead]);
+  return (
+    <>
+      <primitive object={g} />
+      <GlbInstances file="battle3d/models/bush.glb" points={scrub} tint="#4A5440" />
+    </>
+  );
 };

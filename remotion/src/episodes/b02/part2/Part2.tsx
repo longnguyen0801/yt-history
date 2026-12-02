@@ -116,6 +116,7 @@ const SHOTS: Record<string, { C: C; tag?: Tag }> = {
   stringWide: { C: ShotStringWide, tag: "scale" },
   "airfield-impact": { C: (p) => <SkyLab {...p} shot="airfield-impact" />, tag: "scale" },
   "impact-wide": { C: (p) => <SkyLab {...p} shot="impact-wide" />, tag: "scale" },
+  "yard-impact": { C: (p) => <SkyLab {...p} shot="yard-impact" />, tag: "scale" },
   titleBack: { C: (p) => <ShotTitle {...p} v={1} /> },
   "roll-chase": { C: (p) => <FtrLab {...p} shot="roll-chase" />, tag: "scale" },
   chaseLow: { C: (p) => <ShotChase {...p} v={1} /> },

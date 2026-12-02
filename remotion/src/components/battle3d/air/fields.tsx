@@ -172,6 +172,7 @@ const dikeGeo = (len: number) => {
 export const dikeX = (z: number) => Math.sin(z * 0.004) * 6 + Math.sin(z * 0.017) * 1.2;
 
 /** Instanced CC0 GLB keeping all materials (leaves alpha-tested). */
+export const GlbInstances = (p: React.ComponentProps<typeof Glb>) => <Glb {...p} />;
 const Glb: React.FC<{ file: string; points: { x: number; y: number; z: number; s: number; ry?: number; rx?: number; rz?: number; sv?: [number, number, number] }[]; tint?: string }> = ({ file, points, tint = "#6A7660" }) => {
   const gltf = useGltf(file);
   const meshes = useMemo(() => {
