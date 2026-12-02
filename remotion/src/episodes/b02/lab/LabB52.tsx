@@ -9,7 +9,7 @@ import { CamKeys, LAYER_FX, Look, Stage, V3 } from "../../../components/battle3d
 import { QUALITY, QualityContext } from "../../../components/battle3d/quality";
 import { skyTex } from "../../../components/battle3d/tex";
 import { nightSkyTex } from "../../../components/battle3d/weather";
-import { B52, B52Cell, B52Contrails, ChaffCloud, TailGunFire, cellPaths, postTargetTurn } from "../../../components/battle3d/air/b52";
+import { B52, B52Cell, ChaffCloud, TailGunFire, cellPaths, postTargetTurn, B52Cockpit, cockpitShake } from "../../../components/battle3d/air/b52";
 import { FlightPath, flightPose, keyPath, linePath, FT, KT } from "../../../components/battle3d/air/flight";
 
 const ALT = 35000 * FT; // ~10.7 km (visual-spec §1.5)
@@ -110,10 +110,13 @@ const cloudTex = () => {
   cloudTexC = t;
   return t;
 };
-const CloudDeck: React.FC<{ y: number; centre: THREE.Vector3; tint?: string }> = ({ y, centre, tint = "#3C4A64" }) => (
+/** Cloud field fixed in the world: the plane follows `centre` in whole texture tiles (10 km), so the clouds never ride
+ *  along with the aircraft. `drift` (m) slides the whole field along -Z (cockpit shots: the world moves, the deck is still). */
+const CLOUD_TILE = 10000;
+const CloudDeck: React.FC<{ y: number; centre: THREE.Vector3; tint?: string; drift?: number }> = ({ y, centre, tint = "#3C4A64", drift = 0 }) => (
   <>
     {[0, 1].map((k) => (
-      <mesh key={k} position={[centre.x, y - k * 260, centre.z]} rotation={[-Math.PI / 2, 0, k * 1.3]} layers={LAYER_FX} renderOrder={-5 + k}>
+      <mesh key={k} position={[Math.round(centre.x / CLOUD_TILE) * CLOUD_TILE, y - k * 260, Math.round(centre.z / CLOUD_TILE) * CLOUD_TILE - (drift % CLOUD_TILE)]} rotation={[-Math.PI / 2, 0, (k * Math.PI) / 2]} layers={LAYER_FX} renderOrder={-5 + k}>
         <planeGeometry args={[90000, 90000]} />
         <meshBasicMaterial map={cloudTex()} color={new THREE.Color(tint).multiplyScalar(k ? 0.65 : 1)} transparent depthWrite={false} fog />
       </mesh>
@@ -213,7 +216,7 @@ const CellNight: React.FC<{ dur: number }> = ({ dur }) => {
       <FollowCam at={at} />
       <MoonLights at={lead} />
       <CloudDeck y={ALT - 1800} centre={lead} />
-      <B52Cell path={path} t={t} engineGlow={0.12} contrails={{ opacity: 0.3, life: 70 }} />
+      <B52Cell path={path} t={t} engineGlow={0.12} />
     </Stage>
   );
 };
@@ -237,7 +240,6 @@ const Bombs: React.FC<{ dur: number }> = ({ dur }) => {
       <MoonLights at={p} dir={[-0.5, 0.75, 0.4]} keyI={1.2} rim={0} />
       <CloudDeck y={ALT - 1800} centre={p} />
       <B52 variant="D" path={path} t={t} bombRelease={{ t0: 2.2, count: 108, interval: 0.075 }} />
-      <B52Contrails path={path} t={t} opacity={0.22} />
     </Stage>
   );
 };
@@ -366,7 +368,71 @@ const PostTargetTurn: React.FC<{ dur: number }> = ({ dur }) => {
       <FollowCam at={at} />
       <MoonLights at={p} />
       <CloudDeck y={ALT - 1800} centre={p} />
-      <B52Cell path={path} t={t} engineGlow={0.12} contrails={{ opacity: 0.3, life: 50 }} />
+      <B52Cell path={path} t={t} engineGlow={0.12} />
+    </Stage>
+  );
+};
+
+/** Distant B-52 seen from fighter altitude (~420 m above, behind): check trails stay soft at small size (R6). */
+const FarCheck: React.FC<{ dur: number }> = ({ dur }) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const t = frame / fps;
+  const path = useMemo(() => linePath([0, ALT, 0], [0, 0, 1], SPEED), []);
+  const p = flightPose(path, t).pos;
+  const at = (f: number) => ({ pos: rel(path, f / fps, [-120, 420, -650]), look: rel(path, f / fps, [0, 0, 200]) });
+  return (
+    <Stage look={lookNight({ focus: 700, exposure: 1.9 })} cam={{ ...STATIC_CAM, fov: 40 }} dur={dur}>
+      <FollowCam at={at} />
+      <MoonLights at={p} />
+      <CloudDeck y={ALT - 1800} centre={p} />
+      <B52 variant="D" path={path} t={t} engineGlow={0.3} />
+    </Stage>
+  );
+};
+
+/** Inside the flight deck at night (Part 2 lines 20, 37): the cockpit sits still at the origin and the world moves past
+ *  (cloud deck drifts aft; the lead and #2 hold station ahead-left / abeam-left, their contrails streaming back past us).
+ *  We are #3 (right-hand ship) of the cell: lead 1 mi ahead-left and 500 ft lower... (cellPaths geometry). */
+const CockpitShot: React.FC<{ dur: number; view: "ots" | "c01" | "side" | "front" }> = ({ dur, view }) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const t = frame / fps;
+  const others = useMemo(
+    () => [
+      // compressed (not to scale): the lead sits just above the glare shield so its contrails lead the eye ahead
+      linePath([-160, -30, 1300], [0, 0, 1], 0.5),
+      linePath([1100, -25, 150], [0, 0, 1], 0.5),
+    ],
+    [],
+  );
+  const trailWind: V3 = [3, 0, -SPEED];
+  const cams = {
+    // over the pilot's right shoulder: helmet and shoulder in the left foreground, yoke, panel, windscreen
+    // close over the pilot's right shoulder: helmet and shoulder soft in the foreground, gloved hands on the yoke sharp
+    ots: { pos: [0.25 - 0.02 * (frame / dur), 1.4, -0.44 + 0.03 * (frame / dur)] as V3, look: [0.6, 0.98, 0.95] as V3, fov: 46 },
+    // centre, behind both seats: both pilots, the throttle quadrant, the whole windscreen
+    c01: { pos: [0.0, 1.45, -0.95 + 0.08 * (frame / dur)] as V3, look: [0.05, 1.05, 1.4] as V3, fov: 60 },
+    side: { pos: [3.2, 1.1, 0.2] as V3, look: [0.3, 0.85, 0.3] as V3, fov: 45 },
+    front: { pos: [0.5, 1.3, 0.7] as V3, look: [0.5, 1.2, -0.2] as V3, fov: 50 },
+  }[view];
+  const at = (f: number) => {
+    const s = cockpitShake(f / fps);
+    return { pos: new THREE.Vector3(...cams.pos).applyQuaternion(s.quat).add(new THREE.Vector3(0, s.dy, 0)), look: new THREE.Vector3(...cams.look).applyQuaternion(s.quat).add(new THREE.Vector3(0, s.dy, 0)) };
+  };
+  return (
+    <Stage
+      look={lookNight({ near: 0.03, far: 70000, focus: view === "ots" ? 1.0 : 1.3, aperture: view === "ots" ? 0.22 : 0.08, exposure: view === "ots" ? 2.7 : 4.4, hemi: { sky: "#5A6E96", ground: "#1A2030", intensity: 0.85 }, ink: 0.12, inkFade: [2, 30], ao: 0.3, bloom: 0.55 })}
+      cam={{ ...STATIC_CAM, fov: cams.fov }}
+      dur={dur}
+    >
+      <FollowCam at={at} />
+      <MoonLights at={new THREE.Vector3(0, 1, 0.5)} dir={[-0.35, 0.75, 0.55]} keyI={1.8} rim={0.35} />
+      <CloudDeck y={-1800} centre={new THREE.Vector3(0, 0, 0)} drift={t * SPEED} />
+      {others.map((p, i) => (
+        <B52 key={i} variant="D" path={p} t={t} camoSeed={1 + i * 7} contrails={{ wind: trailWind, life: 60 }} />
+      ))}
+      <B52Cockpit t={t} cutaway={view === "side"} />
     </Stage>
   );
 };
@@ -399,6 +465,11 @@ export const LabB52: React.FC<{ shot?: string; quality?: "high" | "standard" }> 
   else if (shot === "chaff") body = <Chaff dur={dur} />;
   else if (shot === "nose-night") body = <NoseNight dur={dur} />;
   else if (shot === "ptt") body = <PostTargetTurn dur={dur} />;
+  else if (shot === "farcheck") body = <FarCheck dur={dur} />;
+  else if (shot === "cockpit-ots") body = <CockpitShot dur={Math.min(dur, 150)} view="ots" />;
+  else if (shot === "cockpit-side") body = <CockpitShot dur={Math.min(dur, 150)} view="side" />;
+  else if (shot === "cockpit-front") body = <CockpitShot dur={Math.min(dur, 150)} view="front" />;
+  else if (shot === "cockpit-c01") body = <CockpitShot dur={Math.min(dur, 150)} view="c01" />;
   else if (shot === "tailgun") body = <TailGun dur={dur} />;
   else if (shot === "bankcheck") body = <BankCheck dur={dur} />;
   else body = <Studio az={null} el={14} variant="D" dur={dur} />;

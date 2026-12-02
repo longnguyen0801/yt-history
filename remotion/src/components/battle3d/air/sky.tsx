@@ -517,7 +517,7 @@ void main(){
     // seen from below at night the underside is nearly black: moon and sky light scaled by uBelowK (camera under the deck)
     vec3 lit = uMoonC * trM * phase * mix(0.6, 1.0, powder) * uBelowK;
     lit += uMoonC * 0.05 * exp(-od * uSigma * 0.25) * uBelowK;    // multiple-scattering floor
-    lit += uAmb * (0.25 + 0.75 * hf) * mix(1.0, uBelowK, 0.6);
+    lit += uAmb * (0.25 + 0.75 * hf) * mix(1.0, uBelowK, 0.85);
     lit += uUnder * exp(-(p.y - y0) * uSigma * 0.6);              // warm city / fire glow from below
     // light events: point lights with 3D falloff, shadowed by the cloud between the light and this point
     for (int k = 0; k < NL; k++) {
@@ -537,7 +537,9 @@ void main(){
       }
       float seg = max(0.0, s1 - s0);
       float dm = seg > 1.0 ? densC(p + dir * seg * 0.5, w) : 0.0;
-      lit += lc * fall * exp(-dm * seg * uSigma * 0.5) * uLightK;
+      // seen from below, a flash lights a patch of the cloud base, not the whole sky: tighter falloff, lower gain
+      float fb = uBelowK < 0.999 ? 0.45 * fall : fall;
+      lit += lc * fb * fall * exp(-dm * seg * uSigma * 0.5) * uLightK;
     }
     float a = 1.0 - exp(-d * uSigma * dt);
     acc += T * a * lit;
@@ -607,7 +609,7 @@ export const CloudDeck: React.FC<CloudDeckProps> = ({
   maxMarch = 6000,
   flashK = 1,
   density = 1.8,
-  belowK = 0.3,
+  belowK = 0.12,
 }) => {
   const q = useQuality();
   const n = steps ?? (q.name === "high" ? 72 : 56);

@@ -9,7 +9,7 @@ import { rng } from "../../../components/battle3d/tex";
 import { R3S_BURST } from "./shotsCombat";
 
 const A = (f: string) => staticFile(`battle3d/audio/${f}`);
-type Cue = { src: string; at: number; vol?: number; len?: number; loop?: boolean; fade?: number; rate?: number; dip?: number[] };
+type Cue = { src: string; at: number; vol?: number; len?: number; loop?: boolean; fade?: number; rate?: number; dip?: number[]; duck?: (t: number) => number };
 
 const dipK = (t: number, hits: number[]) => {
   let k = 1;
@@ -20,7 +20,7 @@ const dipK = (t: number, hits: number[]) => {
   return k;
 };
 
-const Clip: React.FC<Cue & { fps: number }> = ({ src, at, vol = 1, len, loop, fade = 0.4, fps, rate = 1, dip }) => {
+const Clip: React.FC<Cue & { fps: number }> = ({ src, at, vol = 1, len, loop, fade = 0.4, fps, rate = 1, dip, duck }) => {
   const dur = len ? Math.max(1, Math.round(len * fps)) : undefined;
   const fadeF = Math.max(1, Math.round(fade * fps));
   return (
@@ -32,19 +32,20 @@ const Clip: React.FC<Cue & { fps: number }> = ({ src, at, vol = 1, len, loop, fa
         volume={(f: number) => {
           const inK = Math.min(1, f / fadeF);
           const outK = dur ? Math.min(1, (dur - f) / fadeF) : 1;
-          return vol * Math.max(0, Math.min(inK, outK)) * (dip ? dipK(at + f / fps, dip) : 1);
+          return vol * Math.max(0, Math.min(inK, outK)) * (dip ? dipK(at + f / fps, dip) : 1) * (duck ? duck(at + f / fps) : 1);
         }}
       />
     </Sequence>
   );
 };
 
-export const AirDemoSound: React.FC<{ starts: Record<string, number>; total: number }> = ({ starts, total }) => {
+/** `voice(t)` 0..1 = narration speaking at t (s): beds duck −18 dB, accents −6 dB under it (CLAUDE.md, music/SFX under voice). */
+export const AirDemoSound: React.FC<{ starts: Record<string, number>; total: number; voice?: (t: number) => number }> = ({ starts, total, voice }) => {
   const { fps } = useVideoConfig();
   const S = (id: string) => starts[id] / fps;
   const span = (a: string, b: string) => (b === "END" ? total / fps : S(b)) - S(a) + 0.3;
   const cues: Cue[] = [];
-  const BIG = [S("samLaunch") + 1.5, S("migTakeoff") + 0.1];
+  const BIG = [S("samLaunch") + 1.5, S("migTakeoff") + 0.1, S("headOn") + 1.65, S("break") + 0.35, S("f4Evade") + R3S_BURST - 1.35, S("tailGun") + 0.5, S("tailGun") + 2.4];
   const add = (src: string, at: number, o: Partial<Cue> = {}) => cues.push({ src: A(src), at, ...o });
   const bed = (src: string, a: string, b: string, vol: number, o: Partial<Cue> = {}) => add(src, S(a), { len: span(a, b), vol, loop: true, fade: 0.25, dip: BIG, ...o });
 
@@ -52,12 +53,12 @@ export const AirDemoSound: React.FC<{ starts: Record<string, number>; total: num
   bed("air_wind.wav", "title", "map", 0.32, { fade: 0.8 });
   bed("air_drone.wav", "title", "cellWide", 0.06, { fade: 1.2 });
   bed("air_drone.wav", "cellWide", "chase", 0.14);
-  bed("air_drone.wav", "chase", "map", 0.25);
+  bed("air_drone.wav", "chase", "map", 0.14);
   // the map: a quiet room tone, a tick as each site ring appears
   bed("amb_room.wav", "map", "side", 0.3);
   [0.4, 0.57, 0.73, 0.9, 1.07, 1.23, 1.4].forEach((t) => add("tick.wav", S("map") + t, { vol: 0.25 }));
   bed("air_wind.wav", "side", "radarRoom", 0.3);
-  bed("air_drone.wav", "side", "radarRoom", 0.34, { rate: 0.97 });
+  bed("air_drone.wav", "side", "radarRoom", 0.19, { rate: 0.97 });
   // --- the radar cabin: hum, jamming that clears when the three returns show
   bed("air_radar_room.wav", "radarRoom", "bellyMoon", 0.4);
   add("air_jam.wav", S("radarRoom"), { len: span("radarRoom", "scope") + 1.6, vol: 0.32, fade: 0.3 });
@@ -101,18 +102,18 @@ export const AirDemoSound: React.FC<{ starts: Record<string, number>; total: num
     for (let t = 0.3; t < 3.8; t += 0.35 + r() * 0.5) add("flak.wav", S("flak") + t, { vol: 0.18 + r() * 0.25, rate: 0.75 + r() * 0.3, fade: 0.01 });
   }
   // --- bombs: doors, racks; then the ground
-  bed("air_drone.wav", "bayDoors", "cityFlashes", 0.29);
+  bed("air_drone.wav", "bayDoors", "cityFlashes", 0.16);
   add("air_bay.wav", S("bayDoors") + 1.9, { vol: 0.6 });
-  add("air_racks.wav", S("bayDoors") + 3.4, { len: span("bayDoors", "cityFlashes") - 3.4, vol: 0.45 });
+  add("air_racks.wav", S("bayDoors") + 3.4, { len: span("bayDoors", "cityFlashes") - 3.4, vol: 0.95 });
   bed("air_wind.wav", "cityFlashes", "roofRumble", 0.3);
   [0.9, 2.1, 3.0].forEach((t, i) => add("air_rumble.wav", S("cityFlashes") + t, { vol: 0.75 - i * 0.12, rate: 1 - i * 0.05, fade: 0.05 }));
-  bed("amb_night.wav", "roofRumble", "hitApproach", 0.35);
+  bed("amb_night.wav", "roofRumble", "hitApproach", 0.18);
   add("air_siren.wav", S("roofRumble") - 0.3, { vol: 0.25, len: span("roofRumble", "hitApproach"), fade: 0.4, rate: 0.98 });
   [1.3, 2.3, 3.4].forEach((t, i) => add("air_rumble.wav", S("roofRumble") + t, { vol: 0.9 - i * 0.12, rate: 0.95 + i * 0.03, fade: 0.05 }));
   // --- MiG-21: take-off, the pass, under the bombers
   add("air_ab.wav", S("migTakeoff") + 0.1, { vol: 0.9, fade: 0.05 });
   // --- the escort fight: wind rush under everything, engines, the pass, the R-3S, the burst behind the F-4
-  bed("air_wind.wav", "escorts", "twoRows", 0.3);
+  bed("air_wind.wav", "escorts", "twoRows", 0.15);
   bed("air_wind.wav", "twoRows", "tailGun", 0.3);
   bed("air_drone.wav", "size", "tailGun", 0.25);
   add("air_jetpass.wav", S("escorts") + 0.2, { vol: 0.6, rate: 0.85 });
@@ -121,28 +122,30 @@ export const AirDemoSound: React.FC<{ starts: Record<string, number>; total: num
   add("air_ab.wav", S("migChase"), { vol: 0.55, len: span("migChase", "headOn"), rate: 1.2 });
   add("air_jetpass.wav", S("headOn") + 1.65 - 2.2, { vol: 1.0, rate: 1.0, fade: 0.05 });
   add("whoosh.wav", S("headOn") + 1.55, { vol: 0.8, rate: 1.3 });
-  add("air_ab.wav", S("break"), { vol: 0.35, len: span("break", "scissorsWide"), rate: 1.05 });
+  add("air_jetpass.wav", S("break") - 1.6, { vol: 1.0, rate: 0.9, fade: 0.02 });
+  add("air_ab.wav", S("break"), { vol: 0.15, len: span("break", "scissorsWide"), rate: 1.05 });
   add("air_jetpass.wav", S("migTurn") + 0.2, { vol: 0.6, rate: 1.1 });
   add("air_jetpass.wav", S("scissorsWide") + 0.3, { vol: 0.75, rate: 0.95 });
   add("air_jetpass.wav", S("scissorsWide") + 2.0, { vol: 0.6, rate: 1.15 });
   add("air_ab.wav", S("scissorsClose"), { vol: 0.6, len: span("scissorsClose", "migFire"), rate: 1.2 });
   add("air_sam_far.wav", S("migFire") + 0.7, { vol: 0.8, rate: 2.0, fade: 0.02 });
   add("whoosh.wav", S("migFire") + 0.8, { vol: 0.7, rate: 1.6 });
-  add("air_ab.wav", S("f4Evade"), { vol: 0.3, len: span("f4Evade", "migDive"), rate: 1.1 });
-  add("air_burst.wav", S("f4Evade") + Math.max(0.2, R3S_BURST - 1.35) + 0.1, { vol: 0.95, fade: 0.01 });
+  add("air_ab.wav", S("f4Evade"), { vol: 0.15, len: span("f4Evade", "migDive"), rate: 1.1 });
+  add("air_burst.wav", S("f4Evade") + Math.max(0.2, R3S_BURST - 1.35) + 0.1, { vol: 1.0, fade: 0.01 });
+  add("air_rumble.wav", S("f4Evade") + Math.max(0.2, R3S_BURST - 1.35) + 0.1, { vol: 0.6, rate: 1.5, fade: 0.01 });
   add("air_jetpass.wav", S("migDive") + 0.4, { vol: 0.7, rate: 0.8 });
   bed("air_wind.wav", "twoRows", "bayDoors", 0.3);
   bed("air_drone.wav", "twoRows", "tailGun", 0.08);
   // --- tail guns (TailGunFire bursts at 0.5 s and 2.6 s)
   bed("air_drone.wav", "tailGun", "bayDoors", 0.1);
-  add("air_tailgun.wav", S("tailGun") + 0.5, { vol: 1.0, fade: 0.01, len: 1.4 });
-  add("air_tailgun.wav", S("tailGun") + 2.6, { vol: 1.0, fade: 0.01, len: 1.8, rate: 0.97 });
+  add("air_tailgun.wav", S("tailGun") + 0.5, { vol: 1.0, fade: 0.01, len: 0.85 });
+  add("air_tailgun.wav", S("tailGun") + 2.4, { vol: 1.0, fade: 0.01, len: 0.95, rate: 0.97 });
   // --- the hit: the climb (a far roar), the burst heard as a distant hard thud (no sting), then wind
   bed("air_wind.wav", "hitApproach", "chutes", 0.3);
   bed("air_drone.wav", "hitApproach", "falling", 0.12);
   add("air_sam_far.wav", S("hitApproach"), { vol: 0.7, rate: 1.15, fade: 0.2 });
-  add("air_burst.wav", S("burstWide") + 1.6 + 0.35, { vol: 1.0, rate: 0.9, fade: 0.01 });
-  add("air_rumble.wav", S("burstWide") + 1.7, { vol: 0.6, rate: 1.2, fade: 0.05 });
+  add("air_burst.wav", S("burstWide") + 1.6 + 0.6, { vol: 0.45, rate: 0.7, fade: 0.01 }); // a distant, low thud (balance rule: no loud hit)
+  add("air_rumble.wav", S("burstWide") + 1.9, { vol: 0.35, rate: 1.1, fade: 0.05 });
   add("air_rumble.wav", S("falling") + 0.5, { vol: 0.4, rate: 1.25 });
   bed("air_wind.wav", "chutes", "END", 0.32, { fade: 1.0 });
   // --- panorama: launches far below, bombs felt through the deck, the drone turning away
@@ -151,8 +154,8 @@ export const AirDemoSound: React.FC<{ starts: Record<string, number>; total: num
   [1.6, 3.3].forEach((t, i) => add("air_rumble.wav", S("panorama") + t, { vol: 0.5 - i * 0.08, rate: 1 - i * 0.04 }));
   return (
     <>
-      {cues.map((c, i) => (
-        <Clip key={i} {...c} fps={fps} />
+      {cues.filter((c) => Number.isFinite(c.at) && (c.len === undefined || (Number.isFinite(c.len) && c.len > 0))).map((c, i) => (
+        <Clip key={i} {...c} fps={fps} duck={voice ? (t) => 1 - (c.loop ? 0.874 : 0.5) * voice(t) : undefined} />
       ))}
     </>
   );

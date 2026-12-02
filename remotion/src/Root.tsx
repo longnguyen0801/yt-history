@@ -15,6 +15,8 @@ import { WeaponsLineup } from "./episodes/b01/demo/WeaponsLineup";
 import { FaceLab } from "./episodes/b01/demo/FaceLab";
 import { AirLab } from "./episodes/b02/lab/AirLab";
 import { AirDemo, airFrames } from "./episodes/b02/demo/AirDemo";
+import { B02Part2 } from "./episodes/b02/part2/Part2";
+import { part2Frames } from "./episodes/b02/part2/script";
 
 export const RemotionRoot: React.FC = () => {
   return (
@@ -127,6 +129,8 @@ export const RemotionRoot: React.FC = () => {
         <Composition id="AirLab" component={AirLab} durationInFrames={300} fps={30} width={1920} height={1080} defaultProps={{ part: "b52" as const, shot: "", quality: "standard" as const }} />
         <Composition id="AirDemo" component={AirDemo} durationInFrames={airFrames()} fps={30} width={1920} height={1080} defaultProps={{ quality: "high" as const, only: "" }} />
         <Composition id="AirDemoStandard" component={AirDemo} durationInFrames={airFrames()} fps={30} width={1920} height={1080} defaultProps={{ quality: "standard" as const, only: "" }} />
+        <Composition id="B02Part2" component={B02Part2} durationInFrames={part2Frames()} fps={30} width={1920} height={1080} defaultProps={{ quality: "high" as const, captions: false, only: "" }} />
+        <Composition id="B02Part2Standard" component={B02Part2} durationInFrames={part2Frames()} fps={30} width={1920} height={1080} defaultProps={{ quality: "standard" as const, captions: false, only: "" }} />
         <Composition id="FaceLab" component={FaceLab} durationInFrames={30} fps={30} width={1920} height={1080} defaultProps={{ variant: "" }} />
         <Composition id="WeaponsLineup" component={WeaponsLineup} durationInFrames={30} fps={30} width={1920} height={1080} />
         <Composition id="DevShots" component={DevShots} durationInFrames={600} fps={30} width={1920} height={1080} defaultProps={{ id: "", quality: "standard" as const }} />

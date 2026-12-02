@@ -1,0 +1,48 @@
+# Bàn giao: tập b02 "Hà Nội 12/1972" (cập nhật 2/12/2026, khoảng 21:30)
+
+Đọc file này trước khi làm tiếp ở phiên mới. Làm việc trong worktree `.claude/worktrees/battle-3d-prototype-0c7913`
+(nhánh `claude/battle-3d-prototype-0c7913`), **không** phải `main`: `CLAUDE.md`, skill `battle-3d` và toàn bộ code 3D chỉ có ở nhánh này.
+
+## Đọc gì trước
+1. `CLAUDE.md` (worktree), mục "3D battle series", **bảng "Mistakes that came back" R1–R17** (cổng bắt buộc trước khi gửi chủ kênh).
+2. `.claude/skills/battle-3d/SKILL.md`: mục "Air war scenes", "Checkable variety rules", nhật ký lỗi (cả A1–A7).
+3. `episodes/b02-hanoi-1972/outline.md` (dàn ý bản 2, chia 4 phần, 18–20 phút).
+4. `episodes/b02-hanoi-1972/script-p2.md` (lời đọc Phần 2 bản 3, **chủ kênh đã duyệt**, đã thu âm).
+5. `docs/competitor-variety-b02-p2.md` (thực đơn cảnh, cách dựng lại 3:37–4:51), `docs/airdemo-qa-3.md`.
+
+## Quyết định của chủ kênh (đã ghi vào CLAUDE.md, skill, bộ nhớ)
+- Tập 3D dài 18–20 phút, làm thành 4 phần khoảng 5 phút, duyệt từng phần rồi ghép.
+- Lời đọc không ngắt; bản đồ chuyển động luôn đọc hướng đi (có nguồn hoặc ghi "approximate").
+- Máy bay luôn có vệt gió; tên lửa trượt phải đúng diễn biến thật; không lặp cảnh/góc (R15); không chiến phải đối đầu, súng bắn phải thấy mục tiêu
+  (R16); thả bom thì cắt xuống mặt đất (R17).
+- Sau khi gửi bản dựng, nếu chủ kênh chưa xem sau khoảng 5 phút: cho agent kiểm tra + so đối thủ, sửa, rồi mới gửi bản cuối.
+- Không mua ảnh, không xin phép; chỉ tư liệu giấy phép mở.
+
+## Đang ở đâu
+| Việc | Trạng thái |
+|---|---|
+| Nguồn | `sources-vn.md`, `sources-us.md`, `sources-gaps.md`, `sources-routes.md`, `visual-spec.md` (chưa tick "Đã kiểm") |
+| Dàn ý | bản 2 + bảng chia phần; đã qua fact-checker và balance-reviewer (`factcheck-outline-1.md`, `balance-outline-1.md`) |
+| Lời đọc Phần 2 | bản 3 đã duyệt; thu ElevenLabs xong: `assets/audio/b02-p2/` (42 đoạn, ~339 s). Kịch bản gửi máy đọc: `episodes/b02-hanoi-1972/b02-p2/script.md` |
+| Câu chưa thu (chờ nguồn) | dòng 14 (sơ tán 250.000 người), 20 câu 2 (màn hình sĩ quan tác chiến điện tử), 27 câu 2 (dẫn đường mặt đất), 28 (F-4 radar). Có nguồn thì sửa nhãn trong `b02-p2/script.md`, chạy `python3 tools/tts.py episodes/b02-hanoi-1972/b02-p2 --yes` (chỉ đọc đoạn mới) |
+| Phần 2 (composition `B02Part2`) | `remotion/src/episodes/b02/part2/`; bản render mới nhất `remotion/out/b02-part2-720p.mp4` (21:25). **Đang dựng lại** theo thực đơn cảnh: bản 21:05 có 52% cảnh lặp (91 cảnh / 44 kiểu); nhịp hình 66%. Sổ ghi cảnh: `part2/SHOTLOG.md` (`makeShotlog.ts`) |
+| Cảnh mới đã có (lab `AirLab`) | `pursuit`, `reverse`, `gunner-target`, `gunner-reverse` (fighters); `airfield-impact`, `impact-wide` (sky/targets.tsx); 4 cảnh giải thích SA-2; `eb66-jam`, `weasel`, `chaff-corridor`; `phulo-fields`; `miss-real` |
+| Chưa đạt | `yard-impact` (mặt đất kẻ ô, nổ nhỏ: đang sửa, dùng Blender plate); buồng lái B-52 trong (tay áo, mũ: **không dùng**, dùng cảnh ngoài mũi `nose-night`); tay kíp radar mới đặt lên tay quay, quân phục 1972 chưa có nguồn (để tối, quay sau lưng); nhà mái Hà Nội còn vuông |
+| Demo không chiến | `AirDemo` bản 3 (`remotion/out/airdemo-v3-1080.mp4`) chỉ dùng nội bộ |
+
+## Việc tiếp theo
+1. Dựng lại Phần 2 theo `docs/competitor-variety-b02-p2.md` §3–§4 và 7 quy tắc trong skill: lặp ≤ 20%, ≥ 8 kiểu cảnh mới/phút, cảnh chèn không dùng lại
+   component, phát bắn nào cũng thấy mục tiêu, không hai máy bay khác phe bay song song > 1 s, ≥ 2 cảnh mặt đất mỗi lần thả bom, luma ≥ 60, chủ thể ≥ 8%.
+2. Render 720p (`B02Part2Standard`), đo: `python3 tools/pacing_check.py <file>` (chạy từ checkout `main`, công cụ chỉ có ở đó),
+   `python3 tools/flash_check.py <file>`, luma trung vị bằng ffmpeg, âm lượng từng cảnh (nền thấp hơn tiếng chính ≥ 8 dB).
+3. Agent kiểm tra độc lập soát theo R1–R17 + so đối thủ, sửa, rồi mới gửi chủ kênh (720p, `SendUserFile`).
+4. Sau Phần 2: Phần 1 (bàn đàm phán + cất cánh ban ngày; giờ cất cánh Guam 14:51 đêm 1 [sources-routes]), Phần 3 (đêm 3, đêm 26/12 bốn hướng,
+   bức điện Hà Nội kể đúng giờ), Phần 4 (trận Desoto 3 ngày 27/12 có nguồn hai phía [sources-routes DF], hai cách đếm, Paris, CPCMLT, kết).
+
+## Lệnh hay dùng
+```bash
+cd remotion && npx remotion bundle src/index.ts out/bundle-p2
+npx remotion render out/bundle-p2 B02Part2Standard out/b02-part2-std.mp4 --gl=angle --concurrency=4
+npx remotion still out/bundle-p2 AirLab out/stills/x.png --frame=60 --gl=angle --props='{"part":"sky","shot":"yard-impact"}'
+npx tsc --noEmit
+```

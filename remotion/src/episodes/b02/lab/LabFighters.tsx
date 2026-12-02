@@ -9,7 +9,8 @@ import { QUALITY } from "../../../components/battle3d/quality";
 import { SpriteCloud, Particle } from "../../../components/battle3d/sprites";
 import { rng } from "../../../components/battle3d/tex";
 import { FlightPath, flightPose, keyPath, linePath } from "../../../components/battle3d/air/flight";
-import { B52, B52_SPEC } from "../../../components/battle3d/air/b52";
+import { B52, B52_SPEC, ChaffCloud, b52TailGuns } from "../../../components/battle3d/air/b52";
+import { EB66, F105G, JamHaze, F105_STATIONS } from "../../../components/battle3d/air/support";
 import { AIR_LOOK, NightSkyAir, CloudDeck as SkyCloudDeck, Glows, Glow, MOON_1972 } from "../../../components/battle3d/air/sky";
 import {
   MiG21,
@@ -33,6 +34,8 @@ import {
   ExhaustTrail,
   F4_NOZZLES,
   MIG21_NOZZLE,
+  Ribbon,
+  RibbonPt,
 } from "../../../components/battle3d/air/fighters";
 import { maneuver, ManPose, level, breakTurn, jink, ManStep } from "../../../components/battle3d/air/maneuvers";
 
@@ -232,7 +235,7 @@ const Turntable: React.FC<P & { which: "mig" | "f4" }> = ({ which, quality }) =>
           <meshStandardMaterial color="#3A3B3C" roughness={0.85} />
         </mesh>
         <group rotation={[0, ang, 0]} position={[0, 0.4, 0]}>
-          {which === "mig" ? <MiG21 t={t} controls={ctl} ab={0} detail={quality === "standard" ? "standard" : "high"} /> : <F4 t={t} controls={ctl} detail={quality === "standard" ? "standard" : "high"} />}
+          {which === "mig" ? <MiG21 t={t} controls={ctl} ab={0} airflow={false} detail={quality === "standard" ? "standard" : "high"} /> : <F4 t={t} controls={ctl} airflow={false} detail={quality === "standard" ? "standard" : "high"} />}
         </group>
       </Stage>
     </AbsoluteFill>
@@ -304,8 +307,8 @@ const Dogfight: React.FC<P> = ({ quality }) => {
         <OnPathL path={DF.mig} t={t}>
           <MiG21 t={t} ab={1} controls={controlsFromPath(DF.mig, t, { maxBank: DF.mb })} detail={det} />
         </OnPathL>
-        <Vortices path={DF.f4} t={t} tips={F4_TIPS} strength={gl.f4} maxBank={DF.mb} life={0.55} />
-        <Vortices path={DF.mig} t={t} tips={MIG21_TIPS} strength={gl.mig} maxBank={DF.mb} width={0.1} life={0.45} />
+        <Vortices path={DF.f4} t={t} tips={F4_TIPS} strength={gl.f4} maxBank={DF.mb} />
+        <Vortices path={DF.mig} t={t} tips={MIG21_TIPS} strength={gl.mig} maxBank={DF.mb} />
         <GunBurst muzzle={muzzleOn(DF.mig, MIG21_GUN, { maxBank: DF.mb })} t={t} t0={2.4} t1={3.3} color={FIGHTER_SPEC.tracer.soviet} />
       </Stage>
     </AbsoluteFill>
@@ -671,8 +674,8 @@ const BreakShot: React.FC<P> = ({ quality }) => {
         <OnPose p={pm}>
           <MiG21 t={t} ab={1} controls={BRK.mig.controls(t)} detail={det} vapor={BRK.mig.load(t, 4, 6) * 0.6} />
         </OnPose>
-        <Vortices pose={BRK.f4.pose} t={t} tips={[...F4_TIPS, ...F4_FOLDS]} strength={(x) => BRK.f4.load(x)} life={1.8} width={0.08} alpha={0.55} />
-        <Vortices pose={BRK.mig.pose} t={t} tips={MIG21_TIPS} strength={(x) => BRK.mig.load(x)} life={1.4} width={0.07} alpha={0.5} />
+        <Vortices pose={BRK.f4.pose} t={t} tips={[...F4_TIPS, ...F4_FOLDS]} strength={(x) => BRK.f4.load(x)} />
+        <Vortices pose={BRK.mig.pose} t={t} tips={MIG21_TIPS} strength={(x) => BRK.mig.load(x)} />
         <ExhaustTrail pose={BRK.f4.pose} t={t} nozzles={f4Noz} k={0.5} />
       </Stage>
     </AbsoluteFill>
@@ -719,8 +722,8 @@ const RollChaseShot: React.FC<P> = ({ quality }) => {
         <OnPose p={RC.mig.pose(t)}>
           <MiG21 t={t} ab={1} controls={RC.mig.controls(t)} detail={det} fired={t >= RC.tL ? [0] : []} vapor={RC.mig.load(t, 4.3, 6) * 0.6} />
         </OnPose>
-        <Vortices pose={RC.f4.pose} t={t} tips={[...F4_TIPS, ...F4_FOLDS]} strength={(x) => RC.f4.load(x)} life={1.6} width={0.08} alpha={0.5} />
-        <Vortices pose={RC.mig.pose} t={t} tips={MIG21_TIPS} strength={(x) => RC.mig.load(x)} life={1.3} width={0.07} alpha={0.45} />
+        <Vortices pose={RC.f4.pose} t={t} tips={[...F4_TIPS, ...F4_FOLDS]} strength={(x) => RC.f4.load(x)} />
+        <Vortices pose={RC.mig.pose} t={t} tips={MIG21_TIPS} strength={(x) => RC.mig.load(x)} />
         <ExhaustTrail pose={RC.f4.pose} t={t} nozzles={f4Noz} k={0.45} />
         <AirMissile sim={RC.sim} t={t} />
       </Stage>
@@ -775,7 +778,7 @@ const HeadOnShot: React.FC<P> = ({ quality }) => {
         <OnPose p={HO.f4.pose(t)}>
           <F4 t={t} ab={1} controls={HO.f4.controls(t)} detail={det} tanks={false} cone={coneK} />
         </OnPose>
-        <Vortices pose={HO.f4.pose} t={t} tips={[...F4_TIPS, ...F4_FOLDS]} strength={(x) => HO.f4.load(x, 2.5, 5)} life={1.2} width={0.08} />
+        <Vortices pose={HO.f4.pose} t={t} tips={[...F4_TIPS, ...F4_FOLDS]} strength={(x) => HO.f4.load(x, 2.5, 5)} />
         <ExhaustTrail pose={HO.f4.pose} t={t} nozzles={f4Noz} k={0.5} />
         <ExhaustTrail pose={HO.mig.pose} t={t} nozzles={migNoz} k={0.25} />
       </Stage>
@@ -817,7 +820,292 @@ const VaporShot: React.FC<P> = ({ quality }) => {
         <OnPose p={pm}>
           <MiG21 t={t} ab={1} controls={VAP.mig.controls(t)} detail={det} vapor={VAP.mig.load(t, 4.5, 6.4)} />
         </OnPose>
-        <Vortices pose={VAP.mig.pose} t={t} tips={MIG21_TIPS} strength={(x) => VAP.mig.load(x)} life={1.6} width={0.07} alpha={0.6} />
+        <Vortices pose={VAP.mig.pose} t={t} tips={MIG21_TIPS} strength={(x) => VAP.mig.load(x)} />
+      </Stage>
+    </AbsoluteFill>
+  );
+};
+
+// =====================================================================================================================
+// Part 2 support shots (night 1): EB-66 jamming, F-105G Wild Weasels, F-4 chaff corridor. Night, moonlit cloud deck.
+// =====================================================================================================================
+const nightAir = (o: Partial<Look> = {}): Look => ({ ...AIR_LOOK({ moon: MOON_1972, exposure: 1.55, bloom: 0.45 }), ...o });
+
+// ---- eb66-jam: an EB-66 in a gentle orbit above the deck; jamming shown as faint expanding ripples (illustration)
+const EBJ = (() => {
+  const eb = maneuver({ pos: [0, 9000, 0], speed: 200, bank: -0.35 }, [{ dur: 12, n: 1.07 }]);
+  return { eb };
+})();
+const Eb66Shot: React.FC<P> = ({ quality }) => {
+  const frame = useCurrentFrame();
+  const { fps, durationInFrames } = useVideoConfig();
+  const t = frame / fps;
+  const camFn: CamFn = (tt) => {
+    const p = EBJ.eb.pose(tt);
+    const u = tt / 10;
+    const c = chase(p, [-38 + 6 * u, 13 + 2 * u, -40 + 22 * u], 0.25, 0);
+    c.look = p.pos.clone().add(new THREE.Vector3(0, -2, 4).applyQuaternion(p.quat));
+    return { ...c, fov: 44 };
+  };
+  return (
+    <AbsoluteFill>
+      <Stage look={nightAir({ focus: 40 })} cam={{ from: [0, 9000, 0], to: [0, 9000, 0], lookFrom: [0, 9000, 100] }} dur={durationInFrames} quality={QUALITY[quality ?? "high"]}>
+        <NightSkyAir moon={MOON_1972} altitude={9000} />
+        <SkyEnv kind="night" intensity={1} />
+        <CamCtl fn={camFn} />
+        <Rim fn={camFn} t={t} color="#A9B8D4" intensity={1.2} />
+        <SkyCloudDeck base={4200} thick={1100} coverage={0.7} t={t} moon={MOON_1972} />
+        <OnPose p={EBJ.eb.pose(t)}>
+          <EB66 t={t} engineGlow={0.05} />
+        </OnPose>
+        <JamHaze pose={EBJ.eb.pose} t={t} strength={0.05} />
+      </Stage>
+    </AbsoluteFill>
+  );
+};
+
+// ---- weasel: two F-105Gs low over the cloud tops; the lead fires a Shrike, its trail curves down into the deck
+const WSL = (() => {
+  const H = 2150;
+  const lead = maneuver({ pos: [0, H, 0], speed: 245 }, [...level(2.2), { dur: 1.2, n: 1.6 }, { dur: 1, n: 0.7 }, ...level(6)]);
+  const wing = maneuver({ pos: [-90, H + 25, -150], speed: 245 }, [...level(2.6), { dur: 1.2, n: 1.5 }, { dur: 1, n: 0.75 }, ...level(6)]);
+  const tL = 3.1;
+  const pl = lead.pose(tL);
+  const radar: FlightPath = () => new THREE.Vector3(600, 0, 2600 + 9000); // emitter far ahead, under the deck (never shown)
+  const sim = simulateMissile({ t0: tL, pos: new THREE.Vector3(...F105_STATIONS[0].pos).applyQuaternion(pl.quat).add(pl.pos), vel: pl.vel, target: radar, kind: "agm45", boost: 160, burn: 2.8, maxG: 8, tMax: 25, fuse: 1, drop: 0.35 });
+  return { H, lead, wing, tL, sim };
+})();
+const WeaselShot: React.FC<P> = ({ quality }) => {
+  const frame = useCurrentFrame();
+  const { fps, durationInFrames } = useVideoConfig();
+  const t = frame / fps;
+  const camFn: CamFn = (tt) => {
+    // behind and just above the wingman, low over the tops, looking ahead at the lead
+    const pw = WSL.wing.pose(tt), pl = WSL.lead.pose(tt);
+    const c = chase(pw, [-10, 5, -30], 0.3, 0);
+    c.look = pw.pos.clone().lerp(pl.pos, 0.55).add(new THREE.Vector3(0, -12, 0)).add(shake(tt, shakeK(pw), 30));
+    return { ...c, fov: 48 };
+  };
+  return (
+    <AbsoluteFill>
+      <Stage look={nightAir({ focus: 40, near: 2 })} cam={{ from: [0, WSL.H, 0], to: [0, WSL.H, 0], lookFrom: [0, WSL.H, 100] }} dur={durationInFrames} quality={QUALITY[quality ?? "high"]}>
+        <NightSkyAir moon={MOON_1972} altitude={WSL.H} />
+        <SkyEnv kind="night" intensity={1} />
+        <CamCtl fn={camFn} />
+        <Rim fn={camFn} t={t} color="#A9B8D4" intensity={1.2} />
+        <SkyCloudDeck base={1100} thick={900} coverage={0.8} t={t} moon={MOON_1972} />
+        <SpeedField cam={(tt) => camFn(tt).pos} t={t} alpha={0.25} />
+        <OnPose p={WSL.lead.pose(t)}>
+          <F105G t={t} fired={t >= WSL.tL ? [0] : []} />
+        </OnPose>
+        <OnPose p={WSL.wing.pose(t)}>
+          <F105G t={t} />
+        </OnPose>
+        <AirMissile sim={WSL.sim} t={t} night smoke="#B9BCC2" life={10} />
+      </Stage>
+    </AbsoluteFill>
+  );
+};
+
+// ---- chaff-corridor: four F-4s in line abreast sow chaff ahead of the bombers; the corridor stretches to the horizon
+const CHF = (() => {
+  const H = 9700, v = 230;
+  const f4s: FlightPath[] = [-240, -80, 80, 240].map((x) => linePath([x, H, 0], [0, 0, 1], v));
+  const b52: FlightPath = linePath([60, H - 420, -3600], [0, 0, 1], 228);
+  return { H, v, f4s, b52, t0: -32 };
+})();
+const ChaffShot: React.FC<P> = ({ quality }) => {
+  const frame = useCurrentFrame();
+  const { fps, durationInFrames } = useVideoConfig();
+  const t = frame / fps;
+  const camFn: CamFn = (tt) => {
+    // low and behind: under the corridor, a little behind and below a B-52 entering it
+    // low, behind and off to the side: the four corridors run diagonally across the frame toward the horizon
+    // behind, below and to the left of the F-4 flight: the jets read in the upper third, the corridors stream back over the
+    // camera, the moonlit deck fills the lower half (R3)
+    // ahead of the flight, off to the left and a little below, looking back: the jets come past in the foreground and the
+    // four chaff corridors stream out behind them to the horizon; moonlit deck in the lower half
+    const mid = CHF.f4s[1](tt).lerp(CHF.f4s[2](tt), 0.5);
+    const pos = mid.clone().add(new THREE.Vector3(-70, -10, 75));
+    return { pos, look: mid.clone().add(new THREE.Vector3(-40, -35, -700)), fov: 46 };
+  };
+  // soft haze ribbon along each corridor so the strips read as one long glittering cloud (no beads, no hard line)
+  const haze = (path: FlightPath, j: number): RibbonPt[] => {
+    const pts: RibbonPt[] = [];
+    const col = new THREE.Color("#8E9CB6");
+    for (let i = 0; i <= 120; i++) {
+      const te = CHF.t0 + ((t - CHF.t0) * i) / 120;
+      const age = t - te;
+      // chaff drifts with the wind and sinks slowly; the corridor meanders and widens with age
+      const p = path(te).add(new THREE.Vector3(age * 2.2 + Math.sin(te * 0.21 + j) * age * 0.8, -2 - age * 1.0, -8));
+      pts.push({ p, w: 8 + 40 * Math.sqrt(Math.min(age, 30) / 4), a: 0.05 * Math.min(1, age / 2) * (1 - age / 60), c: col, u: te * 0.21 + j });
+    }
+    return pts;
+  };
+  return (
+    <AbsoluteFill>
+      <Stage look={nightAir({ focus: 300, exposure: 2.05 })} cam={{ from: [0, CHF.H, 0], to: [0, CHF.H, 0], lookFrom: [0, CHF.H, 100] }} dur={durationInFrames} quality={QUALITY[quality ?? "high"]}>
+        <NightSkyAir moon={MOON_1972} altitude={CHF.H} />
+        <SkyEnv kind="night" intensity={1} />
+        <CamCtl fn={camFn} />
+        <Rim fn={camFn} t={t} color="#B4C4E0" intensity={1.8} />
+        <SkyCloudDeck base={7700} thick={1200} coverage={0.85} t={t} moon={MOON_1972} />
+        {CHF.f4s.map((pp, i) => (
+          <React.Fragment key={i}>
+            <OnPathL path={pp} t={t}>
+              <F4 t={t} detail="standard" tanks airflow={!FTR_HIDE.has("airflow")} />
+            </OnPathL>
+            {FTR_HIDE.has("chaff") ? null : <ChaffCloud path={pp} t={t} t0={CHF.t0} dur={-CHF.t0 + 10} count={4200} local={[0, -1, -8]} seed={i + 3} size={1600} color="#8A93A6" />}
+            {FTR_HIDE.has("haze") ? null : <Ribbon pts={haze(pp, i)} max={121} noise={1} />}
+          </React.Fragment>
+        ))}
+        {/* B-52 left out: at this distance it is a speck, and b52.tsx draws a short hard diagonal line under it here (QA R6) */}
+        {FTR_HIDE.has("withb52") ? <B52 path={CHF.b52} t={t} engineGlow={0.3} smokeLight={0.35} /> : null}
+      </Stage>
+    </AbsoluteFill>
+  );
+};
+
+// =====================================================================================================================
+// R16 (adversarial geometry): pursuit over the MiG's shoulder, the F-4 crew's view back, the B-52 tail gunner and his target.
+// No hits shown (disputed claims).
+// =====================================================================================================================
+const PUR = (() => {
+  const H = 8500;
+  const f4 = maneuver({ pos: [0, H, 0], speed: 235 }, [...level(3.4), ...breakTurn(1, 6.8, 3, false)]); // breaks right, into the MiG
+  // MiG: from behind, low and to the F-4's right; lag pursuit (nose behind the target) then pulls lead, overshoots the break
+  const mig = maneuver({ pos: [-60, H - 110, -480], speed: 370, climb: 0.09, heading: 0.06 }, [
+    { dur: 1.2, n: 1 },
+    { dur: 0.5, roll: -0.5, n: 1.5 },
+    { dur: 1.7, n: 2.2 },
+    { dur: 0.4, roll: 0.9, n: 2 },
+    { dur: 3, n: 4 },
+  ]);
+  return { H, f4, mig };
+})();
+const nightLook = (o: Partial<Look> = {}) => nightAir({ focus: 40, exposure: 2.1, ...o });
+const PursuitShot: React.FC<P> = ({ quality }) => {
+  const frame = useCurrentFrame();
+  const { fps, durationInFrames } = useVideoConfig();
+  const t = frame / fps;
+  const det = quality === "standard" ? "standard" : "high";
+  const camFn: CamFn = (tt) => {
+    // over the MiG pilot's shoulder; the F-4 ahead, small, growing; horizon follows half the MiG's bank
+    const pm = PUR.mig.pose(tt), pf = PUR.f4.pose(tt);
+    const c = chase(pm, [-2.2, 2.0, -10], 0.5, 0);
+    c.look = pf.pos.clone().lerp(pm.pos, 0.12).add(shake(tt, shakeK(pm), 30));
+    return { ...c, fov: 32 };
+  };
+  return (
+    <AbsoluteFill>
+      <Stage look={nightLook({ near: 0.5, far: 60000 })} cam={{ from: [0, PUR.H, 0], to: [0, PUR.H, 0], lookFrom: [0, PUR.H, 100] }} dur={durationInFrames} quality={QUALITY[quality ?? "high"]}>
+        <NightSkyAir moon={MOON_1972} altitude={PUR.H} />
+        <SkyEnv kind="night" intensity={1} />
+        <CamCtl fn={camFn} />
+        <Rim fn={camFn} t={t} color="#B4C4E0" intensity={1.6} />
+        <SkyCloudDeck base={5200} thick={1200} coverage={0.75} t={t} moon={MOON_1972} />
+        <SpeedField cam={(tt) => camFn(tt).pos} t={t} alpha={0.18} />
+        <OnPose p={PUR.f4.pose(t)}>
+          <F4 t={t} ab={t > 3.4 ? 1 : 0.2} controls={PUR.f4.controls(t)} detail={det} tanks={false} vapor={PUR.f4.load(t, 4.5, 7)} speed={PUR.f4.pose(t).speed} />
+        </OnPose>
+        <OnPose p={PUR.mig.pose(t)}>
+          <MiG21 t={t} ab={1} controls={PUR.mig.controls(t)} detail={det} vapor={PUR.mig.load(t, 4.5, 7) * 0.6} speed={PUR.mig.pose(t).speed} />
+        </OnPose>
+        <Vortices pose={PUR.f4.pose} t={t} tips={[...F4_TIPS, ...F4_FOLDS]} strength={(x) => PUR.f4.load(x)} baseline={0} />
+      </Stage>
+    </AbsoluteFill>
+  );
+};
+const ReverseShot: React.FC<P> = ({ quality }) => {
+  const frame = useCurrentFrame();
+  const { fps, durationInFrames } = useVideoConfig();
+  const t = frame / fps;
+  const det = quality === "standard" ? "standard" : "high";
+  const camFn: CamFn = (tt) => {
+    // the back-seater's eyes, looking back over the right shoulder at the MiG closing from behind-low; canopy frame in front
+    const pf = PUR.f4.pose(tt), pm = PUR.mig.pose(tt);
+    const pos = new THREE.Vector3(-0.18, 1.02, 2.55).applyQuaternion(pf.quat).add(pf.pos);
+    const up = Y.clone().applyQuaternion(pf.quat);
+    const look = pm.pos.clone().lerp(new THREE.Vector3(-6, -2, -30).applyQuaternion(pf.quat).add(pf.pos), 0.35);
+    return { pos, look: look.add(shake(tt, shakeK(pf) * 0.6, 8)), up, fov: 62 };
+  };
+  return (
+    <AbsoluteFill>
+      <Stage look={nightLook({ near: 0.08, far: 40000, focus: 200 })} cam={{ from: [0, PUR.H, 0], to: [0, PUR.H, 0], lookFrom: [0, PUR.H, 100] }} dur={durationInFrames} quality={QUALITY[quality ?? "high"]}>
+        <NightSkyAir moon={MOON_1972} altitude={PUR.H} />
+        <SkyEnv kind="night" intensity={1} />
+        <CamCtl fn={camFn} />
+        <SkyCloudDeck base={5200} thick={1200} coverage={0.75} t={t} moon={MOON_1972} />
+        <OnPose p={PUR.f4.pose(t)}>
+          <F4 t={t} ab={t > 3.4 ? 1 : 0.2} controls={PUR.f4.controls(t)} detail={det} tanks={false} pilots={false} speed={PUR.f4.pose(t).speed} />
+        </OnPose>
+        <OnPose p={PUR.mig.pose(t)}>
+          <MiG21 t={t} ab={1} controls={PUR.mig.controls(t)} detail={det} speed={PUR.mig.pose(t).speed} />
+        </OnPose>
+      </Stage>
+    </AbsoluteFill>
+  );
+};
+
+// ---- gunner-target / gunner-reverse: a MiG closes on a B-52 from astern-low; the tail guns fire at it (lagging, the
+//      tracers pass behind); it breaks away. Same clock in both shots: cut between them.
+const GUN = (() => {
+  const H = 10000, v = 230;
+  const b52 = linePath([0, H, 0], [0, 0, 1], v);
+  const mig = maneuver({ pos: [55, H - 210, -720], speed: 310, climb: 0.15 }, [{ dur: 3.6, n: 1 }, { dur: 0.45, roll: 2.6, n: 0.4 }, { dur: 3, n: 5.5, acc: -20 }]);
+  const bursts: [number, number][] = [
+    [1.4, 1.1],
+    [3.0, 1.3],
+  ];
+  return { H, b52, mig, bursts };
+})();
+/** One tail gun as a GunBurst muzzle (world frame), aimed ~0.3 s behind the attacker: the stream trails it, no hit. */
+const tailMuzzle = (gi: number) => (tt: number) => {
+  const bp = flightPose(GUN.b52, tt);
+  const pos = new THREE.Vector3(...b52TailGuns()[gi]).applyQuaternion(bp.quat).add(bp.pos);
+  const dir = GUN.mig.pose(tt - 0.3).pos.add(new THREE.Vector3(0, -6, 0)).sub(pos).normalize();
+  return { pos, dir, vel: bp.vel };
+};
+const GunnerShot: React.FC<P & { reverse?: boolean }> = ({ quality, reverse }) => {
+  const frame = useCurrentFrame();
+  const { fps, durationInFrames } = useVideoConfig();
+  const t = frame / fps;
+  const det = quality === "standard" ? "standard" : "high";
+  const camFn: CamFn = (tt) => {
+    const bp = flightPose(GUN.b52, tt);
+    const pm = GUN.mig.pose(tt);
+    if (!reverse) {
+      // from the tail turret, looking aft and a little down: the attacker comes up from astern-low
+      // just aft of the turret (behind the gun muzzles), looking aft and a little down
+      const pos = new THREE.Vector3(5.5, 3.5, -25.5).applyQuaternion(bp.quat).add(bp.pos); // beside and above the turret, clear of the gun line
+      const look = pm.pos.clone().lerp(new THREE.Vector3(0, -40, -400).applyQuaternion(bp.quat).add(bp.pos), 0.08);
+      return { pos, look, fov: 16 }; // long lens: the attacker reads (R3) with the tracer stream converging on it
+    }
+    // beside the attacker, looking forward at the B-52's tail: the tracers come back at the camera
+    // behind and left of the attacker: the MiG in the right foreground, the B-52's tail ahead, tracers coming back at us
+    const pos = new THREE.Vector3(6, 2.5, -15).applyQuaternion(pm.quat).add(pm.pos);
+    const look = bp.pos.clone().add(new THREE.Vector3(0, 0, -25)).lerp(pm.pos, 0.25);
+    return { pos, look: look.add(shake(tt, shakeK(pm), 30)), fov: 44 };
+  };
+  return (
+    <AbsoluteFill>
+      <Stage look={nightLook({ near: 0.3, far: 60000, focus: 300 })} cam={{ from: [0, GUN.H, 0], to: [0, GUN.H, 0], lookFrom: [0, GUN.H, 100] }} dur={durationInFrames} quality={QUALITY[quality ?? "high"]}>
+        <NightSkyAir moon={MOON_1972} altitude={GUN.H} />
+        <SkyEnv kind="night" intensity={1} />
+        <CamCtl fn={camFn} />
+        <SkyCloudDeck base={5500} thick={1200} coverage={0.75} t={t} moon={MOON_1972} />
+        {/* looking aft from the tail we would sit inside the B-52's own contrails: off for that view only */}
+        <B52 path={GUN.b52} t={t} engineGlow={0.3} smokeLight={0.35} contrails={reverse ? undefined : false} />
+        {/* four .50 guns: thin tracer streaks (GunBurst) instead of b52.tsx TailGunFire, whose rods read thick near the lens */}
+        {[0, 1, 2, 3].flatMap((gi) =>
+          GUN.bursts.map(([b0, bd], bi) => (
+            <GunBurst key={gi * 10 + bi} muzzle={tailMuzzle(gi)} t={t} t0={b0 + gi * 0.03} t1={b0 + bd} color={FIGHTER_SPEC.tracer.us} rate={7} mv={870} life={2.2} streak={22} width={0.03} seed={gi * 7 + bi} smoke={false} />
+          )),
+        )}
+        <OnPose p={GUN.mig.pose(t)}>
+          <MiG21 t={t} ab={1} controls={GUN.mig.controls(t)} detail={det} speed={GUN.mig.pose(t).speed} vapor={GUN.mig.load(t, 4.5, 7) * 0.5} />
+        </OnPose>
+        {reverse ? null : <Vortices pose={GUN.mig.pose} t={t} tips={MIG21_TIPS} strength={(x) => GUN.mig.load(x)} />}
       </Stage>
     </AbsoluteFill>
   );
@@ -833,6 +1121,13 @@ export const LabFighters: React.FC<P> = ({ shot: shot0 = "turntable-mig", qualit
   if (shot === "afterburner") return <AfterburnerShot quality={quality} />;
   if (shot === "mig-takeoff") return <TakeoffShot quality={quality} />;
   if (shot === "break") return <BreakShot quality={quality} />;
+  if (shot === "eb66-jam") return <Eb66Shot quality={quality} />;
+  if (shot === "pursuit") return <PursuitShot quality={quality} />;
+  if (shot === "reverse") return <ReverseShot quality={quality} />;
+  if (shot === "gunner-target") return <GunnerShot quality={quality} />;
+  if (shot === "gunner-reverse") return <GunnerShot quality={quality} reverse />;
+  if (shot === "weasel") return <WeaselShot quality={quality} />;
+  if (shot === "chaff-corridor") return <ChaffShot quality={quality} />;
   if (shot === "roll-chase") return <RollChaseShot quality={quality} />;
   if (shot === "head-on-pass") return <HeadOnShot quality={quality} />;
   if (shot === "vapor") return <VaporShot quality={quality} />;

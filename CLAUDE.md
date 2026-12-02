@@ -97,6 +97,13 @@ The owner wants visuals that are **detailed, beautiful, with smooth motion**; "s
   **Narration is almost continuous** (owner, 2/12/2026): every scene has explanation or storytelling; never more than ~4 s of only picture
   and sound effects, except deliberate pauses ≤ 3 s around a big explosion or a chapter card. Write the script from the shot list, and measure each
   sentence's length against its scene's length before recording.
+  **Narration never stops (owner, 2/12/2026):** when the voice is not telling history, it describes what the picture shows: what is
+  happening in the 3D scene, who is where, what comes next. **Every moving map is narrated with directions** (e.g. "the bombers come in
+  from the northwest, over the Tam Đảo ridge, turn left over the city and leave to the southwest"): name the direction, the landmarks
+  passed and the turn, so the map adds detail instead of running silent. Directions on maps must come from a source (route maps, after-action
+  accounts) or be labelled approximate.
+- **Episode length and production (owner, 2/12/2026):** 3D episodes run **18–20 minutes**, built and reviewed as **3–4 parts of ~5 minutes**
+  each (own composition, render and review), fixed part by part, then joined into one video.
   Export loudness normalised to −14 LUFS (`ffmpeg loudnorm`). Sound effects are self-synthesised (`tools/battle_sfx.py`).
 - **Check stills before rendering, at the start, middle and end of every scene, plus one close-up of a figure** (composition `TroopLineup`). Bugs already met,
   to check every time:
@@ -133,6 +140,9 @@ These were already known (rules above, SKILL error log) and still reappeared in 
 | R12 | Sound mix upside down | background drone louder than the key event | 4-layer sound in SKILL | beds ≥ 8 dB under accents; measure per shot with ffmpeg |
 | R13 | Briefing agents without the history | builder/director briefs did not force reading the error log | "record lessons in the skill" | every brief to a 3D builder/director names: this table, SKILL error log, SKILL "Air war scenes"; the agent confirms each gate in its report |
 | R14 | Sending to the owner before an internal check | v1 demo went out before QA | owner's rule: internal QA + competitor comparison first | checker agent reviews every render against this table and competitors BEFORE the owner sees it |
+| R15 | Same shot or same angle reused; cutaways that repeat earlier pictures | Part 2: radar scope, launcher getting ready, B-52 shots reused many times from the same angle (owner, 2/12/2026) | owner: "nothing fresh" | keep a shot log per part: no clip reused; a recurring subject (scope, launcher, cell) must come back with a NEW angle, lens, lighting or moment; cutaways added for pacing must be new pictures |
+| R16 | Combat that does not read as combat | fighters flying side by side like wingmen; tail gunner firing at nothing (Part 2, 4:00–4:10) | "Actions must match what people actually did" | adversarial geometry: attacker behind/closing on the target, defender turning into the threat, head-on passes; any gun or missile fire shows what it is fired at (target in frame or in the reverse shot); disputed hits still not shown |
+| R17 | Bombing shown only from above | bomb string falls, then cloud flashes (Part 2, 4:36) | owner: cut to the ground | after bombs fall, cut to the ground target (airfield, rail yard) at night: the bomb string walking across it, fires, dust; no people, no bodies |
 
 ## Channel safety (monetisation, copyright, reports)
 War-history channels are prone to limited ads, copyright claims and mass reporting. Every episode must comply:

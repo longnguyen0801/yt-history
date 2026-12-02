@@ -10,7 +10,7 @@ import { B52, B52Contrails, B52FireTrail, ChaffCloud, TailGunFire, b52EngineExit
 import { F4, MiG21, OnPath } from "../../../components/battle3d/air/fighters";
 import { CloudDeck, LightEvent, NightSkyAir, Glows, Glow, lightLevel } from "../../../components/battle3d/air/sky";
 import { HanoiNight, Fire, fireEvents } from "../../../components/battle3d/air/hanoi";
-import { SamLaunch, samLayout, samTrajectory, SamShotOpts, FlakBarrage, SamTraj } from "../../../components/battle3d/air/sam";
+import { SamLaunch, samLayout, samTrajectory, SamShotOpts, FlakBarrage, SamTraj, samMiss, SamTarget } from "../../../components/battle3d/air/sam";
 import { PoseCam, CamPose, chaseCam } from "../../../components/battle3d/air/camera";
 import { ALT, DUMMY, MOON, MOON_DIR, MoonLights, SPEED, airLook, rel, relQ, smooth, useT, Chute, clamp01, NightEnv } from "./kit";
 
@@ -73,10 +73,15 @@ const Glints: React.FC<{ paths: FlightPath[]; t: number; minPx?: number; k?: num
 
 // =================================================================================================================
 // 1. Title: skimming the moonlit cloud tops (no aircraft yet)
-export const ShotTitle: React.FC<{ dur: number }> = ({ dur }) => {
+export const ShotTitle: React.FC<{ dur: number; v?: number }> = ({ dur, v = 0 }) => {
   const t = useT();
   const top = DECK.base + DECK.thick;
   const cam = (tt: number): CamPose => {
+    if (v === 1) {
+      // v1 (closing): low over the tops looking back west, rising slowly toward the dark horizon the next wave comes from
+      const pos = new THREE.Vector3(-400 + 30 * tt, top + 90 + 12 * tt, -2000 + 150 * tt);
+      return { pos, look: pos.clone().add(new THREE.Vector3(-2600, 260, 2400)), fov: 46 };
+    }
     const pos = new THREE.Vector3(800 - 40 * tt, top + 140, 6000 - 170 * tt);
     return { pos, look: pos.clone().add(new THREE.Vector3(1600, -420, -3000)), fov: 52, roll: 0.025 * Math.sin(tt * 0.5) };
   };
@@ -89,13 +94,18 @@ export const ShotTitle: React.FC<{ dur: number }> = ({ dur }) => {
 };
 
 // 2. Wide: a small 3-ship cell crossing the cloud sea
-export const ShotCellWide: React.FC<{ dur: number }> = ({ dur }) => {
+export const ShotCellWide: React.FC<{ dur: number; v?: number }> = ({ dur, v = 0 }) => {
   const t = useT(20);
   const cam = (tt: number): CamPose => {
     const p = CELL[1](tt);
     const side = new THREE.Vector3(Math.cos(HEAD), 0, Math.sin(HEAD));
-    const pos = p.clone().addScaledVector(side, -3600).setY(DECK.base + DECK.thick + 260).addScaledVector(new THREE.Vector3(...DIR), 600 - 40 * (tt - 20));
-    return { pos, look: p.clone().add(new THREE.Vector3(0, -900, 0)).addScaledVector(new THREE.Vector3(...DIR), 300), fov: 30 };
+    const pos = p.clone().addScaledVector(side, -3000).setY(DECK.base + DECK.thick + 260).addScaledVector(new THREE.Vector3(...DIR), 600 - 40 * (tt - 20));
+    if (v === 1) {
+      // v1: from straight below the cell, long lens up into the dark sky: three moonlit shapes and their trails overhead
+      const q = CELL[1](tt);
+      return { pos: q.clone().add(new THREE.Vector3(0, -800, 0)).addScaledVector(new THREE.Vector3(...DIR), -350 + 30 * (tt - 20)), look: q.clone().addScaledVector(new THREE.Vector3(...DIR), -300), fov: 34 };
+    }
+    return { pos, look: p.clone().add(new THREE.Vector3(0, -900, 0)).addScaledVector(new THREE.Vector3(...DIR), 300), fov: 22 };
   };
   const lead = flightPose(LEAD, t).pos;
   return (
@@ -110,11 +120,12 @@ export const ShotCellWide: React.FC<{ dur: number }> = ({ dur }) => {
 };
 
 // 3. Chase: above and behind #3, the rest of the cell ahead
-export const ShotChase: React.FC<{ dur: number }> = ({ dur }) => {
+export const ShotChase: React.FC<{ dur: number; v?: number }> = ({ dur, v = 0 }) => {
   const t = useT(24);
   const p3 = CELL_T[2];
   const cam = (tt: number): CamPose => {
     const k = (tt - 24) / (dur / 30);
+    if (v === 1) return { pos: rel(p3, tt, [30 - 8 * k, -22, -120 + 20 * k]), look: rel(p3, tt, [0, 4, 60]), fov: 36 }; // v1: low behind-below, belly and engines against the sky
     return { pos: rel(p3, tt, [-48 + 12 * k, 14, -110 + 16 * k]), look: rel(p3, tt, [240, -10, 700]), fov: 42, roll: 0.1 * Math.sin((tt - 24) * 0.9) };
   };
   return (
@@ -128,10 +139,11 @@ export const ShotChase: React.FC<{ dur: number }> = ({ dur }) => {
 };
 
 // 4. Side tracking: the lead, close, from ahead-right sliding back along the fuselage
-export const ShotSide: React.FC<{ dur: number }> = ({ dur }) => {
+export const ShotSide: React.FC<{ dur: number; v?: number }> = ({ dur, v = 0 }) => {
   const t = useT(30);
   const cam = (tt: number): CamPose => {
     const k = (tt - 30) / (dur / 30);
+    if (v === 1) return { pos: rel(LEAD, tt, [40 - 10 * k, 32, 95 - 10 * k]), look: rel(LEAD, tt, [0, -6, -40]), fov: 40 }; // v1: high front quarter, the cell behind over the deck
     return { pos: rel(LEAD, tt, [-50 + 5 * k, 9 - 2 * k, 40 - 30 * k]), look: rel(LEAD, tt, [6, -2, -14 - 6 * k]), fov: 46 };
   };
   return (
@@ -219,7 +231,7 @@ const launchAt = (i: number, target: FlightPath, burstAt: number, miss: V3, seed
 };
 // engagement clock (world seconds): the miss bursts at 38 s behind #3; the hit bursts at 52 s beside #2
 const ENG = (() => {
-  const miss = launchAt(1, ENG_CELL[2], 38, [-60, 120, 380], 2, { wobble: 0.08 });
+  const miss = launchAt(1, ENG_CELL[2], 38, [-60, 120, 380], 2, samMiss(ENG_CELL[2] as SamTarget, { passDist: 70, side: "above", fuze: "late" }));
   const hit = launchAt(0, ENG_CELL[1], 52, [32, -22, -10], 1);
   const extra = [launchAt(4, ENG_CELL[0], 44, [-200, 160, 500], 3, { wobble: 0.1 }), launchAt(5, ENG_CELL[2], 47, [160, -140, 420], 4, { wobble: 0.12 })];
   return { miss, hit, extra, hitT: 52 };
@@ -375,7 +387,7 @@ export const ShotCockpitExt: React.FC<{ dur: number }> = ({ dur }) => {
 // Tail gunner: four .50s firing rearward, no target and no hit drawn (the claim is disputed)
 export const ShotTailGun: React.FC<{ dur: number }> = ({ dur }) => {
   const t = useT(0);
-  const bursts: [number, number][] = [[0.5, 1.2], [2.6, 1.6]];
+  const bursts: [number, number][] = [[0.5, 0.8], [2.4, 0.9]];
   const aim = (s: number): V3 => [0.12 * Math.sin(s * 0.45 + 0.5), 0.07 + 0.04 * Math.sin(s * 0.7), -1];
   const cam = (tt: number): CamPose => {
     const k = tt / (dur / 30);
@@ -401,12 +413,12 @@ const HIT_LOCAL = (() => {
   return [e[0], e[1] + 0.2, e[2] + 1.8] as V3;
 })();
 /** Readable proximity burst: a soft glow ≥ `px` pixels, rises over 0.15 s (flash safety) and fades over ~0.8 s. */
-const BurstGlow: React.FC<{ at: V3 | null; t0: number; t: number; px?: number }> = ({ at, t0, t, px = 16 }) => {
+const BurstGlow: React.FC<{ at: V3 | null; t0: number; t: number; px?: number; size?: number }> = ({ at, t0, t, px = 16, size = 30 }) => {
   if (!at) return null;
   const a = t - t0;
   if (a < 0 || a > 3) return null;
   const k = Math.min(1, a / 0.15) * Math.exp(-Math.max(0, a - 0.15) / 0.7);
-  return <Glows items={[{ p: at, size: 30, color: new THREE.Color("#FFD9A6"), intensity: 3.2 * k, minPx: px * (0.6 + 0.4 * k), core: 0.6 }]} max={1} />;
+  return <Glows items={[{ p: at, size, color: new THREE.Color("#FFD9A6"), intensity: 3.2 * k, minPx: px * (0.6 + 0.4 * k), core: 0.6 }]} max={1} />;
 };
 
 // 10a. The missile that will hit: side-on, it climbs out of the deck toward the cell (the cell in the upper frame)
@@ -450,7 +462,7 @@ export const ShotBurstWide: React.FC<{ dur: number }> = ({ dur }) => {
       <Glints paths={ENG_CELL} t={t} />
       <SamTrails list={[ENG.hit]} t={t} light={1} />
       <BurstGlow at={ENG.hit.tr.burst} t0={ENG.hitT} t={t} px={24} />
-      {fire > 0 ? <B52FireTrail path={ENG_CELL[1]} t={t} local={HIT_LOCAL} fire={fire} t0={ENG.hitT + 0.2} smokeLight={0.5} light={0.4} /> : null}
+      {fire > 0 ? <B52FireTrail vapour={[HIT_LOCAL[0], HIT_LOCAL[1] + 0.9, HIT_LOCAL[2] - 3]} path={ENG_CELL[1]} t={t} local={HIT_LOCAL} fire={fire} t0={ENG.hitT + 0.2} smokeLight={0.5} light={0.4} /> : null}
     </Air>
   );
 };
@@ -480,7 +492,7 @@ export const ShotFalling: React.FC<{ dur: number }> = ({ dur }) => {
       <MoonLights at={FALL(t)} keyI={1.2} box={80} />
       <Env t={t} lights={ENG_LIGHTS} coverage={0.7} seed={14} />
       <B52 path={FALL} t={t} poseOpts={FALL_OPTS} camoSeed={8} engineGlow={0.1} />
-      <B52FireTrail path={FALL} t={t} local={HIT_LOCAL} fire={fire} poseOpts={FALL_OPTS} t0={ENG.hitT + 0.2} smokeLight={0.5} light={0.5} />
+      <B52FireTrail vapour={[HIT_LOCAL[0], HIT_LOCAL[1] + 0.9, HIT_LOCAL[2] - 3]} path={FALL} t={t} local={HIT_LOCAL} fire={fire} poseOpts={FALL_OPTS} t0={ENG.hitT + 0.2} smokeLight={0.5} light={0.5} />
       {[ENG_CELL[0], ENG_CELL[2]].map((p, i) => (
         <React.Fragment key={i}>
           <B52 path={p} t={t} camoSeed={1 + 14 * i} engineGlow={0.1} />
@@ -497,8 +509,9 @@ export const ShotChutes: React.FC<{ dur: number }> = ({ dur }) => {
   const c0 = ENG_CELL[1](ENG.hitT + 8).add(new THREE.Vector3(200, -1800, 0));
   const chute = (k: number) => c0.clone().add(new THREE.Vector3(k * 240 + 3 * (t - 60), -6 * (t - 60) - k * 120, k * 90));
   const cam = (tt: number): CamPose => {
-    const pos = c0.clone().add(new THREE.Vector3(-520 + 6 * (tt - 68), 120 - 3 * (tt - 68), 420 - 10 * (tt - 68)));
-    return { pos, look: c0.clone().add(new THREE.Vector3(120, -60, -40)), fov: 34 };
+    // from below the canopies, looking up: pale chutes against the dark sky, the smoke trail beyond
+    const pos = c0.clone().add(new THREE.Vector3(-420 + 6 * (tt - 68), -260 - 3 * (tt - 68), 380 - 10 * (tt - 68)));
+    return { pos, look: c0.clone().add(new THREE.Vector3(120, 0, -40)), fov: 36 };
   };
   return (
     <Air dur={dur} exposure={1.35}>
@@ -507,7 +520,8 @@ export const ShotChutes: React.FC<{ dur: number }> = ({ dur }) => {
       <Env t={t} lights={ENG_LIGHTS} coverage={0.72} seed={15} />
       <Chute pos={chute(0)} open={1} swing={0.08 * Math.sin(t * 0.9)} scale={2.2} />
       <Chute pos={chute(1)} open={1} swing={0.08 * Math.sin(t * 0.8 + 1.3)} scale={2.2} />
-      <B52FireTrail path={FALL} t={t} local={HIT_LOCAL} fire={0.9} poseOpts={FALL_OPTS} t0={ENG.hitT + 0.2} smokeLight={0.5} light={0.3} />
+      <Chute pos={chute(0.5).add(new THREE.Vector3(40, 110, -40))} open={1} swing={0.08 * Math.sin(t * 0.7 + 2.1)} scale={2.2} />
+      <B52FireTrail vapour={[HIT_LOCAL[0], HIT_LOCAL[1] + 0.9, HIT_LOCAL[2] - 3]} path={FALL} t={t} local={HIT_LOCAL} fire={0.9} poseOpts={FALL_OPTS} t0={ENG.hitT + 0.2} smokeLight={0.5} light={0.3} />
       <B52 path={FALL} t={t} poseOpts={FALL_OPTS} camoSeed={8} />
     </Air>
   );

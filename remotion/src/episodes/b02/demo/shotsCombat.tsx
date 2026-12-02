@@ -8,6 +8,7 @@ import { V3 } from "../../../components/battle3d/Stage";
 import { FlightPath, flightPose, keyPath, linePath } from "../../../components/battle3d/air/flight";
 import { F4, MiG21, OnPath, Vortices, SpeedField, AirMissile, simulateMissile, MIG21_TIPS, F4_TIPS, MIG21_STATIONS, controlsFromPath } from "../../../components/battle3d/air/fighters";
 import { CamPose, PoseCam, chaseCam } from "../../../components/battle3d/air/camera";
+import { Maneuver, maneuver, level, breakTurn } from "../../../components/battle3d/air/maneuvers";
 import { Air, Env, Glints, BurstGlow, DECK } from "./shotsAir";
 import { CloudWisps } from "../../../components/battle3d/air/sky";
 import { MoonLights, NightEnv, clamp01, useT } from "./kit";
@@ -71,7 +72,7 @@ export const ShotMigClimb: React.FC<{ dur: number }> = ({ dur }) => {
   const eye = new THREE.Vector3(70, TOP + 40, 420);
   const cam = (tt: number): CamPose => {
     const p = CLIMB(tt + 0.06);
-    return { pos: eye.clone().add(new THREE.Vector3(0, 6 * tt, 0)), look: p, fov: 56 };
+    return { pos: eye.clone().add(new THREE.Vector3(0, 6 * tt, 0)), look: p, fov: 42 };
   };
   return (
     <Fight dur={dur} t={t} at={CLIMB(t)} cam={cam}>
@@ -103,7 +104,7 @@ export const ShotMigChase: React.FC<{ dur: number }> = ({ dur }) => {
 
 // C4. Head-on: from behind the F-4, the MiG grows and flashes past ~25 m off; the camera whip-pans after it
 const HO_F4 = linePath([0, HI, 0], [0, 0, 1], 250);
-const HO_MIG = linePath([26, HI + 12, 250 * 1.6 + 290 * 1.6], [0, 0, -1], 290);
+const HO_MIG = linePath([-12, HI + 6, 250 * 1.6 + 290 * 1.6], [0, 0, -1], 290);
 export const ShotHeadOn: React.FC<{ dur: number }> = ({ dur }) => {
   const t = useT(0);
   const cam = (tt: number): CamPose => {
@@ -131,22 +132,39 @@ const BREAK: FlightPath = (t) => {
   const th = 0.2 + w * t;
   return new THREE.Vector3(R5 * Math.cos(th), HI - 30 * t, R5 * Math.sin(th));
 };
-export const ShotBreak: React.FC<{ dur: number }> = ({ dur }) => {
-  const t = useT(0.6);
-  const cam = (tt: number): CamPose => {
-    const p = flightPose(BREAK, tt, { maxBank: MB });
-    const fwd = p.vel.clone().normalize();
-    const radial = new THREE.Vector3(p.pos.x, 0, p.pos.z).normalize();
-    const pos = p.pos.clone().addScaledVector(radial, -30).add(new THREE.Vector3(0, 9, 0)).addScaledVector(fwd, 14 - 6 * (tt - 0.6));
-    return { pos, look: p.pos.clone().addScaledVector(fwd, -3), fov: 50 };
-  };
+// maneuver library (air/maneuvers.ts): level 0.7 s, then a left break (snap roll ~81°, 6.5 g pull), so the roll and the pull
+// both happen on screen. Camera: LAGGED chase (0.3 s behind), level, looking at the jet: it rolls and slides in the frame.
+const BRK = maneuver({ pos: [0, HI, 0], heading: 0, speed: 250 }, [...level(0.7), ...breakTurn(-1, 6.5, 3, false)]);
+const lagCam = (m: Maneuver, back: number, up: number, side: number, lag: number, fov: number) => (tt: number): CamPose => {
+  const a = m.pose(tt - lag), b = m.pose(tt);
+  const hd = a.vel.clone().setY(0).normalize();
+  const left = new THREE.Vector3(0, 1, 0).cross(hd);
+  const pos = a.pos.clone().addScaledVector(hd, -back).addScaledVector(left, side).add(new THREE.Vector3(0, up, 0));
+  return { pos, look: b.pos.clone().addScaledVector(b.vel.clone().normalize(), 8), fov };
+};
+const ManFighter: React.FC<{ kind: "mig" | "f4"; m: Maneuver; t: number; ab?: number }> = ({ kind, m, t, ab = 0 }) => {
+  const p = m.pose(t);
+  const load = m.load(t);
   return (
-    <Fight dur={dur} t={t} at={BREAK(t)} cam={cam}>
-      <PoseCam pose={cam} t0={0.6} shake={0.45} />
-      <Fighter kind="f4" path={BREAK} t={t} ab={0.8} />
+    <>
+      <group position={p.pos} quaternion={p.quat}>
+        {kind === "mig" ? <MiG21 t={t} ab={ab} detail="high" vapor={0.45 * load} controls={m.controls(t)} /> : <F4 t={t} ab={ab} detail="high" tanks={false} vapor={0.45 * load} controls={m.controls(t)} />}
+      </group>
+      <Vortices pose={(tt) => m.pose(tt)} t={t} tips={kind === "mig" ? MIG21_TIPS : F4_TIPS} strength={(tt) => m.load(tt)} life={0.6} width={0.08} alpha={0.28} />
+    </>
+  );
+};
+export const ShotBreak: React.FC<{ dur: number }> = ({ dur }) => {
+  const t = useT(0);
+  const cam = lagCam(BRK, 22, -6, -6, 0.12, 36); // from slightly below: the jet against the night sky
+  return (
+    <Fight dur={dur} t={t} at={BRK.pose(t).pos} cam={cam}>
+      <PoseCam pose={cam} shake={0.45} />
+      <ManFighter kind="f4" m={BRK} t={t} ab={0.8} />
     </Fight>
   );
 };
+void BREAK;
 
 // C6. The MiG turning hard after it (behind the MiG, the F-4 across the circle)
 const R6 = 1050;
@@ -186,7 +204,7 @@ const SC_MIG: FlightPath = (t) => new THREE.Vector3(-300 * Math.sin(0.85 * t - 0
 export const ShotScissorsWide: React.FC<{ dur: number }> = ({ dur }) => {
   const t = useT(1);
   const cam = (tt: number): CamPose => {
-    const c = chaseCam(SC_MIG, tt, [-70, 25, -170], { fov: 42, lookAhead: 260, lag: 0.6 });
+    const c = chaseCam(SC_MIG, tt, [-40, 16, -110], { fov: 40, lookAhead: 200, lag: 0.6 });
     c.roll = 0.04 * Math.sin(tt * 1.3);
     return c;
   };
@@ -229,7 +247,7 @@ const F_ROLL = (t: number) => 0.9 * THREE.MathUtils.smoothstep(t, 1.5, 2.0) * (1
 const R3S = (() => {
   const p = flightPose(F_MIG, FIRE_T);
   const st = new THREE.Vector3(...MIG21_STATIONS[0].pos).applyQuaternion(p.quat).add(p.pos);
-  return simulateMissile({ t0: FIRE_T, pos: st, vel: p.vel, target: F_F4, kind: "r3s", miss: [-25, 30, -70], fuse: 3.2, tMax: 7, boost: 210, burn: 2.2 });
+  return simulateMissile({ t0: FIRE_T, pos: st, vel: p.vel, target: F_F4, kind: "r3s", miss: [-10, 15, -40], fuse: 25, tMax: 7, boost: 210, burn: 2.2 });
 })();
 export const ShotMigFire: React.FC<{ dur: number }> = ({ dur }) => {
   const t = useT(0);
@@ -250,8 +268,11 @@ export const ShotMigFire: React.FC<{ dur: number }> = ({ dur }) => {
 export const ShotF4Evade: React.FC<{ dur: number }> = ({ dur }) => {
   const t = useT(1.35);
   const cam = (tt: number): CamPose => {
-    const p = flightPose(F_F4, Math.min(tt, 3.6)).pos;
-    return { pos: p.clone().add(new THREE.Vector3(-150, 30, -40)), look: p.clone().add(new THREE.Vector3(0, -5, -60)), fov: 40 };
+    const ms = Math.min(tt, R3S.burst - 0.05);
+    const k = Math.max(0, Math.min(R3S.P.length - 2, Math.round((ms - R3S.t0) / R3S.dt)));
+    const mp = R3S.P[k], md = R3S.P[k + 1].clone().sub(mp).normalize();
+    const pos = mp.clone().addScaledVector(md, -70).add(new THREE.Vector3(0, 9, 0));
+    return { pos, look: F_F4(tt).clone().lerp(mp, 0.3), fov: 24 };
   };
   const burstAt = R3S.burst < 50 ? (R3S.P[Math.min(R3S.P.length - 1, Math.round((R3S.burst - R3S.t0) / R3S.dt))].toArray() as V3) : null;
   return (
@@ -259,7 +280,7 @@ export const ShotF4Evade: React.FC<{ dur: number }> = ({ dur }) => {
       <PoseCam pose={cam} t0={1.35} shake={0.45} />
       <Fighter kind="f4" path={F_F4} t={t} extraRoll={F_ROLL} ab={1} />
       <AirMissile sim={R3S} t={t} night />
-      <BurstGlow at={burstAt} t0={R3S.burst} t={t} px={18} />
+      <BurstGlow at={burstAt} t0={R3S.burst} t={t} px={14} size={7} />
     </Fight>
   );
 };
@@ -278,7 +299,7 @@ const DIVE = keyPath([
 const DIVE_ROLL = (t: number) => Math.PI * THREE.MathUtils.smoothstep(t, 0.1, 0.8);
 export const ShotMigDive: React.FC<{ dur: number }> = ({ dur }) => {
   const t = useT(0);
-  const cam = (tt: number): CamPose => ({ pos: new THREE.Vector3(-140, TOP + 520, 240 + 15 * tt), look: DIVE(Math.max(0, tt - 0.08)).clone(), fov: 42 });
+  const cam = (tt: number): CamPose => ({ pos: new THREE.Vector3(-140, TOP + 520, 240 + 15 * tt), look: DIVE(Math.max(0, tt - 0.08)).clone(), fov: 26 });
   return (
     <Fight dur={dur} t={t} at={DIVE(t)} cam={cam}>
       <PoseCam pose={cam} shake={0.3} />

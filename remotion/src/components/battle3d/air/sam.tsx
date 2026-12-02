@@ -805,11 +805,12 @@ const paddyPlan = (L: SamLayout, size: number, seed: number): PaddyPlan => {
   const half = size * 0.6;
   const near = SAM_GROUND.near;
   for (let v = -half; v < half; ) {
-    const fh = 14 + r() * 26;
+    const fh = 10 + r() * 34;
     const off = (r() - 0.5) * 40;
+    const rowSk = (r() - 0.5) * 0.12; // each row runs at its own slight angle
     for (let u = -half + off; u < half; ) {
-      const fw = 18 + r() * 46;
-      const sk = (r() - 0.5) * 3;
+      const fw = 12 + r() * r() * 70 + r() * 14;
+      const sk = (r() - 0.5) * 7 + rowSk * fw;
       const kind = Math.floor(r() * 9);
       const c: [number, number][] = [W(u, v), W(u + fw, v + sk), W(u + fw, v + fh + sk), W(u, v + fh)];
       const [cx, cz] = W(u + fw / 2, v + fh / 2);
@@ -858,12 +859,47 @@ const paddyTex = (L: SamLayout, size: number, seed: number, mask = false) =>
         g.stroke();
       }
     }
-    // the raised, cleared site (packed earth, darker at night than the painted fields)
+    // the raised site: rough grass and scrub, NOT one bare disk; bare packed earth only on the aprons round each
+    // revetment, the radar and the vans, and on the roads
     const R1 = SAM_GROUND.bankR[1];
-    g.fillStyle = mask ? "#000" : C.clearing;
-    g.beginPath();
-    g.arc(X(L.radar[0]), Z(L.radar[2]), (R1 + (mask ? 3 : 0)) * k, 0, Math.PI * 2);
-    g.fill();
+    if (mask) {
+      g.fillStyle = "#000";
+      g.beginPath();
+      g.arc(X(L.radar[0]), Z(L.radar[2]), (R1 + 3) * k, 0, Math.PI * 2);
+      g.fill();
+    } else {
+      // irregular outline of the raised ground
+      g.fillStyle = "#575A3E";
+      g.beginPath();
+      for (let i = 0; i <= 48; i++) {
+        const a = (i / 48) * Math.PI * 2, rr = R1 * (0.94 + 0.08 * Math.sin(a * 3 + 1) + 0.04 * Math.sin(a * 7));
+        const px = X(L.radar[0] + Math.sin(a) * rr), pz = Z(L.radar[2] + Math.cos(a) * rr);
+        if (i) g.lineTo(px, pz);
+        else g.moveTo(px, pz);
+      }
+      g.fill();
+      for (let i = 0; i < 220; i++) {
+        const a = r() * Math.PI * 2, d = Math.sqrt(r()) * R1;
+        g.fillStyle = r() < 0.5 ? `rgba(70,78,46,${0.25 + r() * 0.3})` : `rgba(96,90,62,${0.2 + r() * 0.25})`;
+        g.beginPath();
+        g.ellipse(X(L.radar[0] + Math.sin(a) * d), Z(L.radar[2] + Math.cos(a) * d), (3 + r() * 10) * k, (2 + r() * 6) * k, r() * 3, 0, Math.PI * 2);
+        g.fill();
+      }
+      const apron = (x: number, z: number, rad: number) => {
+        const ag = g.createRadialGradient(X(x), Z(z), rad * 0.3 * k, X(x), Z(z), rad * k);
+        ag.addColorStop(0, C.clearing);
+        ag.addColorStop(0.7, "rgba(110,100,80,0.7)");
+        ag.addColorStop(1, "rgba(110,100,80,0)");
+        g.fillStyle = ag;
+        g.beginPath();
+        g.arc(X(x), Z(z), rad * k, 0, Math.PI * 2);
+        g.fill();
+      };
+      for (const l of L.launchers) apron(l.pos[0], l.pos[2], 17);
+      apron(L.radar[0], L.radar[2], 22);
+      apron(L.radar[0] - 18, L.radar[2], 16);
+      apron(L.radar[0] + 22, L.radar[2] - 4, 14);
+    }
     if (mask) {
       g.lineWidth = 10 * k;
       g.lineCap = "round";
@@ -873,14 +909,6 @@ const paddyTex = (L: SamLayout, size: number, seed: number, mask = false) =>
       g.lineTo(X(L.exit[0]), Z(L.exit[2]));
       g.stroke();
       return;
-    }
-    // patches on the clearing: trampled darker earth, grass
-    for (let i = 0; i < 260; i++) {
-      const a = r() * Math.PI * 2, d = Math.sqrt(r()) * R1;
-      g.fillStyle = r() < 0.5 ? `rgba(60,50,36,${0.15 + r() * 0.2})` : `rgba(80,90,50,${0.12 + r() * 0.2})`;
-      g.beginPath();
-      g.ellipse(X(L.radar[0] + Math.sin(a) * d), Z(L.radar[2] + Math.cos(a) * d), (2 + r() * 9) * k, (1 + r() * 5) * k, r() * 3, 0, Math.PI * 2);
-      g.fill();
     }
     const road = (a: V3, b: V3, w: number) => {
       g.strokeStyle = C.road;
@@ -1037,6 +1065,14 @@ export const SamGround: React.FC<{ layout: SamLayout; size?: number; seed?: numb
       const n = Math.round((25 + r() * 30) * Math.max(0.5, q.trees));
       for (let i = 0; i < n; i++) add(cx + (r() - 0.5) * 120, cz + (r() - 0.5) * 70, pick([4, 2, 2, 1, 0]), 1.0, 1.7);
     }
+    // 3b. scrub and a few trees on the raised site between the revetments (kept off aprons and roads)
+    for (let i = 0; i < 40 * q.trees; i++) {
+      const a = r() * Math.PI * 2, d = 35 + r() * 80;
+      const x = layout.radar[0] + Math.sin(a) * d, z = layout.radar[2] + Math.cos(a) * d;
+      if (layout.launchers.some((l) => Math.hypot(x - l.pos[0], z - l.pos[2]) < 20) || layout.launchers.some((l) => roadDist(x, z, layout.radar, l.pos) < 6) || roadDist(x, z, layout.radar, layout.exit) < 8) continue;
+      if (Math.hypot(x - layout.radar[0], z - layout.radar[2]) < 40) continue;
+      add(x, z, pick([1, 1, 1, 1, 4]), 0.6, 1.1);
+    }
     // 4. a few low shrubs on the bank of the raised site
     for (let i = 0; i < 26 * q.trees; i++) {
       const a = r() * Math.PI * 2, d = 122 + r() * 10;
@@ -1118,10 +1154,17 @@ export type SamShotOpts = {
   wobble?: number;
   /** seconds simulated at most */
   maxT?: number;
-  /** false: no proximity burst (a missile that misses and flies on); default true */
-  fuze?: boolean;
+  /** false / "none": no burst (a missile that misses and flies on); true / "proximity": burst at the closest pass;
+   *  "late": passes the target and bursts a moment later beyond it; "short": bursts while still closing, short of / ahead of
+   *  the target (the target then flies past the smoke). Default true. */
+  fuze?: boolean | SamFuze;
+  /** aim offset in the TARGET's own frame [right, up, forward] (m), follows the target's heading; added to `miss` */
+  missLocal?: V3;
+  /** distance (m) from the target at which a "short" fuze fires (default 160) */
+  shortDist?: number;
   seed?: number;
 };
+export type SamFuze = "proximity" | "late" | "short" | "none";
 export type SamTraj = {
   dt: number;
   n: number;
@@ -1148,7 +1191,24 @@ export const samTrajectory = (o: SamShotOpts): SamTraj => {
   const rail = samRailPose(o.pos, o.az, o.elev);
   const tgt = typeof o.target === "function" ? o.target : () => new THREE.Vector3(...(o.target as V3));
   const miss = new THREE.Vector3(...(o.miss ?? [0, 0, 0]));
-  const aim = (t: number) => tgt(t).add(miss);
+  const ml = new THREE.Vector3(...(o.missLocal ?? [0, 0, 0]));
+  const fuze: SamFuze = o.fuze === false ? "none" : o.fuze === true || o.fuze === undefined ? "proximity" : o.fuze;
+  // target frame from its velocity: forward, right (pilot's right = -X for +Z nose, flight.ts), up
+  const tFrame = (t: number) => {
+    const fwd = tgt(t + 0.25).sub(tgt(t - 0.25));
+    if (fwd.lengthSq() < 1e-6) return { r: new THREE.Vector3(1, 0, 0), u: new THREE.Vector3(0, 1, 0), f: new THREE.Vector3(0, 0, 1) };
+    fwd.normalize();
+    const right = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), fwd).normalize().negate();
+    const up = new THREE.Vector3().crossVectors(fwd, right).negate().normalize();
+    return { r: right, u: up.y < 0 ? up.negate() : up, f: fwd };
+  };
+  const aim = (t: number) => {
+    const p0 = tgt(t).add(miss);
+    if (ml.lengthSq() === 0) return p0;
+    const F = tFrame(t);
+    return p0.addScaledVector(F.r, ml.x).addScaledVector(F.u, ml.y).addScaledVector(F.f, ml.z);
+  };
+  let passed = false, tPass = -1, prevT = Infinity;
   const tSep = T.boost, tSust = T.boost + T.sustainerLight, tBurn = tSust + T.sustainerBurn;
   const N = Math.ceil(maxT / dt) + 2;
   const P = new Float32Array(N * 3), D = new Float32Array(N * 3), S = new Float32Array(N);
@@ -1177,30 +1237,53 @@ export const samTrajectory = (o: SamShotOpts): SamTraj => {
       const tg = t - tSust - 0.35;
       const now = aim(t);
       const dist = now.distanceTo(p);
-      const tgo = dist / Math.max(v, 300);
-      const pred = aim(t + tgo);
-      const want = pred.sub(p).normalize();
-      // course correction: a damped weave as the guidance captures the missile
-      const ax = new THREE.Vector3().crossVectors(want, new THREE.Vector3(0, 1, 0));
-      if (ax.lengthSq() > 1e-6) {
-        ax.normalize();
-        const k = wob * Math.exp(-tg / 1.8) * Math.sin(tg * 3.4 + wobPhase) * Math.min(1, tg * 2);
-        want.applyAxisAngle(ax, k);
-        const ax2 = new THREE.Vector3().crossVectors(want, ax).normalize();
-        want.applyAxisAngle(ax2, k * 0.6 * Math.cos(tg * 2.7 + wobPhase));
+      const dT = tgt(t).distanceTo(p); // distance to the target itself
+      if (!passed) {
+        // lead pursuit: steer at where the aim point will be when the missile gets there
+        const tgo = dist / Math.max(v, 300);
+        const pred = aim(t + tgo);
+        const want = pred.sub(p).normalize();
+        // radio-command corrections: a capture weave that dies down, then small continuous corrections (never a ruler line)
+        const ax = new THREE.Vector3().crossVectors(want, new THREE.Vector3(0, 1, 0));
+        if (ax.lengthSq() > 1e-6) {
+          ax.normalize();
+          const capture = wob * Math.exp(-tg / 1.8) * Math.sin(tg * 3.4 + wobPhase) * Math.min(1, tg * 2);
+          const steady = (wob * 0.35 + 0.012) * (Math.sin(tg * 2.1 + wobPhase) * 0.6 + Math.sin(tg * 3.7 + wobPhase * 1.7) * 0.4) * Math.min(1, tg);
+          // corrections fade in the last ~1.5 s (the missile is committed)
+          const k = (capture + steady) * Math.min(1, dist / 1500);
+          want.applyAxisAngle(ax, k);
+          const ax2 = new THREE.Vector3().crossVectors(want, ax).normalize();
+          want.applyAxisAngle(ax2, k * 0.7 * Math.cos(tg * 2.7 + wobPhase) + steady * 0.5 * Math.sin(tg * 1.6));
+        }
+        const rate = Math.min(0.28, 0.05 + tg * 0.12);
+        const ang = Math.acos(Math.min(1, Math.max(-1, d.dot(want))));
+        if (ang > 1e-5) {
+          const step = Math.min(1, (rate * dt) / ang);
+          d.lerp(want, step).normalize();
+        }
+        // closest approach to the aim point passed: from here on the missile cannot turn back
+        if (dist > prev && dist < 600) {
+          passed = true;
+          tPass = t;
+        }
       }
-      const rate = Math.min(0.28, 0.05 + tg * 0.12);
-      const ang = Math.acos(Math.min(1, Math.max(-1, d.dot(want))));
-      if (ang > 1e-5) {
-        const step = Math.min(1, (rate * dt) / ang);
-        d.lerp(want, step).normalize();
+      if (fuze === "short" && !passed && dT < (o.shortDist ?? 160) && dT < prevT) {
+        tEnd = t;
+        burst = [p.x, p.y, p.z];
+        break;
       }
-      if (o.fuze !== false && (dist < 6 || (dist > prev && dist < 250))) {
+      if (fuze === "proximity" && (dist < 4 || passed)) {
+        tEnd = t;
+        burst = [p.x, p.y, p.z];
+        break;
+      }
+      if (fuze === "late" && passed && t - tPass > 0.22) {
         tEnd = t;
         burst = [p.x, p.y, p.z];
         break;
       }
       prev = dist;
+      prevT = dT;
     }
     p.addScaledVector(d, v * dt);
   }
@@ -1234,6 +1317,24 @@ export const samTrajectory = (o: SamShotOpts): SamTraj => {
       return S[i];
     },
   };
+};
+
+/**
+ * Options for a believable miss / near miss, to spread into samTrajectory:
+ *   samTrajectory({ pos, az, elev, ...samMiss(target, { passDist: 40, side: "right", fuze: "short" }) })
+ * passDist: how far from the target the missile passes (tens of metres); side: which side of the target (its own frame);
+ * fuze: "proximity" (bursts at the pass), "late" (overshoots, bursts beyond), "short" (bursts ahead / short of it, the
+ * target flies past the cloud), "none" (flies on).
+ */
+export const samMiss = (
+  target: SamTarget,
+  o: { passDist?: number; side?: "left" | "right" | "above" | "below"; fuze?: SamFuze; ahead?: number; shortDist?: number; wobble?: number } = {},
+): Pick<SamShotOpts, "target" | "missLocal" | "fuze" | "shortDist" | "wobble"> => {
+  const d = o.passDist ?? 45;
+  const side = o.side ?? "right";
+  const v: V3 = side === "right" ? [d, d * 0.2, 0] : side === "left" ? [-d, d * 0.2, 0] : side === "above" ? [d * 0.25, d, 0] : [d * 0.25, -d, 0];
+  v[2] = o.ahead ?? 0;
+  return { target, missLocal: v, fuze: o.fuze ?? "short", shortDist: o.shortDist, wobble: o.wobble ?? 0.06 };
 };
 
 /** The spent booster after separation: drag-slowed ballistic fall, tumbling. τ = seconds since separation. */
@@ -1352,8 +1453,8 @@ void main(){
   c = mix(c, fogColor, f);
   gl_FragColor = vec4(c, a);
 }`;
-type TrailPt = { p: THREE.Vector3; t: THREE.Vector3; w: number; a: number; c: THREE.Color; along: number };
-const TrailRibbon: React.FC<{ pts: TrailPt[]; max: number; ceil: number }> = ({ pts, max, ceil }) => {
+export type TrailPt = { p: THREE.Vector3; t: THREE.Vector3; w: number; a: number; c: THREE.Color; along: number };
+export const TrailRibbon: React.FC<{ pts: TrailPt[]; max: number; ceil: number }> = ({ pts, max, ceil }) => {
   const { scene } = useThree();
   const obj = useMemo(() => {
     const g = new THREE.BufferGeometry();
@@ -1610,7 +1711,7 @@ export const SamLaunch: React.FC<{
       {smoke.length ? <SpriteCloud items={smoke} kind="smoke" max={96} selfLit /> : null}
       {flameF.length ? <SpriteCloud items={flameF} kind="fire" max={10} /> : null}
       {glows.length ? <GlowPoints items={glows} max={16} minPx={4} /> : null}
-      {burst && tr.burst && t >= tr.tEnd ? <SamBurst at={tr.burst} t={t - tr.tEnd} seed={seed} wind={wind} smokeLight={amb.getStyle()} light={light} dir={[tr.D[(tr.n - 1) * 3], tr.D[(tr.n - 1) * 3 + 1], tr.D[(tr.n - 1) * 3 + 2]]} /> : null}
+      {burst && tr.burst && t >= tr.tEnd ? <SamBurst at={tr.burst} t={t - tr.tEnd} seed={seed} wind={wind} smokeLight={amb.getStyle()} light={light} speed={tr.S[tr.n - 1]} dir={[tr.D[(tr.n - 1) * 3], tr.D[(tr.n - 1) * 3 + 1], tr.D[(tr.n - 1) * 3 + 2]]} /> : null}
     </group>
   );
 };
@@ -1619,12 +1720,16 @@ export const SamLaunch: React.FC<{
 // Proximity burst
 
 /**
- * SA-2 warhead burst at `at` (put it beside the target, not on it). t = seconds since the burst.
- * A bright flash (rises over 2 frames, decays in ~0.3 s: one event, no strobe), a ring-shaped spray of fragment sparks
- * (the warhead throws fragments sideways around the missile axis `dir`), a short fireball and a dark smoke puff that
- * drifts and thins over ~25 s.
+ * SA-2 warhead burst at `at` (beside / ahead of the target, never on it). t = seconds since the burst; `dir` = the missile's
+ * flight direction at the burst (fragments spray in a cone along it, carried forward by the missile's speed).
+ * 1. flash: white-orange, rises over 0.12 s (flash safety), decays in ~0.35 s, lights the surroundings;
+ * 2. fireball: short-lived, expands to ~20 m and cools from white to dull orange within ~0.9 s;
+ * 3. fragments: a forward cone of fast sparks, each fading in a few tenths of a second;
+ * 4. smoke: a dark grey-black cloud made of soft growing puffs that STAYS where it burst (world space), billows out,
+ *    drifts slowly with the wind and thins over ~35 s; a short smoky smear continues along the missile's direction;
+ * (No shock ring: a visible shell read as a grey disc in the 12-frame check.)
  */
-export const SamBurst: React.FC<{ at: V3; t: number; dir?: V3; size?: number; seed?: number; wind?: V3; smokeLight?: string; light?: number }> = ({
+export const SamBurst: React.FC<{ at: V3; t: number; dir?: V3; size?: number; seed?: number; wind?: V3; smokeLight?: string; light?: number; speed?: number }> = ({
   at,
   t,
   dir = [0, 1, 0],
@@ -1633,6 +1738,7 @@ export const SamBurst: React.FC<{ at: V3; t: number; dir?: V3; size?: number; se
   wind = [3, 0.2, 1.2],
   smokeLight,
   light = 1,
+  speed = 700,
 }) => {
   const ctxLight = useContext(SpriteLightContext);
   const amb = new THREE.Color(smokeLight ?? (ctxLight ? "#" + ctxLight.smoke.getHexString() : "#FFFFFF"));
@@ -1641,22 +1747,37 @@ export const SamBurst: React.FC<{ at: V3; t: number; dir?: V3; size?: number; se
     const ax = new THREE.Vector3(...dir).normalize();
     const u = new THREE.Vector3().crossVectors(ax, Math.abs(ax.y) > 0.9 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0)).normalize();
     const w = new THREE.Vector3().crossVectors(ax, u);
-    const sparks = Array.from({ length: 140 }).map(() => {
-      const a = r() * Math.PI * 2, cone = (r() - 0.5) * 0.9 + 0.15; // mostly sideways, a little forward
-      const d = u.clone().multiplyScalar(Math.cos(a)).addScaledVector(w, Math.sin(a)).addScaledVector(ax, cone).normalize();
-      return { d, sp: (220 + r() * 280) * size, life: 0.12 + r() * 0.25, len: 4 + r() * 8 };
+    // fragments: a cone around the flight direction (half-angle up to ~50°), the missile's own speed carries them forward
+    const sparks = Array.from({ length: 160 }).map(() => {
+      const a = r() * Math.PI * 2, c = Math.pow(r(), 0.7) * 0.85;
+      const d = ax.clone().multiplyScalar(Math.cos(c)).addScaledVector(u, Math.sin(c) * Math.cos(a)).addScaledVector(w, Math.sin(c) * Math.sin(a)).normalize();
+      return { d, sp: (350 + r() * 450) * size, life: 0.12 + r() * 0.3, len: 5 + r() * 10 };
     });
-    const puff = Array.from({ length: 26 }).map((_, i) => {
+    // smoke: a main cloud and a smear along the flight direction (the burst moves on a few metres while it forms)
+    const puff = Array.from({ length: 44 }).map((_, i) => {
       const a = r() * Math.PI * 2, b = Math.acos(2 * r() - 1);
-      return { d: [Math.sin(b) * Math.cos(a), Math.cos(b) * 0.6, Math.sin(b) * Math.sin(a)] as V3, k: i < 3 ? 0.1 : 0.35 + r() * 0.75, s: 0.7 + r() * 0.6, rot: r() * 6, spin: (r() - 0.5) * 0.2, v: Math.floor(r() * 4), sh: 0.8 + r() * 0.4 };
+      const smear = i >= 30;
+      const off = smear ? ax.clone().multiplyScalar((6 + r() * 26) * size) : new THREE.Vector3();
+      return {
+        d: new THREE.Vector3(Math.sin(b) * Math.cos(a), Math.cos(b) * 0.7, Math.sin(b) * Math.sin(a)),
+        off,
+        k: i < 4 ? 0.1 : 0.3 + r() * 0.8,
+        s: (smear ? 0.5 : 0.75) + r() * 0.55,
+        rot: r() * 6,
+        spin: (r() - 0.5) * 0.12,
+        v: Math.floor(r() * 4),
+        sh: 0.75 + r() * 0.45,
+        delay: smear ? 0.02 + r() * 0.08 : r() * 0.05,
+      };
     });
-    return { sparks, puff };
+    const fire = Array.from({ length: 12 }).map(() => ({ d: new THREE.Vector3(r() - 0.5, r() - 0.5, r() - 0.5).normalize(), k: 0.2 + r() * 0.8, rot: r() * 6, v: Math.floor(r() * 4) }));
+    return { sparks, puff, fire, ax };
   }, [seed, size, dir]);
   const sparkMesh = useMemo(() => {
     const g = new THREE.CylinderGeometry(1, 1, 1, 5);
-    g.rotateX(Math.PI / 2); // along +Z
+    g.rotateX(Math.PI / 2);
     const m = new THREE.MeshBasicMaterial({ color: new THREE.Color(C.spark).multiplyScalar(6), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
-    const im = new THREE.InstancedMesh(g, m, 140);
+    const im = new THREE.InstancedMesh(g, m, 160);
     im.frustumCulled = false;
     im.layers.set(LAYER_FX);
     im.renderOrder = 9;
@@ -1665,59 +1786,65 @@ export const SamBurst: React.FC<{ at: V3; t: number; dir?: V3; size?: number; se
   if (t < 0) return null;
   const A = new THREE.Vector3(...at);
   const W = new THREE.Vector3(...wind);
-  // flash: up over 2 frames, then a fast decay (single event)
-  const flash = smooth01(0, 0.06, t) * Math.exp(-Math.max(0, t - 0.06) * 9);
-  const fire = smooth01(0, 0.08, t) * Math.exp(-Math.max(0, t - 0.08) * 2.6);
+  const flash = smooth01(0, 0.12, t) * Math.exp(-Math.max(0, t - 0.12) * 6);
+  const fireK = smooth01(0, 0.1, t) * (1 - smooth01(0.2, 0.6, t));
   // sparks
   const o = new THREE.Object3D();
   let live = 0;
   P.sparks.forEach((s, i) => {
     const on = t < s.life;
     const k = on ? Math.pow(1 - t / s.life, 2) : 0;
-    const dist = s.sp * t * (1 - 0.35 * t);
+    const dist = s.sp * t * (1 - 0.3 * t) + speed * 0.5 * t;
     o.position.copy(A).addScaledVector(s.d, dist);
     o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), s.d);
-    o.scale.set(0.12 * size, 0.12 * size, on ? s.len * Math.min(1, t * 20) : 0.0001);
+    o.scale.set(0.14 * size, 0.14 * size, on ? s.len * Math.min(1, t * 25) : 0.0001);
     o.updateMatrix();
     sparkMesh.setMatrixAt(i, o.matrix);
-    sparkMesh.setColorAt(i, new THREE.Color(k, k * 0.9, k * 0.75));
+    sparkMesh.setColorAt(i, new THREE.Color(k, k * 0.88, k * 0.7));
     if (on) live++;
   });
   sparkMesh.instanceMatrix.needsUpdate = true;
   if (sparkMesh.instanceColor) sparkMesh.instanceColor.needsUpdate = true;
-  // smoke puff
-  const grow = 1 - Math.exp(-t * 5);
-  const fade = Math.min(1, t * 10) * (1 - smooth01(9, 26, t));
-  const base = new THREE.Color(C.burstSmoke);
-  const hot = new THREE.Color("#E08A40");
-  const smoke: Particle[] = t < 26
-    ? P.puff.map((p) => {
-        const rad = size * 9 * p.k * grow + t * 0.25 * size;
-        const lit = Math.exp(-t * 2.2) * light;
-        return {
-          p: [A.x + p.d[0] * rad + W.x * t, A.y + p.d[1] * rad + W.y * t - t * 0.2, A.z + p.d[2] * rad + W.z * t],
-          size: size * p.s * (5 + 12 * (1 - Math.exp(-t * 1.6)) + t * 0.35),
-          rot: p.rot + p.spin * t,
-          alpha: fade * 0.9,
-          variant: p.v,
-          col: base.clone().multiplyScalar(p.sh * 1.2).multiply(amb).add(hot.clone().multiplyScalar(lit * 1.5)),
-        };
+  // fireball (additive fire sprites)
+  const fireItems: Particle[] = fireK > 0.01
+    ? P.fire.map((f) => {
+        const u = Math.min(1, t / 0.5);
+        const col = new THREE.Color("#FFE6B8").lerp(new THREE.Color("#D8642A"), Math.min(1, u * 1.6)).multiplyScalar(3.2 * fireK);
+        const rad = size * 9 * f.k * (1 - Math.exp(-t * 8));
+        return { p: [A.x + f.d.x * rad, A.y + f.d.y * rad, A.z + f.d.z * rad], size: size * (4 + 12 * (1 - Math.exp(-t * 6))), rot: f.rot + t * 2, alpha: fireK * 0.8, variant: f.v, col };
       })
     : [];
-  const glows: GlowItem[] = [];
-  if (flash > 0.01) glows.push({ p: A, size: 26 * size, col: new THREE.Color(C.burstFlash).multiplyScalar(6 * flash) });
-  if (fire > 0.02) {
-    for (let i = 0; i < 5; i++) {
-      const a = i * 1.3 + seed;
-      glows.push({ p: A.clone().add(new THREE.Vector3(Math.cos(a) * 4, Math.sin(a * 1.7) * 3, Math.sin(a) * 4).multiplyScalar(size * (1 + t * 3))), size: (9 + t * 8) * size, col: new THREE.Color("#FFAA55").multiplyScalar(1.6 * fire) });
+  // smoke: world space, billows, slow drift, long life
+  const life = 36;
+  const smoke: Particle[] = [];
+  if (t < life)
+    for (const p of P.puff) {
+      const tt = t - p.delay;
+      if (tt <= 0) continue;
+      const grow = 1 - Math.exp(-tt * 3.2);
+      const rad = size * 18 * p.k * grow + tt * 0.5 * size;
+      const fade = Math.min(1, tt * 7) * (1 - smooth01(12, life, tt));
+      const hot = Math.exp(-tt * 3) * light; // lit from inside by the fireball at first
+      // dark grey-black, but with enough moonlit grey that it reads against a night sky (not a black hole, not "dirt")
+      const c = new THREE.Color(C.burstSmoke).lerp(new THREE.Color("#6E6C6A"), 0.45).multiplyScalar(p.sh * 1.2).multiply(amb).add(new THREE.Color("#E8904A").multiplyScalar(hot * 1.2));
+      smoke.push({
+        p: [A.x + p.off.x + p.d.x * rad + W.x * tt, A.y + p.off.y + p.d.y * rad + W.y * tt - tt * 0.15, A.z + p.off.z + p.d.z * rad + W.z * tt],
+        size: size * p.s * (7 + 28 * (1 - Math.exp(-tt * 1.2)) + tt * 0.8),
+        rot: p.rot + p.spin * tt,
+        alpha: fade * 0.92,
+        variant: p.v,
+        col: c,
+      });
     }
-  }
+  const glows: GlowItem[] = [];
+  if (flash > 0.01) glows.push({ p: A, size: 30 * size, col: new THREE.Color(C.burstFlash).multiplyScalar(6 * flash) });
   return (
     <group>
-      {smoke.length ? <SpriteCloud items={smoke} kind="smoke" max={26} selfLit /> : null}
+      {smoke.length ? <SpriteCloud items={smoke} kind="smoke" max={44} selfLit /> : null}
+      {fireItems.length ? <SpriteCloud items={fireItems} kind="fire" max={12} /> : null}
       {live > 0 ? <primitive object={sparkMesh} /> : null}
-      {glows.length ? <GlowPoints items={glows} max={8} minPx={6} /> : null}
-      {flash + fire > 0.01 ? <pointLight position={A} intensity={(2.5e6 * flash + 4e5 * fire) * light * size} distance={0} decay={2} color={C.burstFlash} /> : null}
+      {glows.length ? <GlowPoints items={glows} max={2} minPx={6} /> : null}
+      {flash + fireK > 0.01 ? <pointLight position={A} intensity={(2.5e6 * flash + 5e5 * fireK) * light * size} distance={0} decay={2} color={C.burstFlash} /> : null}
     </group>
   );
 };
@@ -1942,7 +2069,11 @@ Anchor.displayName = "SamAnchor";
 const OPS_DRESS = { jacket: "#4A5034", trousers: "#3E4030", collar: true };
 const OP_Z = [-1.35, 0];
 const OP_X = 0.16;
-const WHEEL_X = 0.36, WHEEL_Y = 0.88;
+const WHEEL_X = 0.36, WHEEL_Y = 0.88, WHEEL_R = 0.085;
+/** the operators track by hand: each wheel turns a little back and forth (rad) */
+const wheelAngle = (t: number, i: number) => 0.22 * Math.sin(t * 0.55 + i * 1.9) + 0.08 * Math.sin(t * 1.3 + i);
+/** grip point on top of the rim (palm resting on it, fingers wrapped over), following the wheel's turn */
+const gripPt = (c: V3, a: number): V3 => [c[0] - 0.035, c[1] + Math.cos(a) * (WHEEL_R + 0.012), c[2] - Math.sin(a) * (WHEEL_R + 0.012)];
 
 /**
  * 1972 air-defence crew look for the shared Trooper (whose "pavn" dress is the 1954 field kit): after the figure is dressed,
@@ -1956,15 +2087,39 @@ const CrewDress: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   useFrame(() => {
     const root = ref.current;
     if (!root) return;
+    // R1: the operators' hands GRIP the wheel rims: curl every finger (thumb less) from the bind pose, after the Trooper
+    // pose has placed the palms on the rim anchors (this runs later in the frame)
+    root.traverse((o) => {
+      const w = o.userData.work as { curl?: { bone: THREE.Object3D; axis: THREE.Vector3; k: number; finger: string; bind: THREE.Quaternion; last: THREE.Quaternion }[] } | undefined;
+      if (!w?.curl) return;
+      let p = o.parent, op = false;
+      while (p) {
+        if (p.name === "samOperator") {
+          op = true;
+          break;
+        }
+        p = p.parent;
+      }
+      if (!op) return;
+      for (const c of w.curl) {
+        const a = (c.finger === "thumb" ? 0.55 : 0.9) * c.k * 1.9;
+        c.bone.quaternion.copy(c.bind).multiply(new THREE.Quaternion().setFromAxisAngle(c.axis, a));
+        c.last.copy(c.bone.quaternion);
+      }
+    });
     root.traverse((m) => {
       const sm = m as THREE.SkinnedMesh;
       if (sm.isSkinnedMesh && sm.geometry.attributes.color && sm.geometry.attributes.skinIndex && sm.geometry.userData.crewDressed !== sm.geometry.uuid) {
         const g = sm.geometry, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, col = g.attributes.color as THREE.BufferAttribute;
         for (let i = 0; i < si.count; i++) {
-          let best = 0, bi = 0;
-          for (let k = 0; k < 4; k++) if (sw.getComponent(i, k) > best) (best = sw.getComponent(i, k)), (bi = si.getComponent(i, k));
+          let best = 0, bi = 0, fore = 0;
+          for (let k = 0; k < 4; k++) {
+            if (sw.getComponent(i, k) > best) (best = sw.getComponent(i, k)), (bi = si.getComponent(i, k));
+            if (/^lowerarm/.test(sm.skeleton.bones[si.getComponent(i, k)]?.name ?? "")) fore += sw.getComponent(i, k);
+          }
           const name = sm.skeleton.bones[bi]?.name ?? "";
-          if (/^(upperarm|lowerarm|clavicle|spine)/.test(name)) col.setXYZ(i, CREW_SHIRT.r, CREW_SHIRT.g, CREW_SHIRT.b);
+          // long sleeves down to the wrist: anything still partly on the forearm bone is sleeve, the hand stays skin
+          if (/^(upperarm|lowerarm|clavicle|spine)/.test(name) || (/^hand_/.test(name) && fore > 0.12)) col.setXYZ(i, CREW_SHIRT.r, CREW_SHIRT.g, CREW_SHIRT.b);
           else if (/^(foot|ball)/.test(name)) col.setXYZ(i, CREW_SHOE.r, CREW_SHOE.g, CREW_SHOE.b);
           else if (/^(thigh|calf|pelvis)/.test(name)) col.setXYZ(i, CREW_TROUSER.r, CREW_TROUSER.g, CREW_TROUSER.b);
         }
@@ -2052,17 +2207,20 @@ export const RadarCabin: React.FC<{ t: number; dots?: (t: number) => [number, nu
     for (const z of OP_Z)
       for (const k of [-1, 1]) {
         const c = new THREE.Vector3(WHEEL_X, WHEEL_Y, z + k * 0.19);
-        wheels.push(new THREE.TorusGeometry(0.085, 0.011, 8, 28).rotateY(Math.PI / 2).translate(c.x, c.y, c.z));
-        for (let sp = 0; sp < 3; sp++) {
-          const a = (sp / 3) * Math.PI * 2;
-          wheels.push(rodG(c, c.clone().add(new THREE.Vector3(0, Math.cos(a) * 0.082, Math.sin(a) * 0.082)), 0.007, 5));
-        }
         wheels.push(cylG(0.02, 0.2, [c.x + 0.1, c.y, c.z], [0, 0, Math.PI / 2], 8), boxG(0.12, 0.16, 0.1, [c.x + 0.2, 0.82, c.z]));
         dark.push(cylG(0.012, 0.06, [c.x - 0.02, c.y + 0.06, c.z + 0.05], [0, 0, Math.PI / 2], 6));
       }
     for (const z of OP_Z) dark.push(cylG(0.19, 0.04, [OP_X - 0.06, 0.41, z], [0, 0, 0], 20), cylG(0.03, 0.4, [OP_X - 0.06, 0.2, z], [0, 0, 0], 8), cylG(0.2, 0.02, [OP_X - 0.06, 0.01, z], [0, 0, 0], 20));
     dark.push(boxG(0.12, 0.26, 0.2, [-W / 2 + 0.1, 1.2, -0.95])); // field telephone on the back wall
-    return { wheels: merge(wheels), shell, panel: merge(panel), dark: merge(dark), amber: merge(amber), amberDim: merge(amberDim), meter: merge(meter), W, H };
+    // one handwheel (rim, three spokes, crank knob) about its own centre; it turns about X
+    const o0 = new THREE.Vector3();
+    const wheel = merge([
+      new THREE.TorusGeometry(WHEEL_R, 0.012, 8, 32).rotateY(Math.PI / 2),
+      ...[0, 1, 2].map((sp) => rodG(o0, new THREE.Vector3(0, Math.cos((sp / 3) * Math.PI * 2) * WHEEL_R, Math.sin((sp / 3) * Math.PI * 2) * WHEEL_R), 0.007, 5)),
+      cylG(0.022, 0.03, [0, 0, 0], [0, 0, Math.PI / 2], 12),
+      cylG(0.012, 0.06, [-0.03, -WHEEL_R * 0.7, WHEEL_R * 0.7], [0, 0, Math.PI / 2], 6),
+    ]);
+    return { wheel, wheels: merge(wheels), shell, panel: merge(panel), dark: merge(dark), amber: merge(amber), amberDim: merge(amberDim), meter: merge(meter), W, H };
   }, []);
   const d = dots ? dots(t) : ([[-0.2 + t * 0.008, 0.25 - t * 0.01], [-0.1 + t * 0.008, 0.2 - t * 0.01], [0.02 + t * 0.008, 0.27 - t * 0.01]] as [number, number][]);
   const x = G.W / 2 - 0.56;
@@ -2091,17 +2249,22 @@ export const RadarCabin: React.FC<{ t: number; dots?: (t: number) => [number, nu
         <sphereGeometry args={[0.028, 14, 10]} />
       </mesh>
       <mesh geometry={G.wheels} material={mats.gear} castShadow />
+      {OP_Z.flatMap((z, i) =>
+        [-1, 1].map((k) => (
+          <mesh key={`w${i}${k}`} geometry={G.wheel} material={mats.gear} position={[WHEEL_X, WHEEL_Y, z + k * 0.19]} rotation={[wheelAngle(t, i * 2 + (k + 1) / 2), 0, 0]} castShadow />
+        )),
+      )}
       {/* crew: two operators seated at the scopes, hands on the handwheels, leaning in; the commander behind on the phone */}
       {OP_Z.flatMap((z, i) => [
-        <Anchor key={"l" + i} ref={hand[i * 2]} pos={[WHEEL_X - 0.02, WHEEL_Y + 0.09, z + 0.19]} />,
-        <Anchor key={"r" + i} ref={hand[i * 2 + 1]} pos={[WHEEL_X - 0.02, WHEEL_Y + 0.09, z - 0.19]} />,
+        <Anchor key={"l" + i} ref={hand[i * 2]} pos={gripPt([WHEEL_X, WHEEL_Y, z + 0.19], wheelAngle(t, i * 2 + 1))} />,
+        <Anchor key={"r" + i} ref={hand[i * 2 + 1]} pos={gripPt([WHEEL_X, WHEEL_Y, z - 0.19], wheelAngle(t, i * 2))} />,
       ])}
       <Anchor ref={phoneBox} pos={[-G.W / 2 + 0.17, 1.12, -0.95]} />
       <CrewDress>
       {crew
         ? OP_Z.map((z, i) => (
+            <group key={"op" + i} name="samOperator">
             <Trooper
-              key={"op" + i}
               side="pavn"
               dressOpts={OPS_DRESS}
               pos={[OP_X, 0, z]}
@@ -2117,6 +2280,7 @@ export const RadarCabin: React.FC<{ t: number; dots?: (t: number) => [number, nu
               look={[x, 1.2, z]}
               lookK={0.75}
             />
+            </group>
           ))
         : null}
       {crew ? (
@@ -2143,10 +2307,12 @@ export const RadarCabin: React.FC<{ t: number; dots?: (t: number) => [number, nu
       ) : null}
       </CrewDress>
       {/* light: green from the scopes, warm from the lamps, a weak blackout lamp overhead */}
-      <pointLight position={[x - 0.08, 1.22, 0]} intensity={0.9} distance={4} decay={2} color="#6CFF96" />
-      <pointLight position={[x - 0.08, 1.15, -1.35]} intensity={0.9} distance={4} decay={2} color="#6CFF96" />
-      <pointLight position={[x - 0.2, 1.55, 0]} intensity={0.35} distance={3} decay={2} color="#FFB060" />
-      <pointLight position={[-0.6, 1.85, -2.2]} intensity={0.35} distance={5} decay={2} color="#D8B888" />
+      <pointLight position={[x - 0.08, 1.22, 0]} intensity={1.8} distance={5} decay={2} color="#6CFF96" />
+      <pointLight position={[x - 0.08, 1.15, -1.35]} intensity={1.6} distance={5} decay={2} color="#6CFF96" />
+      <pointLight position={[x - 0.2, 1.55, 0]} intensity={0.9} distance={4} decay={2} color="#FFB060" />
+      <pointLight position={[x - 0.2, 1.55, -1.35]} intensity={0.6} distance={4} decay={2} color="#FFB060" />
+      <pointLight position={[-0.6, 1.85, -2.2]} intensity={0.9} distance={6} decay={2} color="#D8B888" />
+      <pointLight position={[-0.4, 1.85, 1.6]} intensity={0.7} distance={6} decay={2} color="#D8B888" />
     </group>
   );
 };

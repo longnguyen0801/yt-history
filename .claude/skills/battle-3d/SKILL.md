@@ -333,8 +333,30 @@ npx remotion still out/bundle TroopLineup out/stills/x.png --frame=10 --gl=angle
   hard manoeuvres (roll first then pull; break turns, scissors, split-S, head-on passes with whip-pans), wingtip vortices and wing vapour
   under g, speed cues (cloud wisps/particles rushing past at true relative speed, low passes over cloud tops, camera shake ∝ g),
   combat cuts of 2–4 s. Smoke trails from moving aircraft must be continuous (sub-frame emission), never a string of beads.
+- **Owner on demo v3 (2/12/2026):** "aircraft must ALWAYS have wind streaks; I see them sometimes and sometimes not" → every flying
+  aircraft in every shot carries a consistent, always-on airflow cue (B-52: contrails at altitude; fighters: faint wingtip streaks at all
+  times, stronger vortices + wing vapour under g). Continuity: the same aircraft keeps the same cues from shot to shot.
+  "The missile miss does not look real" → a SAM miss must follow the real sequence: guided climb with small corrections, closes on the
+  target, passes/overshoots, proximity fuze or self-destruct burst at a believable distance (big flash, expanding fireball, fragment
+  sparks, dark smoke cloud that stays in world space), the target flies on through/past the smoke.
+- **Owner on Part 2 (2/12/2026):** repeated radar/launcher/B-52 shots from the same angle feel stale (R15); fighters side by side
+  "like teammates" and a tail gunner "firing at nobody" don't read as combat (R16); after bombs release, cut to the ground target and
+  show the bomb string exploding across it (R17). See CLAUDE.md table rows R15–R17.
+- **Checkable variety rules** (competitor study `docs/competitor-variety-b02-p2.md` §5; measured Part 2: 91 shots but only 44 designs, 52% repeats):
+  1. Shot log per part printed from the layout (id → component → camera). A shot design appears ≤ 2 times per part; the 2nd use differs
+     in ≥ 2 of 4 (angle, lens, lighting, story moment). Repeats / total ≤ 20%.
+  2. ≥ 8 first-time designs per minute.
+  3. Pacing cutaways never point to a component already used in the same part — take them from the shot menu (§3 of that doc).
+  4. Every shot with a gun or missile firing: its target is in frame or in the very next shot.
+  5. Every two-fighter shot: over-the-shoulder pursuit, a head-on crossing, or a reverse shot; opposing aircraft never fly parallel
+     in the same direction for more than 1 s.
+  6. Every bomb release: ≥ 2 shots at the ground target (before/during/after from the same camera) before returning to the sky.
+  7. Every shot: median luma ≥ 60; subject ≥ 8% of frame width except deliberate scale shots.
 
 ## Continuous narration (owner 2/12/2026: "always have explanation and storytelling" ("luôn có lời giải thích và kể chuyện"))
+- Owner, 2/12/2026 (b02): **the voice never stops**. If not telling history, it narrates what the picture shows. **Moving maps are always
+  narrated with directions** (from where, over which landmarks, which way they turn, where they leave), sourced or marked approximate.
+- Episodes are 18–20 min, produced as 3–4 parts (~5 min each, own composition/render/review), joined at the end.
 - The current demo has only 8 sentences (131 words) for 2:46: many silent stretches with no voice. For real episodes:
   **every scene has narration**; stretches of picture + sound only ≤ ~4 s, except deliberate pauses ≤ 3 s around a big blast or
   a chapter card.

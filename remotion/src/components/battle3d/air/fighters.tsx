@@ -550,7 +550,7 @@ export const Afterburner: React.FC<{ k: number; r: number; t: number; len?: numb
         <circleGeometry args={[r * 0.92, 32]} />
         <meshBasicMaterial color={new THREE.Color(k > 0.01 ? "#FFB070" : "#B4502A").multiplyScalar(k > 0.01 ? 1.2 + 1.3 * k : mil * 1.6)} toneMapped={false} side={THREE.DoubleSide} />
       </mesh>
-      {light > 0 && k > 0.01 ? <pointLight position={[0, 0, -2.5]} color="#FFA45A" intensity={35 * k * light} distance={16} decay={2} /> : null}
+      {light > 0 && k > 0.01 ? <pointLight position={[0, 0, -4]} color="#FFA45A" intensity={35 * k * light} distance={7} decay={2} /> : null}
     </group>
   );
 };
@@ -608,16 +608,26 @@ export type FighterProps = {
   vapor?: number;
   /** vapor cone (shock collar) in a very fast pass, 0..1 */
   cone?: number;
+  /** always-on airflow streaks from the wingtips (default ON in flight; set false on the ground / parked) */
+  airflow?: boolean;
+  /** true airspeed, m/s (streak length ∝ speed); default 230 */
+  speed?: number;
+  /** extra streak strength from g-load 0..1 (defaults to `vapor`) */
+  g?: number;
+  /** faint airflow shimmer along the canopy edges (optional) */
+  shimmer?: boolean;
 };
 
 // =====================================================================================================================
 // Missiles (shapes)
 // =====================================================================================================================
-export type MissileKind = "r3s" | "aim9" | "aim7";
+export type MissileKind = "r3s" | "aim9" | "aim7" | "agm45";
 const MISSILE_DIM: Record<MissileKind, { L: number; d: number; canard: number; tail: number; mid?: number; color: string; nose: "seeker" | "radome" }> = {
   r3s: { L: 2.84, d: 0.127, canard: 0.42, tail: 0.53, color: "#A4A8A7", nose: "seeker" },
   aim9: { L: 2.87, d: 0.127, canard: 0.45, tail: 0.56, color: "#E4E2DA", nose: "seeker" },
   aim7: { L: 3.66, d: 0.203, canard: 0, mid: 1.0, tail: 0.81, color: "#E6E4DC", nose: "radome" },
+  // AGM-45 Shrike anti-radiation missile: 3.05 m, 203 mm, cruciform mid wings ~0.91 m span, tail fins
+  agm45: { L: 3.05, d: 0.203, canard: 0, mid: 0.91, tail: 0.6, color: "#D8D6CE", nose: "radome" },
 };
 const finGeo = (span: number, root: number, tip: number, sweep: number, th = 0.008) => {
   // one fin plate in the y=0 plane pointing +x (span), chord along -z
@@ -983,7 +993,7 @@ const migDecals = (() => {
 /** MiG-21MF. Default load (visual-spec §2.5): 2 × R-3S on the INNER pylons (stations 0, 2); `outer` adds stations 1, 3.
  *  finish "metal" (most aircraft, 1972) or "green" (field-applied dark green with lighter patches on top). */
 const MIG_VAPOR_WINGS = [migWing(1), migWing(-1)];
-export const MiG21: React.FC<FighterProps & { finish?: "metal" | "green"; outer?: boolean; gear?: boolean }> = ({ ab = 0, t = 0, controls = {}, navLights = false, pilots = true, fired = [], tanks = false, detail = "high", seed = 1, finish = "metal", outer = false, gear = false, vapor = 0, cone = 0 }) => {
+export const MiG21: React.FC<FighterProps & { finish?: "metal" | "green"; outer?: boolean; gear?: boolean }> = ({ ab = 0, t = 0, controls = {}, navLights = false, pilots = true, fired = [], tanks = false, detail = "high", seed = 1, finish = "metal", outer = false, gear = false, vapor = 0, cone = 0, airflow = true, speed = 230, g: gLoad, shimmer = false }) => {
   const S = FIGHTER_SPEC.mig21;
   const { g, hinge } = buildMig(detail);
   // metalness 0.68 (not 0.82): at dusk/night a mirror-like fuselage reflects only the dark sky and reads black
@@ -1107,8 +1117,8 @@ export const MiG21: React.FC<FighterProps & { finish?: "metal" | "green"; outer?
         <Afterburner k={ab} r={MIG21_NOZZLE.r} t={t} len={4.6} seed={seed} />
       </group>
       <WingVapor wings={MIG_VAPOR_WINGS} k={vapor} t={t} seed={seed} />
-      <RootPuffs at={[[0.72, 0.12, 1.3], [-0.72, 0.12, 1.3]]} k={vapor} t={t} len={4.5} />
       <VaporCone z={1.9} r0={0.8} r1={2.9} len={3.0} k={cone} t={t} />
+      {airflow && !gear ? <TipStreaks tips={MIG21_TIPS} t={t} speed={speed} g={gLoad ?? vapor} extra={shimmer ? [[0.36, 0.62, 4.4], [-0.36, 0.62, 4.4]] : []} /> : null}
     </group>
   );
 };
@@ -1318,7 +1328,7 @@ export const F4_FOLDS: V3[] = [
   [3.86, -0.3, -1.5],
   [-3.86, -0.3, -1.5],
 ];
-export const F4: React.FC<FighterProps & { gun?: boolean }> = ({ ab = 0, t = 0, controls = {}, navLights = false, pilots = true, fired = [], tanks = true, detail = "high", seed = 2, gun = true, vapor = 0, cone = 0 }) => {
+export const F4: React.FC<FighterProps & { gun?: boolean }> = ({ ab = 0, t = 0, controls = {}, navLights = false, pilots = true, fired = [], tanks = true, detail = "high", seed = 2, gun = true, vapor = 0, cone = 0, airflow = true, speed = 230, g: gLoad, shimmer = false }) => {
   const S = FIGHTER_SPEC.f4;
   const { g, hinge } = buildF4(detail);
   const camo = (seedK: number, panel: [number, number], cyl = false) =>
@@ -1432,8 +1442,8 @@ export const F4: React.FC<FighterProps & { gun?: boolean }> = ({ ab = 0, t = 0, 
         ),
       )}
       <WingVapor wings={F4_VAPOR_WINGS} k={vapor} t={t} seed={seed} />
-      <RootPuffs at={[[1.15, 0.05, 1.0], [-1.15, 0.05, 1.0], [3.9, -0.25, -1.4], [-3.9, -0.25, -1.4]]} k={vapor} t={t} len={5} />
       <VaporCone z={1.4} r0={1.35} r1={3.8} len={3.6} k={cone} t={t} />
+      {airflow ? <TipStreaks tips={[...F4_TIPS, ...F4_FOLDS]} t={t} speed={speed} g={gLoad ?? vapor} extra={shimmer ? [[0.48, 0.5, 5.9], [-0.48, 0.5, 5.9]] : []} /> : null}
       <NavLight pos={[5.86, 0.08, -4.2]} color="#FF3A2A" on={navLights} />
       <NavLight pos={[-5.86, 0.08, -4.2]} color="#3AFF7A" on={navLights} />
       <NavLight pos={[0, 2.95, -9.2]} color="#FFFFFF" on={navLights} />
@@ -1510,6 +1520,8 @@ void main(){
   float n2 = texture2D(tex, vec2(vUv.x * 2.7 + 0.3, vUv.y * 0.8)).r;
   float edge = smoothstep(0.0, 0.75, e - (n2 - 0.5) * 0.5 * noiseK);
   float a = vA * edge * mix(1.0, smoothstep(0.2, 0.75, n) * 1.5, noiseK);
+  // a trail passing right by the lens fades out (otherwise it reads as a thick beam: QA R6)
+  a *= smoothstep(3.0, 14.0, vDist);
   if (a < 0.003) discard;
   vec3 c = vC * mix(1.0, 0.75 + n * 0.5, noiseK);
   float f = 1.0 - exp(-pow(vDist * fogDensity, 2.0));
@@ -1577,6 +1589,37 @@ export const Ribbon: React.FC<{ pts: RibbonPt[]; max?: number; additive?: boolea
 };
 
 /** Wingtip vortices / contrails: ribbons trailing from points on an aircraft flying `path`. strength(t) 0..1 (e.g. g-load). */
+/** Always-on wingtip airflow streaks drawn in the AIRCRAFT frame (so every shot gets them without a path): thin soft
+ *  ribbons straight aft of each tip, length ∝ airspeed, a faint baseline in all flight, stronger with g. In hard turns
+ *  the world-space `Vortices` (curving with the flight path) add the long streams. Owner 3/12/2026: "always have wind streaks". */
+export const TipStreaks: React.FC<{ tips: V3[]; t: number; speed?: number; g?: number; base?: number; extra?: V3[] }> = ({ tips, t, speed = 230, g = 0, base = 0.5, extra = [] }) => {
+  const L = Math.max(4, speed * 0.06);
+  const N = 18;
+  const col = new THREE.Color(FIGHTER_SPEC.vortex);
+  const k = clamp(base + (1 - base) * g * 0.9, 0, 1);
+  const line = (p0: V3, len: number, w0: number, a0: number, j: number): RibbonPt[] =>
+    Array.from({ length: N }).map((_, i) => {
+      const u = i / (N - 1);
+      return {
+        p: new THREE.Vector3(p0[0] * (1 - 0.04 * u), p0[1] + 0.05 * u, p0[2] - len * u),
+        w: w0 * (0.4 + 4 * Math.sqrt(u)),
+        a: a0 * Math.pow(1 - u, 1.8) * sstep(0, 0.04, u),
+        c: col,
+        u: (t * speed - len * u) * 0.05 + j * 0.37, // texture flows aft at airspeed
+      };
+    });
+  return (
+    <group>
+      {tips.map((tp, j) => (
+        <Ribbon key={j} pts={line(tp, L * (0.7 + 0.8 * g), 0.03 + 0.03 * g, 0.55 * k, j)} max={N} noise={1} />
+      ))}
+      {extra.map((tp, j) => (
+        <Ribbon key={"x" + j} pts={line(tp, L * 0.35, 0.02, 0.18 * k, j + 9)} max={N} noise={0.9} />
+      ))}
+    </group>
+  );
+};
+
 /** Pose of an aircraft at time t (maneuvers.ts `Maneuver.pose`, or one built from a path with `poseFromPath`). */
 export type PoseFn = (t: number) => { pos: THREE.Vector3; quat: THREE.Quaternion; vel?: THREE.Vector3 };
 export const poseFromPath = (path: FlightPath, opts: { maxBank?: number; extraRoll?: (t: number) => number } = {}): PoseFn => (t) =>
@@ -1598,27 +1641,40 @@ export const Vortices: React.FC<{
   extraRoll?: (t: number) => number;
   spread?: number;
   samples?: number;
-}> = ({ path, pose, t, tips, strength, life = 1.6, width = 0.16, color = FIGHTER_SPEC.vortex, alpha = 0.45, maxBank = 1.35, extraRoll, spread = 0.5, samples = 72 }) => {
+  /** floor intensity in flight (never drops to zero), default 0.35 */
+  baseline?: number;
+}> = ({ path, pose, t, tips, strength, life = 0.6, width = 0.1, color = FIGHTER_SPEC.vortex, alpha = 0.38, maxBank = 1.35, extraRoll, spread = 0.3, samples = 56, baseline = 0.35 }) => {
+  // Physical look (QA 3, R6): the condensed core is thin and sharp at the tip, then corkscrews, widens, breaks up and
+  // evaporates within ~0.3–0.6 s. In level flight only a short faint stub shows (baseline); under g the trail lengthens.
   const N = samples;
   const col = new THREE.Color(color);
   const at: PoseFn = pose ?? ((te) => flightPose(path!, te, { maxBank, extraRoll: extraRoll?.(te) }));
-  // one pose per sample time, shared by all tips
   const poses = Array.from({ length: N }).map((_, i) => {
     const age = ((N - 1 - i) / (N - 1)) * life;
     const te = t - age;
     return { age, te, ps: at(te), s: clamp(strength(te), 0, 1) };
   });
-  const ribbons = tips.map((tip) =>
-    poses.map(({ age, te, ps, s }) => {
-      const p = v3(tip).applyQuaternion(ps.quat).add(ps.pos);
-      const fade = (1 - sstep(0.3, 1, age / life)) * sstep(0, 0.04, age);
-      return { p, w: width * (1 + age * spread * 3), a: alpha * s * fade, c: col, u: te * 3.1 } as RibbonPt;
-    }),
-  );
+  const Xb = new THREE.Vector3(1, 0, 0), Yb = new THREE.Vector3(0, 1, 0);
+  const ribbons = tips.map((tip, j) => {
+    const spinDir = tip[0] >= 0 ? 1 : -1; // the two tips rotate in opposite senses
+    return poses.map(({ age, te, ps, s }) => {
+      const k = baseline + (1 - baseline) * s;
+      // visible length: a short stub at baseline, the full life only under load
+      const lifeEff = life * (0.18 + 0.82 * s);
+      const fade = Math.pow(1 - sstep(0, 1, age / lifeEff), 1.6) * sstep(0, 0.02, age);
+      // corkscrew around the trail axis, radius growing with age
+      const ang = spinDir * (age * 14 + j * 1.3);
+      const rad = 0.03 + 0.2 * Math.sqrt(age);
+      const off = Xb.clone().multiplyScalar(Math.cos(ang) * rad).add(Yb.clone().multiplyScalar(Math.sin(ang) * rad));
+      const p = v3(tip).add(off).applyQuaternion(ps.quat).add(ps.pos);
+      const w = width * 0.3 + width * 3.5 * Math.sqrt(age / Math.max(lifeEff, 0.05)) + age * spread;
+      return { p, w, a: alpha * k * fade, c: col, u: te * 3.2 + j * 0.37 } as RibbonPt;
+    });
+  });
   return (
     <group>
       {ribbons.map((pts, i) => (
-        <Ribbon key={i} pts={pts} max={N} noise={0.6} />
+        <Ribbon key={i} pts={pts} max={N} noise={0.75} />
       ))}
     </group>
   );
@@ -1663,12 +1719,13 @@ uniform sampler2D tex; uniform float uK, uT; uniform vec3 uCol;
 varying vec2 vSC;
 void main(){
   float s = vSC.x, c = vSC.y;
-  // condensation sits over the forward/middle upper surface, densest inboard, and streams aft; soft edges everywhere
-  float env = smoothstep(0.03, 0.25, c) * (1.0 - smoothstep(0.35, 0.85, c)) * smoothstep(0.0, 0.15, s) * (1.0 - smoothstep(0.45, 0.9, s));
-  float n1 = texture2D(tex, vec2(s * 0.8 + 0.13, c * 0.35 - uT * 1.6)).r;
-  float n2 = texture2D(tex, vec2(s * 2.2, c * 0.9 - uT * 3.1)).r;
-  float d = smoothstep(0.3, 0.85, n1 * 0.75 + n2 * 0.35);
-  float a = uK * env * d * 0.42;
+  // a thin translucent sheet over the forward/middle upper surface: forms near the leading edge, thins aft, fine chordwise
+  // striations that shimmer quickly (QA 3: not opaque blobs)
+  float env = smoothstep(0.02, 0.12, c) * (1.0 - smoothstep(0.3, 0.7, c)) * smoothstep(0.02, 0.15, s) * (1.0 - smoothstep(0.55, 0.9, s));
+  float str = texture2D(tex, vec2(s * 7.0, c * 0.25 - uT * 2.2)).r;      // streaks along the chord
+  float fine = texture2D(tex, vec2(s * 14.0 + 0.3, c * 1.2 - uT * 6.5)).r; // fast shimmer
+  float d = smoothstep(0.42, 0.78, str * 0.7 + fine * 0.45);
+  float a = uK * env * d * 0.16;
   if (a < 0.003) discard;
   gl_FragColor = vec4(uCol, a);
 }`;
@@ -1695,7 +1752,7 @@ const vaporGeo = (pf: Planform, lift: number, ns = 16, nc = 14) => {
 };
 /** Vapor sheets on given wing planforms (aircraft frame). k 0..1 (≈ load above ~5 g in humid air). */
 const WingVapor: React.FC<{ wings: Planform[]; k: number; t: number; color?: string; seed?: number }> = ({ wings, k, t, color = "#E8ECF2", seed = 0 }) => {
-  const geos = useMemo(() => wings.flatMap((pf) => [vaporGeo(pf, 0.06), vaporGeo(pf, 0.18), vaporGeo(pf, 0.32)]), [wings]);
+  const geos = useMemo(() => wings.flatMap((pf) => [vaporGeo(pf, 0.03), vaporGeo(pf, 0.08)]), [wings]);
   const mat = useMemo(
     () =>
       new THREE.ShaderMaterial({
@@ -1720,7 +1777,8 @@ const WingVapor: React.FC<{ wings: Planform[]; k: number; t: number; color?: str
   );
 };
 /** Short-lived condensation puffs at the wing roots / along the fuselage during hard pulls (aircraft frame). */
-const RootPuffs: React.FC<{ at: V3[]; k: number; t: number; len?: number }> = ({ at, k, t, len = 4 }) => {
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+export const RootPuffs: React.FC<{ at: V3[]; k: number; t: number; len?: number }> = ({ at, k, t, len = 4 }) => {
   if (k < 0.05) return null;
   const items: Particle[] = [];
   const per = 7;
@@ -1730,9 +1788,9 @@ const RootPuffs: React.FC<{ at: V3[]; k: number; t: number; len?: number }> = ({
       const h = (Math.imul(Math.floor(t * 9 + i / per + j * 0.31) * 131 + i * 17 + j, 2654435761) >>> 0) / 4294967296;
       items.push({
         p: [a[0] * (1 + ph * 0.15), a[1] + ph * 0.12 + (h - 0.5) * 0.1, a[2] - ph * len],
-        size: 0.5 + ph * 1.1,
+        size: 0.25 + ph * 0.6,
         rot: h * 6,
-        alpha: k * 0.55 * Math.sin(Math.PI * ph),
+        alpha: k * 0.25 * Math.sin(Math.PI * ph),
         variant: Math.floor(h * 4),
         col: new THREE.Color("#E6EAF0"),
       });
@@ -1782,8 +1840,8 @@ export const SpeedField: React.FC<{ cam: (t: number) => THREE.Vector3; t: number
   radius = 220,
   density = 0.55,
   color = "#C9D2E0",
-  alpha = 0.35,
-  shutter = 1 / 40,
+  alpha = 0.2,
+  shutter = 1 / 90,
   puffs = false,
 }) => {
   const c = cam(t);
@@ -1804,7 +1862,7 @@ export const SpeedField: React.FC<{ cam: (t: number) => THREE.Vector3; t: number
         if (d > radius || d < 3) continue;
         const fade = (1 - sstep(radius * 0.6, radius, d)) * sstep(3, 12, d);
         const tail = p.clone().addScaledVector(v, shutter); // the wisp smears along the camera's motion
-        streaks.push({ a: tail.toArray() as V3, b: p.toArray() as V3, color: col, alpha: alpha * fade, width: 0.05, minPx: 1.2 });
+        streaks.push({ a: tail.toArray() as V3, b: p.toArray() as V3, color: col, alpha: alpha * fade * (0.4 + hash(x, y, z, 9) * 0.9), width: 0.03 + hash(x, y, z, 10) * 0.05, minPx: 1 });
         if (puffs && hash(x, y, z, 5) < 0.18)
           wisps.push({ p: p.toArray() as V3, size: 6 + hash(x, y, z, 6) * 10, rot: hash(x, y, z, 7) * 6, alpha: 0.05 * fade, variant: Math.floor(hash(x, y, z, 8) * 4), col: col.clone() });
       }
@@ -2025,7 +2083,7 @@ export const muzzleOnPose = (pose: PoseFn, gun: { pos: V3; dir: V3 }): Muzzle =>
   const vel = p.vel ?? pose(t + 0.01).pos.clone().sub(pose(t - 0.01).pos).multiplyScalar(50);
   return { pos: v3(gun.pos).applyQuaternion(p.quat).add(p.pos), dir: v3(gun.dir).normalize().applyQuaternion(p.quat), vel };
 };
-export const GunBurst: React.FC<{ muzzle: Muzzle; t: number; t0: number; t1: number; color: string; rate?: number; mv?: number; life?: number; streak?: number; width?: number; seed?: number }> = ({
+export const GunBurst: React.FC<{ muzzle: Muzzle; t: number; t0: number; t1: number; color: string; rate?: number; mv?: number; life?: number; streak?: number; width?: number; seed?: number; smoke?: boolean }> = ({
   muzzle,
   t,
   t0,
@@ -2037,6 +2095,7 @@ export const GunBurst: React.FC<{ muzzle: Muzzle; t: number; t0: number; t1: num
   streak = 26,
   width = 0.035,
   seed = 3,
+  smoke: smokeOn = true,
 }) => {
   const jit = useMemo(() => {
     const r = rng(seed);
@@ -2090,7 +2149,7 @@ export const GunBurst: React.FC<{ muzzle: Muzzle; t: number; t0: number; t1: num
         col: new THREE.Color("#FFD9A0").multiplyScalar(5),
       });
   }
-  for (let te = t0; te <= Math.min(t, t1); te += 0.06) {
+  for (let te = t0; smokeOn && te <= Math.min(t, t1); te += 0.06) {
     const age = t - te;
     if (age > 1.8) continue;
     const m = muzzle(te);
@@ -2127,3 +2186,7 @@ export const OnPath: React.FC<{ path: FlightPath; t: number; maxBank?: number; e
 };
 /** Debug: part groups to hide (lab shot suffix ":hide=a,b"). */
 export const FTR_HIDE = new Set<string>();
+
+/** Shared airframe kit (lofts, NACA wings, skin shader, decals, pilots, afterburner) for other aircraft (air/support.tsx). */
+export const AIRKIT = { loft, secAt, secPoint, arcPts, wingGeo, wingPoint, hingeOf, withApos, skinMat, glassMat, darkMat, canvasTex, textTex, usInsigniaTex, makeDecal, decalMat, Pilot, Hinged, NavLight, coneGeo, plumeVert, trailNoise };
+export type { DecalDef };

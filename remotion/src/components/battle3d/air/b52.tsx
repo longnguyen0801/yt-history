@@ -6,13 +6,17 @@
 //
 // Everything a visual spec may change (colours, demarcation, bomb loads, lights) lives in B52_SPEC.
 import React, { useMemo } from "react";
+import { useFrame } from "@react-three/fiber";
+import { Trooper } from "../troops";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { LAYER_FX, V3 } from "../Stage";
 import { Particle, SpriteCloud } from "../sprites";
-import { fbm, rng } from "../tex";
+import { fbm, rng, shade } from "../tex";
 import { FlightPath, flightPose } from "./flight";
 import { Contrail, ContrailProps, Glow, Glows, Streak, Streaks } from "./sky";
+import { Vortices } from "./fighters";
 
 export type B52Variant = "D" | "G";
 
@@ -47,6 +51,8 @@ export const B52_SPEC = {
   load: { D: { internal: 84, external: 24 }, G: { internal: 27, external: 0 } },
   lights: { port: "#FF3018", starboard: "#30FF70", tail: "#FFFFFF", beacon: "#FF3420", gain: 7 },
   engineGlow: "#FF8840",
+  // contrails: ON for every flying B-52, one fixed look so continuity holds between shots (soft, CLAUDE.md R6)
+  trails: { opacity: 0.15, life: 70, w0: 1.6, spread: 3.6, onset: 1.4, dt: 0.25, wind: [6, 0, 2], color: "#E6EAF2", tipOpacity: 0.14, tipLife: 0.7, tipW0: 0.25, tipSpread: 0.8 },
   // cockpit: window frames, warm instrument glow behind the glass (emissive strength; visible at night only)
   cockpit: { frame: "#24262A", glowColor: "#FFAA55", glow: 0.045, interior: "#2E3032", panel: 1.6, light: 3,
     suit: "#4B4E3C", helmet: "#A9AAA4", visor: "#101318", mask: "#3A3C3A", seat: "#2A2B2C" },
@@ -1268,6 +1274,9 @@ export type B52Props = {
   crew?: boolean;
   /** flex the wings up with the load factor in banked turns (default true when on a path) */
   flexAuto?: boolean;
+  /** engine contrails + wingtip streaks: ON by default whenever the aircraft flies a path; false only on the ground.
+   *  An object overrides individual Contrail settings (avoid: breaks continuity between shots). */
+  contrails?: boolean | Partial<ContrailProps>;
 };
 
 const Q_Z = new THREE.Vector3(0, 0, 1);
@@ -1510,6 +1519,7 @@ export const B52: React.FC<B52Props> = (p) => {
             })
           : null}
       </group>
+      {p.path && p.contrails !== false ? <B52Trails path={p.path} t={t} flex={flex0} over={typeof p.contrails === "object" ? p.contrails : undefined} /> : null}
       {p.path && list.length ? <FallingBombs path={p.path} t={t} list={list} poseOpts={p.poseOpts} /> : null}
       {p.path && dmg && dmg.fire > 0 ? (
         <B52FireTrail path={p.path} t={t} local={[exits[Math.max(0, Math.min(7, dmg.engine))][0], exits[Math.max(0, Math.min(7, dmg.engine))][1] + 0.2, exits[Math.max(0, Math.min(7, dmg.engine))][2] + 1.8]} fire={dmg.fire} seed={dmg.seed} poseOpts={p.poseOpts} smokeLight={p.smokeLight} light={dmg.light} vapour={dmg.vapour === false ? null : vapourPt(exits[Math.max(0, Math.min(7, dmg.engine))][0], flex)} />
@@ -1580,12 +1590,26 @@ export const TailGunFire: React.FC<{ path: FlightPath; t: number; bursts: Burst[
 
 // ------------------------------------------------------------------------------------------------
 // contrails: the sky builder's Contrail (air/sky.tsx: soft, widening, noisy, moonlit) from the four pod exits
-export const B52Contrails: React.FC<Omit<ContrailProps, "offsets" | "path" | "t"> & { path: FlightPath; t: number; flex?: number; poseOpts?: B52Props["poseOpts"] }> = ({
-  path, t, flex = 1.6, life = 70, w0 = 2.2, spread = 3.4, onset = 0.5, dt = 0.25, opacity = 0.3, poseOpts, ...rest
-}) => {
-  const offs = useMemo(() => b52PodExits(flex), [flex]);
-  void poseOpts;
-  return <Contrail path={path} t={t} offsets={offs} life={life} w0={w0} spread={spread} onset={onset} dt={dt} opacity={opacity} {...rest} />;
+/** DEPRECATED (kept for import stability): contrails are now drawn by every flying <B52> itself, with one fixed
+ *  intensity (B52_SPEC.trails) so they never come and go between shots (owner, demo v3). Renders nothing. */
+export const B52Contrails: React.FC<Omit<ContrailProps, "offsets" | "path" | "t"> & { path: FlightPath; t: number; flex?: number; poseOpts?: B52Props["poseOpts"] }> = () => null;
+
+/** Engine contrails (all 8 exits) + faint wingtip vortex streaks, sky.tsx Contrail, fixed intensity. */
+const B52Trails: React.FC<{ path: FlightPath; t: number; flex: number; over?: Partial<ContrailProps> }> = ({ path, t, flex, over }) => {
+  const T = B52_SPEC.trails;
+  const eng = useMemo(() => b52EngineExits(flex), [flex]);
+  const tips = useMemo<V3[]>(() => [1, -1].map((sg) => [sg * (WING.s1 + 0.3), wingY(WING.s1, flex), wingLE(WING.s1) - wingChord(WING.s1)] as V3), [flex]);
+  return (
+    <>
+      <Contrail path={path} t={t} offsets={eng} life={T.life} w0={T.w0} spread={T.spread} onset={T.onset} dt={T.dt} opacity={T.opacity} wind={T.wind as V3} color={T.color} {...over} />
+      {/* wingtip vortices: the fighters' tapered, corkscrewing, fast-fading streak (no constant-width line, R6);
+          a faint stub in level flight, longer in turns (load factor) */}
+      <Vortices path={path} t={t} tips={tips} strength={(te) => {
+        const b = Math.abs(flightPose(path, te).bank);
+        return Math.min(1, Math.max(0, (1 / Math.cos(Math.min(1.2, b)) - 1) * 2.5));
+      }} life={T.tipLife} width={T.tipW0} alpha={T.tipOpacity} spread={T.tipSpread} baseline={0.12} samples={40} />
+    </>
+  );
 };
 
 // ------------------------------------------------------------------------------------------------
@@ -1732,19 +1756,511 @@ export const postTargetTurn = (path: FlightPath, tTurn: number, o: { bankDeg?: n
 };
 
 export const B52Cell: React.FC<
-  Omit<B52Props, "path" | "position" | "rotation" | "quaternion"> & CellOpts & { path: FlightPath; contrails?: boolean | Partial<React.ComponentProps<typeof B52Contrails>> }
-> = ({ path, trail, step, lateral, n, contrails, ...rest }) => {
+  Omit<B52Props, "path" | "position" | "rotation" | "quaternion"> & CellOpts & { path: FlightPath }
+> = ({ path, trail, step, lateral, n, ...rest }) => {
   const paths = useMemo(() => cellPaths(path, { trail, step, lateral, n }), [path, trail, step, lateral, n]);
-  const t = rest.t ?? 0;
-  const ct = typeof contrails === "object" ? contrails : {};
+  // contrails come from each B52 (on by default, fixed intensity)
   return (
     <>
       {paths.map((pp, i) => (
-        <React.Fragment key={i}>
-          <B52 {...rest} path={pp} camoSeed={(rest.camoSeed ?? 1) + i * 7} />
-          {contrails ? <B52Contrails path={pp} t={t} flex={rest.flex} poseOpts={rest.poseOpts} {...ct} /> : null}
-        </React.Fragment>
+        <B52 key={i} {...rest} path={pp} camoSeed={(rest.camoSeed ?? 1) + i * 7} />
       ))}
     </>
   );
 };
+
+// ================================================================================================
+// B-52 flight deck (pilot + co-pilot), seen from inside at night. Generic: layout and kit are plain and unsourced in
+// detail (1972 USAF sage flight suit, hard helmet with visor down, oxygen mask, parachute harness). Local frame: floor
+// y = 0 between the seats, +Z forward, pilot (left seat) at +X. Place it at the world origin and move the OUTSIDE (see
+// LabB52 cockpit shots); `cockpitShake(t)` gives the airframe's turbulence so the camera can ride with it.
+export const COCKPIT = {
+  seatX: 0.52,
+  seatZ: -0.12,
+  seatY: 0.43,
+  suit: "#3E4535",
+  boots: "#1C1B19",
+  glove: "#1E1D1A",
+  harness: "#4A4838",
+  helmet: "#585C52",
+  visor: "#0C0F14",
+  mask: "#4E5248",
+  shell: "#26282A",
+  panel: "#1A1B1C",
+  glow: "#FFB46A",
+  glowK: 1.0,
+  /** yoke hub (per seat x = ±seatX), horn half-spacing */
+  yoke: { y: 0.8, z: 0.22, horn: 0.15 },
+  throttle: { y: 0.8, z: 0.3 },
+};
+
+/** Small airframe motion in light turbulence: rotation (rad) + vertical offset (m); several incommensurate sines. */
+export const cockpitShake = (t: number, k = 1) => {
+  const pitch = k * (0.0035 * Math.sin(t * 1.3) + 0.002 * Math.sin(t * 3.7 + 1) + 0.0012 * Math.sin(t * 7.9 + 2));
+  const roll = k * (0.005 * Math.sin(t * 0.9 + 0.5) + 0.0025 * Math.sin(t * 2.9 + 3) + 0.001 * Math.sin(t * 8.3));
+  const yaw = k * 0.0015 * Math.sin(t * 1.7 + 4);
+  const dy = k * (0.012 * Math.sin(t * 2.3) + 0.006 * Math.sin(t * 5.1 + 1));
+  return { quat: new THREE.Quaternion().setFromEuler(new THREE.Euler(pitch, yaw, roll)), dy };
+};
+
+let gaugeTexC: THREE.Texture | null = null;
+/** One instrument face (dial ticks, needle), white on black: used as emissive map, tinted warm. */
+const gaugeTex = () => {
+  if (gaugeTexC) return gaugeTexC;
+  const N = 128, r = rng(77);
+  const { c, g } = canvas(N, N, "#000");
+  g.strokeStyle = "#fff";
+  g.lineWidth = 3;
+  g.beginPath();
+  g.arc(N / 2, N / 2, N * 0.44, 0, Math.PI * 2);
+  g.stroke();
+  for (let k = 0; k < 24; k++) {
+    const a = (k / 24) * Math.PI * 1.6 - Math.PI * 1.3;
+    const r0 = N * (k % 3 === 0 ? 0.3 : 0.36), r1 = N * 0.42;
+    g.lineWidth = k % 3 === 0 ? 3 : 1.5;
+    g.beginPath();
+    g.moveTo(N / 2 + Math.cos(a) * r0, N / 2 + Math.sin(a) * r0);
+    g.lineTo(N / 2 + Math.cos(a) * r1, N / 2 + Math.sin(a) * r1);
+    g.stroke();
+  }
+  const na = -Math.PI * 0.4 + r() * 0.6;
+  g.lineWidth = 4;
+  g.beginPath();
+  g.moveTo(N / 2, N / 2);
+  g.lineTo(N / 2 + Math.cos(na) * N * 0.36, N / 2 + Math.sin(na) * N * 0.36);
+  g.stroke();
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.NoColorSpace;
+  gaugeTexC = t;
+  return t;
+};
+
+/** Gauge layout on the main panel (x, y on the panel plane) */
+const GAUGES: { x: number; y: number; r: number }[] = (() => {
+  const out: { x: number; y: number; r: number }[] = [];
+  const r = rng(12);
+  for (const cx of [0.52, -0.52]) for (let row = 0; row < 3; row++) for (let col = 0; col < 5; col++) out.push({ x: cx - 0.3 + col * 0.15 + (r() - 0.5) * 0.01, y: 0.2 - row * 0.14, r: row === 0 && (col === 1 || col === 3) ? 0.058 : 0.045 });
+  for (let row = 0; row < 3; row++) for (let col = 0; col < 8; col++) out.push({ x: -0.2 + col * 0.057, y: 0.2 - row * 0.085, r: 0.024 });
+  return out;
+})();
+
+const Anchor = React.forwardRef<THREE.Group, { pos: V3 }>(({ pos }, ref) => <group ref={ref} position={pos} />);
+Anchor.displayName = "B52CockpitAnchor";
+
+/** 1970s-style hard flight helmet (generic): shell open at the face, centre seam, visor housing over the brow, dark visor
+ *  down, ear cups, chin strap; oxygen mask on bayonet straps with a corrugated hose down to the chest. Head-centred frame. */
+const buildHelmet = () => {
+  const g = new THREE.Group();
+  const mH = new THREE.MeshStandardMaterial({ color: COCKPIT.helmet, roughness: 0.42, side: THREE.DoubleSide });
+  const mH2 = new THREE.MeshStandardMaterial({ color: shade(COCKPIT.helmet, 0.55).getStyle(), roughness: 0.5 });
+  const mV = new THREE.MeshStandardMaterial({ color: COCKPIT.visor, roughness: 0.05, metalness: 0.75, envMap: reflEnv(), envMapIntensity: 1.0 });
+  const mM = new THREE.MeshStandardMaterial({ color: COCKPIT.mask, roughness: 0.55 });
+  const mS = new THREE.MeshStandardMaterial({ color: "#2A2A26", roughness: 0.8 });
+  const add = (geo: THREE.BufferGeometry, m: THREE.Material, p: V3 = [0, 0, 0], r: V3 = [0, 0, 0], sc: V3 = [1, 1, 1]) => {
+    const o = new THREE.Mesh(geo, m);
+    o.position.set(...p);
+    o.rotation.set(...r);
+    o.scale.set(...sc);
+    o.castShadow = true;
+    g.add(o);
+    return o;
+  };
+  const R = 0.138, S: V3 = [0.96, 1, 1.1];
+  add(new THREE.SphereGeometry(R, 36, 14, 0, Math.PI * 2, 0, Math.PI * 0.4), mH, [0, 0, 0], [0, 0, 0], S); // dome
+  add(new THREE.SphereGeometry(R, 36, 10, Math.PI / 2 + 0.95, Math.PI * 2 - 1.9, Math.PI * 0.4, Math.PI * 0.3), mH, [0, 0, 0], [0, 0, 0], S); // sides + back, face open
+  // centre seam over the top
+  const seam = new THREE.TorusGeometry(R + 0.002, 0.004, 5, 40, Math.PI);
+  seam.rotateY(Math.PI / 2);
+  add(seam, mH2, [0, 0.0, 0], [0, 0, 0], S);
+  // visor housing: a raised band across the brow
+  const vh = new THREE.TorusGeometry(0.128, 0.02, 10, 32, 2.0);
+  vh.rotateX(Math.PI / 2);
+  vh.rotateY(1.0 - Math.PI / 2);
+  add(vh, mH2, [0, 0.058, 0], [-0.1, 0, 0], [S[0], 0.8, S[2]]);
+  // dark visor down over the eyes
+  add(new THREE.SphereGeometry(R + 0.006, 32, 10, Math.PI / 2 - 0.9, 1.8, Math.PI * 0.36, Math.PI * 0.24), mV, [0, 0, 0], [0, 0, 0], S);
+  // ear cups
+  for (const sx of [1, -1]) add(new THREE.CylinderGeometry(0.048, 0.05, 0.028, 18), mH2, [sx * 0.128, -0.03, -0.005], [0, 0, Math.PI / 2]);
+  // chin strap under the jaw
+  const cs = new THREE.TorusGeometry(0.11, 0.006, 6, 24, Math.PI);
+  cs.rotateZ(Math.PI);
+  add(cs, mS, [0, -0.035, 0.02], [-0.45, 0, 0]);
+  // oxygen mask (cup along +Z), bayonet straps to the helmet sides, hose down to the chest
+  const prof: [number, number][] = [[0.05, 0], [0.053, 0.018], [0.047, 0.045], [0.032, 0.068], [0.013, 0.078], [0, 0.079]];
+  const cup = new THREE.LatheGeometry(prof.map(([r, z]) => new THREE.Vector2(r, z)), 24);
+  cup.rotateX(Math.PI / 2);
+  add(cup, mM, [0, -0.07, 0.06], [-0.2, 0, 0], [0.82, 0.95, 0.85]);
+  for (const sx of [1, -1]) {
+    const st = add(new THREE.BoxGeometry(0.012, 0.012, 0.11), mS, [sx * 0.075, -0.05, 0.06], [0, -sx * 0.75, 0]);
+    st.castShadow = false;
+  }
+  const hose = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(0, -0.12, 0.11), new THREE.Vector3(0.02, -0.19, 0.13), new THREE.Vector3(0.05, -0.28, 0.12), new THREE.Vector3(0.07, -0.38, 0.1)]), 24, 0.013, 8, false);
+  add(hose, mM);
+  return g;
+};
+
+/** Dress the seated Trooper as aircrew once it exists and has been painted: gloves, boots, helmet, collar; the field gear
+ *  hung on the body is recoloured as a parachute harness (straps) or hidden (belt pouches). */
+const kitPilot = (root: THREE.Object3D) => {
+  if (root.userData.b52Kit) return true;
+  const head = root.getObjectByName("Head");
+  const skinned: THREE.SkinnedMesh[] = [];
+  root.traverse((o) => {
+    if ((o as THREE.SkinnedMesh).isSkinnedMesh) skinned.push(o as THREE.SkinnedMesh);
+  });
+  // wait until troops.tsx `dress` has painted the body (it clones the geometry and adds a "camo" attribute)
+  if (!head || !skinned.length || !skinned.some((m) => m.geometry.attributes.camo)) return false;
+  root.userData.b52Kit = true;
+  for (const sm of skinned) {
+    const col = sm.geometry.attributes.color as THREE.BufferAttribute | undefined;
+    const si = sm.geometry.attributes.skinIndex as THREE.BufferAttribute | undefined, sw = sm.geometry.attributes.skinWeight as THREE.BufferAttribute | undefined;
+    if (!col || !si || !sw) continue;
+    const gc = new THREE.Color(COCKPIT.glove), bc = new THREE.Color(COCKPIT.boots), uc = new THREE.Color(COCKPIT.suit);
+    const names = sm.skeleton.bones.map((b) => b.name);
+    for (let i = 0; i < col.count; i++) {
+      let best = 0, bw = -1, fore = 0;
+      for (let k = 0; k < 4; k++) {
+        const w = sw.getComponent(i, k);
+        if (/^lowerarm/.test(names[si.getComponent(i, k)] ?? "")) fore += w;
+        if (w > bw) {
+          bw = w;
+          best = si.getComponent(i, k);
+        }
+      }
+      const nm = names[best] ?? "";
+      // long flight-suit sleeves down to the wrist (cuff over the glove), gloves on the hands (R2)
+      if (/^(upperarm|lowerarm|clavicle|spine|pelvis|thigh|calf)/.test(nm) || (/^hand_/.test(nm) && fore > 0.15)) col.setXYZ(i, uc.r, uc.g, uc.b);
+      else if (/^(hand|index|middle|pinky|ring|thumb)_/.test(nm)) col.setXYZ(i, gc.r, gc.g, gc.b);
+      else if (/^(foot|ball)_/.test(nm)) col.setXYZ(i, bc.r, bc.g, bc.b);
+    }
+    col.needsUpdate = true;
+  }
+  // field gear on the body bones -> harness straps (spine) / hidden (belt, pouches, boots kit)
+  const harness = new THREE.MeshStandardMaterial({ color: COCKPIT.harness, roughness: 0.85 });
+  root.traverse((m) => {
+    const mesh = m as THREE.Mesh;
+    if (!mesh.isMesh || (m as THREE.SkinnedMesh).isSkinnedMesh) return;
+    let p: THREE.Object3D | null = mesh.parent, bone = "";
+    while (p && p !== root) {
+      if (/^(spine|pelvis|foot|ball|calf|thigh|clavicle)/.test(p.name)) {
+        bone = p.name;
+        break;
+      }
+      p = p.parent;
+    }
+    if (!bone) return;
+    if (/^spine/.test(bone)) {
+      const bb = new THREE.Box3().setFromObject(mesh), sz = bb.getSize(new THREE.Vector3());
+      // long thin pieces are straps; boxes are pouches
+      if (Math.max(sz.x, sz.y, sz.z) > 0.12 && Math.min(sz.x, sz.y, sz.z) < 0.03) mesh.material = harness;
+      else mesh.visible = false;
+    } else mesh.visible = false;
+  });
+  // helmet: ~12 cm above the Head bone, upright in the character's frame
+  root.updateMatrixWorld(true);
+  const hp = head.getWorldPosition(new THREE.Vector3());
+  const rq = root.getWorldQuaternion(new THREE.Quaternion()), hq = head.getWorldQuaternion(new THREE.Quaternion());
+  const helmet = buildHelmet();
+  head.add(helmet);
+  helmet.position.copy(head.worldToLocal(hp.clone().add(new THREE.Vector3(0, 0.115, 0.012).applyQuaternion(rq))));
+  helmet.quaternion.copy(hq.clone().invert().multiply(rq));
+  // parachute harness: two shoulder straps down the chest and a chest strap, laid on the torso front (spine_03 frame)
+  const sp3 = root.getObjectByName("spine_03"), sp1 = root.getObjectByName("spine_01");
+  const clL = root.getObjectByName("clavicle_l"), clR = root.getObjectByName("clavicle_r");
+  if (sp3 && sp1 && clL && clR) {
+    const fwd = new THREE.Vector3(0, 0, 1).applyQuaternion(rq), upv = new THREE.Vector3(0, 1, 0).applyQuaternion(rq);
+    const strap = (a: THREE.Vector3, b: THREE.Vector3, w = 0.045) => {
+      const len = a.distanceTo(b);
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, len, 0.012), harness);
+      m.castShadow = true;
+      const mid = a.clone().add(b).multiplyScalar(0.5);
+      const Y = b.clone().sub(a).normalize(), Z = fwd.clone().addScaledVector(Y, -fwd.dot(Y)).normalize(), X = new THREE.Vector3().crossVectors(Y, Z);
+      const q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, Y, Z));
+      sp3.add(m);
+      m.position.copy(sp3.worldToLocal(mid));
+      m.quaternion.copy(sp3.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(q));
+    };
+    const pL = clL.getWorldPosition(new THREE.Vector3()), pR = clR.getWorldPosition(new THREE.Vector3()), p1 = sp1.getWorldPosition(new THREE.Vector3());
+    const side = pL.clone().sub(pR).normalize();
+    const topL = pL.clone().addScaledVector(side, 0.03).addScaledVector(upv, 0.05).addScaledVector(fwd, 0.08);
+    const topR = pR.clone().addScaledVector(side, -0.03).addScaledVector(upv, 0.05).addScaledVector(fwd, 0.08);
+    const botL = p1.clone().addScaledVector(side, 0.09).addScaledVector(fwd, 0.13), botR = p1.clone().addScaledVector(side, -0.09).addScaledVector(fwd, 0.13);
+    strap(topL, botL);
+    strap(topR, botR);
+    const chestL = topL.clone().lerp(botL, 0.42), chestR = topR.clone().lerp(botR, 0.42);
+    strap(chestL.clone().addScaledVector(side, 0.03), chestR.clone().addScaledVector(side, -0.03), 0.035);
+  }
+  // flight-suit collar round the neck
+  const neck = root.getObjectByName("neck_01");
+  if (neck) {
+    const np = neck.getWorldPosition(new THREE.Vector3()), nq = neck.getWorldQuaternion(new THREE.Quaternion());
+    const collar = new THREE.Mesh(new THREE.TorusGeometry(0.068, 0.016, 8, 28), new THREE.MeshStandardMaterial({ color: COCKPIT.suit, roughness: 0.9 }));
+    collar.rotation.x = Math.PI / 2;
+    const cg = new THREE.Group();
+    cg.add(collar);
+    neck.add(cg);
+    cg.position.copy(neck.worldToLocal(np.clone().add(new THREE.Vector3(0, 0.0, 0.0))));
+    cg.quaternion.copy(nq.clone().invert().multiply(rq));
+  }
+  return true;
+};
+
+type CurlEntry = { bone: THREE.Object3D; axis: THREE.Vector3; k: number; finger: string; bind: THREE.Quaternion; last: THREE.Quaternion };
+/** Kit every model under the group once (Model may re-clone), and wrap the fingers round the grips every frame AFTER the
+ *  Trooper pose has put the palms on the anchors (same approach as the SAM radar crew, R1). */
+const PilotKit: React.FC<{ groupRef: React.RefObject<THREE.Group | null>; wrap?: number }> = ({ groupRef, wrap = 1 }) => {
+  useFrame(() => {
+    const g = groupRef.current;
+    if (!g) return;
+    const heads: THREE.Object3D[] = [];
+    g.traverse((o) => {
+      if (o.name === "Head") heads.push(o);
+    });
+    for (const h of heads) {
+      let root: THREE.Object3D = h;
+      while (root.parent && root.parent.parent && root.parent.parent !== g) root = root.parent;
+      kitPilot(root);
+    }
+  }, -3);
+  useFrame(() => {
+    const g = groupRef.current;
+    if (!g) return;
+    g.traverse((o) => {
+      const w = o.userData.work as { curl?: CurlEntry[] } | undefined;
+      if (!w?.curl) return;
+      for (const c of w.curl) {
+        const a = (c.finger === "thumb" ? 0.55 : 0.95) * c.k * 1.9 * wrap;
+        c.bone.quaternion.copy(c.bind).multiply(new THREE.Quaternion().setFromAxisAngle(c.axis, a));
+        c.last.copy(c.bone.quaternion);
+      }
+    });
+  }, 0);
+  return null;
+};
+
+/** Windscreen + eyebrow + side windows: thin frames, panes on a curved band (positions in the deck frame). */
+type WinPane = { c: THREE.Vector3; yaw: number; pitch: number; w: number; h: number };
+const WINDOWS: WinPane[] = (() => {
+  const out: WinPane[] = [];
+  const R = 1.0, cz = 0.12;
+  // main band: 8 panes across the front
+  for (let k = 0; k < 6; k++) {
+    const a = -0.8 + (k + 0.5) * (1.6 / 6);
+    out.push({ c: new THREE.Vector3(Math.sin(a) * R, 1.34, cz + Math.cos(a) * R), yaw: a, pitch: -0.5, w: 0.27, h: 0.34 });
+  }
+  // eyebrow row above (smaller, steeper)
+  for (let k = 0; k < 6; k++) {
+    const a = -0.6 + (k + 0.5) * (1.2 / 6);
+    out.push({ c: new THREE.Vector3(Math.sin(a) * (R - 0.12), 1.58, cz - 0.12 + Math.cos(a) * (R - 0.12)), yaw: a, pitch: -0.95, w: 0.16, h: 0.13 });
+  }
+  return out;
+})();
+
+const ROUND = (w: number, h: number, d: number, r: number) => new RoundedBoxGeometry(w, h, d, 3, r);
+
+/** The flight deck with two generic pilots (troops.tsx Trooper, seated, gloved hands wrapped on yokes / throttles). */
+export const B52Cockpit: React.FC<{ t: number; crew?: boolean; shake?: number; glow?: number; cutaway?: boolean }> = ({ t, crew = true, shake = 1, glow = 1, cutaway = false }) => {
+  const C = COCKPIT;
+  const s = cockpitShake(t, shake);
+  const mats = useMemo(() => {
+    const m = (c: string, r = 0.8, mt = 0.1) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: mt });
+    return {
+      shell: m(C.shell, 0.9),
+      panel: m(C.panel, 0.7),
+      frame: m("#17181A", 0.6, 0.2),
+      seat: m("#2B2C28", 0.8),
+      cush: m("#3C3D33", 0.95),
+      strap: m(C.harness, 0.9),
+      metal: m("#3A3C3E", 0.5, 0.5),
+      knob: m("#0C0C0C", 1.0, 0),
+      glass: new THREE.MeshStandardMaterial({ color: "#0A0E14", roughness: 0.04, metalness: 0.6, transparent: true, opacity: 0.1, depthWrite: false, envMap: reflEnv(), envMapIntensity: 0.5 }),
+      gauge: new THREE.MeshStandardMaterial({ color: "#0B0B0B", roughness: 0.3, emissive: new THREE.Color(C.glow), emissiveMap: gaugeTex(), emissiveIntensity: C.glowK * glow }),
+      bezel: m("#202020", 0.4, 0.5),
+    };
+  }, [C, glow]);
+  const geo = useMemo(
+    () => ({
+      gauge: new THREE.CircleGeometry(1, 28),
+      bezel: new THREE.TorusGeometry(1, 0.12, 6, 28),
+      seatBack: ROUND(0.5, 0.78, 0.12, 0.04),
+      seatPan: ROUND(0.48, 0.1, 0.46, 0.04),
+      seatSide: ROUND(0.05, 0.3, 0.46, 0.02),
+      head: ROUND(0.3, 0.24, 0.12, 0.05),
+      bucket: ROUND(0.44, 0.34, 0.42, 0.03),
+    }),
+    [],
+  );
+  const { yoke, throttle } = C;
+  // anchors on the controls: pilot both hands on the yoke horns; co-pilot left hand on the throttles, right on his yoke
+  const pL = React.useRef<THREE.Group>(null), pR = React.useRef<THREE.Group>(null), cL = React.useRef<THREE.Group>(null), cR = React.useRef<THREE.Group>(null);
+  const pg = React.useRef<THREE.Group>(null), cg = React.useRef<THREE.Group>(null);
+  const reachP = useMemo(() => ({ l: pL, r: pR }), []);
+  const reachC = useMemo(() => ({ l: cL, r: cR }), []);
+  const PANEL_Z = 0.8, PANEL_Y = 0.85, tilt = -0.2, W = 1.12;
+  const levers = Array.from({ length: 8 }).map((_, i) => ({ x: -0.14 + i * 0.04, a: -0.25 + 0.02 * Math.sin(i * 1.7) }));
+  const sh = { castShadow: true, receiveShadow: true };
+  return (
+    <group position={[0, s.dy, 0]} quaternion={s.quat}>
+      {/* deck shell (casts shadows, so moonlight only enters through the panes) */}
+      <mesh position={[0, -0.03, 0.1]} material={mats.shell} {...sh}>
+        <boxGeometry args={[W * 2, 0.06, 3.0]} />
+      </mesh>
+      <mesh position={[0, 1.86, -0.2]} material={mats.shell} {...sh}>
+        <boxGeometry args={[W * 2, 0.08, 2.2]} />
+      </mesh>
+      {(cutaway ? [-1] : [1, -1]).map((sg) => (
+        <group key={sg}>
+          <mesh position={[sg * W, 0.58, -0.1]} material={mats.shell} {...sh}>
+            <boxGeometry args={[0.06, 1.16, 2.6]} />
+          </mesh>
+          <mesh position={[sg * W, 1.72, -0.4]} material={mats.shell} {...sh}>
+            <boxGeometry args={[0.06, 0.32, 2.0]} />
+          </mesh>
+          <mesh position={[sg * (W - 0.16), 0.66, 0.15]} material={mats.panel} {...sh}>
+            <boxGeometry args={[0.28, 0.1, 1.0]} />
+          </mesh>
+          {/* side window: two panes with thin frames */}
+          {[0.75, 0.42].map((z, i) => (
+            <group key={i} position={[sg * (W - 0.03), 1.4, z]}>
+              {[[0, 0.17, 0.32, 0.022], [0, -0.17, 0.32, 0.022]].map(([x, y, l, w], j) => (
+                <mesh key={j} position={[x, y, 0]} material={mats.frame} {...sh}>
+                  <boxGeometry args={[0.04, w, l]} />
+                </mesh>
+              ))}
+              <mesh position={[0, 0, -0.16]} material={mats.frame} {...sh}>
+                <boxGeometry args={[0.04, 0.36, 0.022]} />
+              </mesh>
+            </group>
+          ))}
+          <mesh position={[sg * W, 1.4, 1.0]} material={mats.shell} {...sh}>
+            <boxGeometry args={[0.06, 0.36, 0.38]} />
+          </mesh>
+          <mesh position={[sg * W, 1.4, 0.0]} material={mats.shell} {...sh}>
+            <boxGeometry args={[0.06, 0.36, 0.56]} />
+          </mesh>
+        </group>
+      ))}
+      <mesh position={[0, 0.95, -1.35]} material={mats.shell} {...sh}>
+        <boxGeometry args={[W * 2, 1.9, 0.06]} />
+      </mesh>
+      {/* nose under the windscreen and the roof between the window rows */}
+      <mesh position={[0, 0.56, 1.18]} material={mats.shell} {...sh}>
+        <boxGeometry args={[W * 2, 1.14, 0.06]} />
+      </mesh>
+      <mesh position={[0, 1.13, 1.0]} material={mats.shell} {...sh}>
+        <boxGeometry args={[W * 2, 0.05, 0.4]} />
+      </mesh>
+      <mesh position={[0, 1.74, 0.55]} rotation={[0.5, 0, 0]} material={mats.shell} {...sh}>
+        <boxGeometry args={[W * 2, 0.05, 0.5]} />
+      </mesh>
+      <mesh position={[0, 1.83, 0.2]} material={mats.panel} {...sh}>
+        <boxGeometry args={[0.6, 0.06, 0.6]} />
+      </mesh>
+      {/* windows: glass + thin frames (each pane framed on four sides) */}
+      {WINDOWS.map((p, i) => (
+        <group key={i} position={p.c} rotation={[0, p.yaw, 0]}>
+          <group rotation={[p.pitch, 0, 0]}>
+            <mesh material={mats.glass}>
+              <planeGeometry args={[p.w, p.h]} />
+            </mesh>
+            {[[p.w / 2 + 0.006, 0, 0.012, p.h + 0.024], [-p.w / 2 - 0.006, 0, 0.012, p.h + 0.024], [0, p.h / 2 + 0.006, p.w + 0.024, 0.012], [0, -p.h / 2 - 0.006, p.w + 0.024, 0.012]].map(([x, y, w, h], j) => (
+              <mesh key={j} position={[x, y, -0.006]} material={mats.frame} {...sh}>
+                <boxGeometry args={[w, h, 0.02]} />
+              </mesh>
+            ))}
+          </group>
+        </group>
+      ))}
+      {/* glare shield over the panel, with a padded lip */}
+      <mesh position={[0, 1.1, PANEL_Z - 0.12]} material={mats.panel} {...sh}>
+        <boxGeometry args={[W * 1.9, 0.05, 0.42]} />
+      </mesh>
+      <mesh position={[0, 1.075, PANEL_Z - 0.33]} rotation={[0, 0, Math.PI / 2]} material={mats.cush} {...sh}>
+        <cylinderGeometry args={[0.028, 0.028, W * 1.9, 12]} />
+      </mesh>
+      {/* main instrument panel with gauges */}
+      <group position={[0, PANEL_Y, PANEL_Z]} rotation={[tilt, Math.PI, 0]}>
+        <mesh material={mats.panel} position={[0, 0, 0.022]} {...sh}>
+          <boxGeometry args={[W * 1.9, 0.52, 0.04]} />
+        </mesh>
+        {GAUGES.map((gg, i) => (
+          <group key={i} position={[gg.x, gg.y - 0.03, 0.046]} rotation={[0, 0, (i * 1.37) % 6.28]}>
+            <mesh geometry={geo.gauge} material={mats.gauge} scale={[gg.r, gg.r, 1]} />
+            <mesh geometry={geo.bezel} material={mats.bezel} scale={[gg.r, gg.r, gg.r]} />
+          </group>
+        ))}
+      </group>
+      {/* centre pedestal with the 8 throttles */}
+      <mesh position={[0, 0.36, 0.42]} material={mats.panel} {...sh}>
+        <boxGeometry args={[0.36, 0.72, 0.66]} />
+      </mesh>
+      <mesh position={[0, throttle.y - 0.03, 0.36]} rotation={[0.2, 0, 0]} material={mats.panel} {...sh}>
+        <boxGeometry args={[0.36, 0.05, 0.5]} />
+      </mesh>
+      {levers.map((l, i) => (
+        <group key={i} position={[l.x, throttle.y, throttle.z]} rotation={[l.a, 0, 0]}>
+          <mesh position={[0, 0.07, 0]} material={mats.metal} {...sh}>
+            <boxGeometry args={[0.012, 0.14, 0.018]} />
+          </mesh>
+          <mesh position={[0, 0.145, 0]} rotation={[0, 0, Math.PI / 2]} material={mats.knob} {...sh}>
+            <cylinderGeometry args={[0.016, 0.016, 0.036, 12]} />
+          </mesh>
+        </group>
+      ))}
+      {/* yokes: column to the panel, wheel bar, two horns */}
+      {[1, -1].map((sg) => (
+        <group key={sg} position={[sg * C.seatX, yoke.y, yoke.z]}>
+          <mesh position={[0, -0.04, 0.25]} rotation={[Math.PI / 2 - 0.2, 0, 0]} material={mats.knob} {...sh}>
+            <cylinderGeometry args={[0.022, 0.026, 0.5, 12]} />
+          </mesh>
+          <mesh material={mats.knob} {...sh}>
+            <boxGeometry args={[yoke.horn * 2, 0.035, 0.035]} />
+          </mesh>
+          {[1, -1].map((h) => (
+            <mesh key={h} position={[h * yoke.horn, 0.05, 0]} rotation={[0, 0, h * 0.12]} material={mats.knob} {...sh}>
+              <capsuleGeometry args={[0.019, 0.09, 4, 10]} />
+            </mesh>
+          ))}
+        </group>
+      ))}
+      {/* ejection seats: rounded bucket, pan, back, headrest, side panels, harness on the seat */}
+      {[1, -1].map((sg) => (
+        <group key={sg} position={[sg * C.seatX, 0, C.seatZ]}>
+          <mesh geometry={geo.bucket} position={[0, 0.2, 0.04]} material={mats.seat} {...sh} />
+          <mesh geometry={geo.seatPan} position={[0, C.seatY - 0.05, 0.05]} material={mats.cush} {...sh} />
+          <mesh geometry={geo.seatBack} position={[0, 0.86, -0.27]} rotation={[-0.12, 0, 0]} material={mats.cush} {...sh} />
+          <mesh geometry={geo.head} position={[0, 1.38, -0.33]} rotation={[-0.12, 0, 0]} material={mats.seat} {...sh} />
+          {[1, -1].map((h) => (
+            <group key={h}>
+              <mesh geometry={geo.seatSide} position={[h * 0.27, C.seatY + 0.06, 0.04]} material={mats.seat} {...sh} />
+              <mesh position={[h * 0.27, 0.86, -0.3]} rotation={[-0.12, 0, 0]} material={mats.seat} {...sh}>
+                <boxGeometry args={[0.04, 0.8, 0.1]} />
+              </mesh>
+            </group>
+          ))}
+        </group>
+      ))}
+      <Anchor ref={pL} pos={[C.seatX + yoke.horn, yoke.y + 0.1, yoke.z]} />
+      <Anchor ref={pR} pos={[C.seatX - yoke.horn, yoke.y + 0.1, yoke.z]} />
+      <Anchor ref={cL} pos={[-0.05, throttle.y + 0.15, throttle.z - 0.03]} />
+      <Anchor ref={cR} pos={[-C.seatX - yoke.horn, yoke.y + 0.1, yoke.z]} />
+      {crew ? (
+        <>
+          <group ref={pg}>
+            <Trooper side="french" seed={4} pos={[C.seatX, 0, C.seatZ + 0.13]} rotY={0} clip="Sitting_Idle_Loop" t={t * 0.6} hat={false} kit={true} pose="table" reach={reachP} dressOpts={SUIT} />
+          </group>
+          <PilotKit groupRef={pg} />
+          <group ref={cg}>
+            <Trooper side="french" seed={9} pos={[-C.seatX, 0, C.seatZ + 0.13]} rotY={0} clip="Sitting_Idle_Loop" t={t * 0.6 + 1.3} hat={false} kit={true} pose="table" reach={reachC} dressOpts={SUIT} />
+          </group>
+          <PilotKit groupRef={cg} />
+        </>
+      ) : null}
+      {/* dim instrument flood under the glare shield (no red: R4) */}
+      {[1, -1].map((sg) => (
+        <pointLight key={sg} position={[sg * 0.5, 1.05, 0.56]} intensity={0.9 * glow} distance={1.6} decay={2} color={C.glow} />
+      ))}
+    </group>
+  );
+};
+const SUIT = { jacket: COCKPIT.suit, trousers: COCKPIT.suit, collar: true };

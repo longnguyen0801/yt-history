@@ -549,7 +549,7 @@ const TreeGlbs: React.FC<{ file: string; points: { x: number; y: number; z: numb
       const src = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
       const mat = src.map((x) => {
         const c = (x as THREE.MeshStandardMaterial).clone();
-        if (c.color) c.color.multiply(new THREE.Color("#5A6650"));
+        if (c.color) c.color.multiply(new THREE.Color(c.transparent || c.name.toLowerCase().includes("leaves") ? "#2E3A2A" : "#4A4A44"));
         c.roughness = 1;
         c.metalness = 0;
         if (c.transparent || c.name.toLowerCase().includes("leaves")) {
@@ -633,25 +633,40 @@ export const GroundView: React.FC<GroundViewProps> = ({ at = [150, -700], radius
     const antennaPos: number[] = [];
     let iS = 0, iB = 0, iR = 0, iE = 0, iP = 0, iT = 0;
     const tone = new THREE.Color();
+    const rearBody = new THREE.InstancedMesh(box, wallM, nB);
+    const rearRoof = new THREE.InstancedMesh(prism, roofM, nB);
+    const stairs = new THREE.InstancedMesh(box, wallM, nB);
+    let iRB = 0, iRR = 0, iSt = 0;
     houses.forEach((hh, i) => {
       tone.setRGB(hh.tone, hh.tone * 0.97, hh.tone * 0.92);
-      put(body, i, [hh.x, 0, hh.z], [hh.d, hh.h, hh.w], 0, tone);
+      // tube-house massing: a full-height FRONT block on the street, an open light-well, and a lower REAR block
+      // (kitchen / back rooms) — so roofs step down away from the street and silhouettes are irregular
+      const df = hh.d * (0.42 + r() * 0.22), well = 1.4 + r() * 1.8, dr = Math.max(3, hh.d - df - well);
+      const fcx = hh.x + hh.face * (hh.d / 2 - df / 2); // front block centre
+      const rcx = hh.x - hh.face * (hh.d / 2 - dr / 2); // rear block centre
+      const hr = Math.max(3.3, hh.h - 3.3 * (1 + Math.floor(r() * 2)));
+      put(body, i, [fcx, 0, hh.z], [df, hh.h, hh.w], 0, tone);
+      put(rearBody, iRB++, [rcx, 0, hh.z + (r() - 0.5) * 0.3], [dr, hr, hh.w - 0.1], 0, tone);
+      // rear block: lean-to tiled roof or flat
+      if (r() < 0.6) put(rearRoof, iRR++, [rcx, hr, hh.z], [dr + 0.5, 0.9 + r() * 0.5, hh.w + 0.3]);
       const fx = hh.x + hh.face * (hh.d / 2); // facade plane (x)
       if (hh.kind === "gable") {
-        // low tiled roof, ridge along x (the house depth), eaves overhanging the facade and the sides
-        put(roofs, i, [hh.x, hh.h, hh.z], [hh.w + 0.7, 1.4 + r() * 0.6, hh.d + 1.0], Math.PI / 2);
+        // tiled roof on the front block, ridge parallel to the street, eaves overhanging the facade
+        put(roofs, i, [fcx + hh.face * 0.3, hh.h, hh.z], [df + 1.0, 1.4 + r() * 0.8, hh.w + 0.4]);
         put(eaves, iE++, [fx + hh.face * 0.45, hh.h - 0.25, hh.z], [0.9, 0.18, hh.w + 0.7]);
-        hide(eaves, iE++);
+        put(eaves, iE++, [fx + hh.face * 0.7, 3.1, hh.z], [1.4, 0.12, hh.w - 0.2]); // ground-floor shop awning
         for (let k = 0; k < 4; k++) hide(parapets, iP++);
       } else {
         hide(roofs, i);
+        put(eaves, iE++, [fx + hh.face * 0.7, 3.1, hh.z], [1.4, 0.12, hh.w - 0.2]);
         hide(eaves, iE++);
-        hide(eaves, iE++);
-        // parapet on four edges
-        put(parapets, iP++, [hh.x, hh.h, hh.z - hh.w / 2 + 0.1], [hh.d, 0.9, 0.2], 0, tone);
-        put(parapets, iP++, [hh.x, hh.h, hh.z + hh.w / 2 - 0.1], [hh.d, 0.9, 0.2], 0, tone);
-        put(parapets, iP++, [hh.x - hh.d / 2 + 0.1, hh.h, hh.z], [0.2, 0.9, hh.w], 0, tone);
-        put(parapets, iP++, [hh.x + hh.d / 2 - 0.1, hh.h, hh.z], [0.2, 0.9, hh.w], 0, tone);
+        // parapet round the front block's flat roof, a stair head (tum) at its back
+        const x0 = fcx - df / 2, x1 = fcx + df / 2;
+        put(parapets, iP++, [fcx, hh.h, hh.z - hh.w / 2 + 0.1], [df, 0.9, 0.2], 0, tone);
+        put(parapets, iP++, [fcx, hh.h, hh.z + hh.w / 2 - 0.1], [df, 0.9, 0.2], 0, tone);
+        put(parapets, iP++, [x0 + 0.1, hh.h, hh.z], [0.2, 0.9, hh.w], 0, tone);
+        put(parapets, iP++, [x1 - 0.1, hh.h, hh.z], [0.2, 0.9, hh.w], 0, tone);
+        put(stairs, iSt++, [fcx - hh.face * (df / 2 - 1.3), hh.h, hh.z + (r() - 0.5) * (hh.w - 2.6)], [2.4, 2.5, 2.2], 0, tone);
         if (r() < 0.5) put(tanks, iT++, [hh.x - hh.face * (hh.d / 2 - 2), hh.h, hh.z + (r() - 0.5) * (hh.w - 1.4)], [1, 1, 1]);
         if (r() < 0.35) {
           // TV / radio antenna: mast with two crossbars (line segments)
@@ -679,7 +694,14 @@ export const GroundView: React.FC<GroundViewProps> = ({ at = [150, -700], radius
     });
     for (const im of [shutters, balc, rails, tanks]) im.count = im === shutters ? iS : im === balc ? iB : im === rails ? iR : iT;
     frames.count = iF;
-    grp.add(body, roofs, eaves, parapets, shutters, balc, rails, tanks, frames);
+    rearBody.count = iRB;
+    rearRoof.count = iRR;
+    stairs.count = iSt;
+    grp.add(body, roofs, eaves, parapets, shutters, balc, rails, tanks, frames, rearBody, rearRoof, stairs);
+    for (const im of [rearBody, rearRoof, stairs]) {
+      im.instanceMatrix.needsUpdate = true;
+      if (im.instanceColor) im.instanceColor.needsUpdate = true;
+    }
     frames.instanceMatrix.needsUpdate = true;
     // rooftop water jars (chum): glazed earthenware, on flat roofs and the camera's terrace
     const jarGeo = new THREE.LatheGeometry(
@@ -887,15 +909,17 @@ export const GroundView: React.FC<GroundViewProps> = ({ at = [150, -700], radius
         ) : null}
       </group>
       {act.map((a, i) => (
-        <pointLight key={i} position={a.e.pos} color={a.e.color ?? "#FFC890"} intensity={a.k * 4e7} distance={0} decay={2} />
+        <pointLight key={i} position={a.e.pos} color={a.e.color ?? "#FFC890"} intensity={a.k * 1.2e7} distance={0} decay={2} />
       ))}
       {/* night fill so walls, eaves and shutters read: cool skylight from above, warm glow of distant fires low from the
           south-west (both dim; flashes add on top). Directional: position = direction from the world origin target */}
-      <directionalLight position={[60, 120, 90]} color="#7D8CA8" intensity={1.2 * fill} />
-      <directionalLight position={[-200, 50, 160]} color="#E08A4A" intensity={0.8 * fill} />
-      <mesh rotation-x={-Math.PI / 2} position={[at[0], -0.05, at[1]]}>
-        <circleGeometry args={[radius * 6, 48]} />
-        <meshStandardMaterial color="#1E1C19" roughness={1} />
+      <directionalLight position={[60, 120, 90]} color="#7D8CA8" intensity={0.8 * fill} />
+      <directionalLight position={[-200, 50, 160]} color="#E08A4A" intensity={0.4 * fill} />
+      {/* street / yard ground: ABOVE the HanoiNight map plane (y = 0), which otherwise showed through between the
+          houses as a bright gap (QA 1 and 3) */}
+      <mesh rotation-x={-Math.PI / 2} position={[at[0], 0.06, at[1]]}>
+        <circleGeometry args={[radius * 6, 64]} />
+        <meshStandardMaterial color="#1A1916" roughness={1} />
       </mesh>
     </>
   );

@@ -6,7 +6,18 @@ tổ bay/tù binh Mỹ, nguồn VNCH ngoài hồ sơ Mỹ) đang được tìm, 
 Tên làm việc (tiếng Anh, chưa chốt): **"Eleven Days or Twelve: The Christmas Bombing and the Paris Deal"**
 (Mỹ gọi "Eleven Days", Việt Nam gọi "12 ngày đêm", báo chí phương Tây gọi "Christmas bombing". Không đưa "34 vs 15" lên tên hay thumbnail.)
 
-- Dạng: phim tài liệu 3D kết hợp tư liệu, **14–16 phút** (~2.000–2.200 từ lời đọc), tiếng Anh.
+- Dạng: phim tài liệu 3D kết hợp tư liệu, **18–20 phút** (chủ kênh chốt 2/12/2026; ~2.600–2.800 từ lời đọc, giọng không ngắt), tiếng Anh.
+- **Lời đọc liên tục:** chỗ nào không kể lịch sử thì kể diễn biến trên hình; **bản đồ chuyển động luôn được đọc hướng đi** (từ đâu, qua
+  địa danh nào, ngoặt về đâu, rời đi hướng nào), hướng lấy từ nguồn (Rock: bản đồ đường bay và lời tổ bay) hoặc ghi "approximate".
+
+## Chia 4 phần (mỗi phần một composition, render và duyệt riêng, sửa dần rồi ghép)
+| Phần | Thời lượng | Chương | Thêm so với bản 2 | Cần trước khi làm |
+|---|---|---|---|---|
+| **P1 · Bàn đàm phán và cất cánh** | 0:00–5:00 | 0, 1, 2 | Cảnh **ban ngày/hoàng hôn**: B-52 cất cánh ở Andersen (Guam) và U-Tapao; bàn đàm phán Paris (cảnh không khí). **Bản đồ đường bay vào** Hà Nội, đọc hướng | Hướng vào của các đợt đêm 1 [Rock] `[CẦN TÌM]`; lời Lê Đức Thọ 13/12 [G..] |
+| **P2 · Đêm thứ nhất** | 5:00–10:00 | 3, **3b** | Đoạn không chiến (từ demo, ~2,5 phút); **3b: SA-2 dẫn bắn thế nào** (đài dẫn, chùm quét, phương pháp ba điểm, cắt lớp tên lửa, một quả trượt) xen cabin ra-đa | Nguồn kỹ thuật dẫn bắn [S4, V28, V29b]; ghi "simplified" trên sơ đồ |
+| **P3 · Cùng một đường bay** | 10:00–15:00 | 4, **4b**, 5, 6, 7 | **4b: sơ đồ "cùng đường bay ba đêm liền"** và vòng quay sau mục tiêu (đọc hướng); thành phố bên dưới; ngừng Giáng sinh; đêm 26/12 kể đúng giờ | Đường bay đêm 1–3 và đêm 26/12 [Rock, U25, U27] `[CẦN TÌM bản đồ PD]` |
+| **P4 · Trở lại bàn** | 15:00–19:30 | 8, **8b**, 9, 10, 11 | **8b: một trận không chiến có thật** có ghi chép của cả hai phía (MiG-21 và F-4 hộ tống, đêm 27 hoặc 28/12) dựng 3D, không dựng cảnh trúng nếu đang tranh cãi; **Hà Nội sáng hôm sau** (ban ngày) | Researcher chọn trận [G..] `[CẦN TÌM]` |
+Mỗi phần mở bằng một dòng nhắc thời điểm (thẻ hai đồng hồ) để ghép liền mạch; phần sau không lặp lại lời phần trước.
 - Góc của kênh: một nước nhỏ ở bàn đàm phán. Kênh **không** kết luận bom có "hiệu quả" hay không; trình bày văn bản của các bên.
 - Mã nguồn: `V..`, `H..` = `sources-vn.md`; `U..`, `R..`, `X..` = `sources-us.md`; `S..` = `visual-spec.md`; `G..` = `sources-gaps.md`;
   `FRUS dNNN` = FRUS 1969–76 vol. IX, văn kiện số NNN; `Rock` = *Linebacker II: A View from the Rock* (USAF, 1979).

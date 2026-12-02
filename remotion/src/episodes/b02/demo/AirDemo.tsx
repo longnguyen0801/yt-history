@@ -15,15 +15,15 @@ import { ShotMap } from "./map";
 import { ShotEscorts, ShotMigClimb, ShotMigChase, ShotHeadOn, ShotBreak, ShotMigTurn, ShotScissorsWide, ShotScissorsClose, ShotMigFire, ShotF4Evade, ShotMigDive } from "./shotsCombat";
 import { AirDemoSound } from "./sound";
 
-type Tag = "scale" | "figures" | null;
+export type Tag = "scale" | "figures" | null;
 export type AirShot = { id: string; dur: number; C: React.FC<{ dur: number }>; tag?: Tag };
 
-const RoofSiren: React.FC<{ dur: number }> = (p) => <ShotRooftop {...p} variant="siren" />;
-const RoofRumble: React.FC<{ dur: number }> = (p) => <ShotRooftop {...p} variant="rumble" />;
-const RadarRoom: React.FC<{ dur: number }> = (p) => <ShotSamLab {...p} shot="radar-room" />;
-const SamLaunchC: React.FC<{ dur: number }> = (p) => <ShotSamLab {...p} shot="launch" />;
-const MigTakeoff: React.FC<{ dur: number }> = (p) => <ShotFighterLab {...p} shot="mig-takeoff" />;
-const TwoRows: React.FC<{ dur: number }> = (p) => <ShotFighterLab {...p} shot="mig-sees-cell" />;
+export const RoofSiren: React.FC<{ dur: number }> = (p) => <ShotRooftop {...p} variant="siren" />;
+export const RoofRumble: React.FC<{ dur: number }> = (p) => <ShotRooftop {...p} variant="rumble" />;
+export const RadarRoom: React.FC<{ dur: number }> = (p) => <ShotSamLab {...p} shot="radar-room" />;
+export const SamLaunchC: React.FC<{ dur: number }> = (p) => <ShotSamLab {...p} shot="launch" />;
+export const MigTakeoff: React.FC<{ dur: number }> = (p) => <ShotFighterLab {...p} shot="mig-takeoff" />;
+export const TwoRows: React.FC<{ dur: number }> = (p) => <ShotFighterLab {...p} shot="mig-sees-cell" />;
 
 export const END_CARD = 120; // frames of the end card over the panorama's last part
 
@@ -62,7 +62,7 @@ export const AIR_SHOTS: AirShot[] = [
   { id: "migFire", dur: 75, C: ShotMigFire },
   { id: "f4Evade", dur: 90, C: ShotF4Evade },
   { id: "migDive", dur: 90, C: ShotMigDive },
-  { id: "twoRows", dur: 90, C: TwoRows },
+  // twoRows removed: its B-52 nav lights rest on H1, which is 27 Dec (Phạm Tuân), not night 1 (QA-3 R9)
   { id: "size", dur: 90, C: ShotSize },
   { id: "tailGun", dur: 105, C: ShotTailGun },
   // bombs → the ground, immediately
@@ -92,7 +92,7 @@ export const airStarts = () => {
 export const airFrames = () => AIR_SHOTS.reduce((a, s) => a + s.dur, 0);
 
 /** Fine animated grain over the 3D (dither: breaks the 8-bit banding of dark night skies, QA 11). */
-const Grain: React.FC = () => {
+export const Grain: React.FC = () => {
   const f = useCurrentFrame();
   return (
     <AbsoluteFill style={{ pointerEvents: "none", zIndex: 15, mixBlendMode: "overlay", opacity: 0.16 }}>
@@ -107,9 +107,9 @@ const Grain: React.FC = () => {
   );
 };
 
-const COMBAT = ["escorts", "migClimb", "migChase", "headOn", "break", "migTurn", "scissorsWide", "scissorsClose", "migFire", "f4Evade", "migDive"];
+export const COMBAT = ["escorts", "migClimb", "migChase", "headOn", "break", "migTurn", "scissorsWide", "scissorsClose", "migFire", "f4Evade", "migDive"];
 /** Two-clock bar on the combat shots: Hà Nội (UTC+7) and Paris (UTC+1) local times, advancing ~1 min per 10 s of film. */
-const ClockBar: React.FC<{ startMin: number }> = ({ startMin }) => {
+export const ClockBar: React.FC<{ startMin: number }> = ({ startMin }) => {
   const f = useCurrentFrame();
   const m = startMin + Math.floor(f / 300);
   const hh = (x: number) => String(Math.floor(x / 60) % 24).padStart(2, "0") + ":" + String(x % 60).padStart(2, "0");
@@ -119,9 +119,9 @@ const ClockBar: React.FC<{ startMin: number }> = ({ startMin }) => {
     </div>
   );
 };
-const RULER = ["cellWide", "climbWide", "hitApproach", "burstWide", "panorama"];
+export const RULER = ["cellWide", "climbWide", "hitApproach", "burstWide", "panorama"];
 /** Thin altitude ruler at the right edge of the wide cell shots (scale cue). */
-const AltRuler: React.FC = () => {
+export const AltRuler: React.FC = () => {
   const f = useCurrentFrame();
   const k = interpolate(f, [6, 16, 95, 112], [0, 1, 1, 0.55], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
   const ticks = [0, 10000, 20000, 30000, 40000];
@@ -142,7 +142,7 @@ const AltRuler: React.FC = () => {
 };
 
 /** "3D reconstruction" label: first ~3.5 s of the shot, then fades (SKILL "3D scene label"). */
-const ReconTag: React.FC<{ tag: Tag }> = ({ tag }) => {
+export const ReconTag: React.FC<{ tag: Tag }> = ({ tag }) => {
   const f = useCurrentFrame();
   const k = interpolate(f, [4, 14, 95, 112], [0, 1, 1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
   if (!tag || k <= 0) return null;
@@ -154,7 +154,7 @@ const ReconTag: React.FC<{ tag: Tag }> = ({ tag }) => {
 };
 
 /** Typewriter date card over the opening shot. Special Elite: no Vietnamese diacritics. */
-const DateCard: React.FC = () => {
+export const DateCard: React.FC = () => {
   const f = useCurrentFrame();
   const line = "18 DEC 1972";
   const n = Math.max(0, Math.min(line.length, Math.floor((f - 18) / 2.5)));
@@ -174,7 +174,7 @@ const DateCard: React.FC = () => {
 };
 
 /** End card over the panorama: lacquer band, gold rule, "NIGHT 1", then each side's own count of nights. */
-const EndCard: React.FC = () => {
+export const EndCard: React.FC = () => {
   const f = useCurrentFrame();
   const k = interpolate(f, [0, 20], [0, 1], { extrapolateRight: "clamp" });
   const k2 = interpolate(f, [40, 60], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
@@ -185,7 +185,7 @@ const EndCard: React.FC = () => {
         <div style={{ width: 120, height: 2, background: palette.gold, margin: "0 auto 26px", opacity: 0.8 }} />
         <div style={{ fontFamily: fonts.title, fontWeight: 900, fontSize: 120, color: palette.paper, letterSpacing: 4 }}>NIGHT 1</div>
         <div style={{ fontFamily: fonts.body, fontSize: 30, color: "rgba(242,232,213,0.85)", marginTop: 14, letterSpacing: 1, opacity: k2 }}>
-          of 11 <span style={{ color: palette.gold }}>(U.S. count)</span> · of 12 <span style={{ color: palette.gold }}>(Vietnamese count)</span>
+          of 11 <span style={{ color: palette.gold }}>(U.S. count)</span> · of 12 days and nights <span style={{ color: palette.gold }}>(Vietnamese count)</span>
         </div>
       </div>
     </AbsoluteFill>
@@ -207,7 +207,6 @@ export const AirDemo: React.FC<{ quality: QualityName; only?: string }> = ({ qua
               <s.C dur={s.dur} />
             </AbsoluteFill>
             {s.id === "map" ? null : <Grain />}
-            {COMBAT.includes(s.id) ? <ClockBar startMin={19 * 60 + 44 + Math.floor((starts[s.id] - starts.escorts) / 300)} /> : null}
             {RULER.includes(s.id) ? <AltRuler /> : null}
             <ReconTag tag={s.tag ?? null} />
             {s.id === "title" ? <DateCard /> : null}
@@ -219,7 +218,7 @@ export const AirDemo: React.FC<{ quality: QualityName; only?: string }> = ({ qua
           </Sequence>
         ) : null}
         {only ? null : <AbsoluteFill style={{ background: "#000", opacity: black }} />}
-        {only ? null : <AirDemoSound starts={starts} total={total} />}
+        {only ? null : <AirDemoSound starts={{ ...starts, twoRows: starts.size }} total={total} />}
       </AbsoluteFill>
     </QualityContext.Provider>
   );

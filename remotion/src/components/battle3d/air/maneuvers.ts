@@ -120,7 +120,7 @@ export const maneuver = (start: ManStart, steps: ManStep[], tail = 3): Maneuver 
     const ps = pose(t);
     return { roll: Math.max(-1, Math.min(1, ps.rollRate / 3)), pitch: Math.max(-0.3, Math.min(1, (ps.n - 1) / 6)), yaw: 0 };
   };
-  const load = (t: number, from = 2.5, to = 6) => Math.max(0, Math.min(1, (pose(t).n - from) / (to - from)));
+  const load = (t: number, from = 3.5, to = 7) => Math.max(0, Math.min(1, (pose(t).n - from) / (to - from)));
   return { t0, t1: t0 + total, pose, path, extraRoll, controls, load };
 };
 

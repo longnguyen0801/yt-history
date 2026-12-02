@@ -16,6 +16,7 @@ import {
   SamLaunch,
   samLayout,
   samTrajectory,
+  samMiss,
   SamTraj,
   SamShotOpts,
   SamHorizonGlow,
@@ -26,6 +27,9 @@ import {
   samAAAGuns,
 } from "../../../components/battle3d/air/sam";
 import { CloudDeck, NightSkyAir } from "../../../components/battle3d/air/sky";
+import { B52, B52Cell } from "../../../components/battle3d/air/b52";
+import { linePath } from "../../../components/battle3d/air/flight";
+import { explainSkyTex, RadarFan, PathMissile, ExplainLabels, SmallTag, makeProjector, polyline, interceptTime, guidedPos, GuidanceOpts, EXPLAIN } from "../../../components/battle3d/air/samExplainer";
 
 const FPS = 30;
 const FLAK_GUNS = samAAAGuns({ area: [-1500, 1500, -700, 1200], y: 0, n: 30, aimAz: 10, aimEl: 60, seed: 3 });
@@ -131,7 +135,7 @@ const Bomber: React.FC<{ s: number }> = ({ s }) => {
   );
 };
 
-const Shot: React.FC<{ shot: string; quality: "high" | "standard" }> = ({ shot, quality }) => {
+const Shot: React.FC<{ shot: string; quality: "high" | "standard"; cues?: BeamCues }> = ({ shot, quality, cues }) => {
   const frame = useCurrentFrame();
   const { durationInFrames: dur } = useVideoConfig();
   const s = frame / FPS;
@@ -238,6 +242,8 @@ const Shot: React.FC<{ shot: string; quality: "high" | "standard" }> = ({ shot, 
       </Stage>
     );
   }
+  if (shot === "miss-real" || shot === "miss-real-side") return <MissShot side={shot === "miss-real-side"} s={s} dur={dur} q={q} />;
+  if (shot.startsWith("explain-")) return <ExplainShot shot={shot} s={s} frame={frame} dur={dur} q={q} cues={cues} />;
   if (shot === "flak") {
     // ground camera on a rooftop-height point looking north-east: tracer streams rising, 57/100 mm bursts above
     const cam: CamKeys = { from: [0, 12, -900], to: [0, 12, -890], lookFrom: [0, 700, 2600], lookTo: [80, 760, 2600], fov: 62, sway: 0.3 };
@@ -255,12 +261,14 @@ const Shot: React.FC<{ shot: string; quality: "high" | "standard" }> = ({ shot, 
     );
   }
   if (shot === "radar-room") {
-    // 3/4 front of the operators lit by their scopes, then a cut over the shoulder onto the scope
-    const over: CamKeys = { from: [-0.75, 1.45, 0.75], to: [-0.6, 1.42, 0.62], lookFrom: [0.62, 1.15, -0.15], lookTo: [0.62, 1.18, -0.05], fov: 46, ease: "inout", sway: 0.2, focus: 1.4, aperture: 0.2 };
-    const cam: CamKeys = { from: [0.45, 1.45, 1.6], to: [0.42, 1.42, 1.45], lookFrom: [-0.05, 1.1, -0.45], lookTo: [-0.05, 1.08, -0.5], fov: 50, ease: "inout", sway: 0.25, focus: 1.7, aperture: 0.2, cuts: [{ at: 150, cam: over }] };
+    // R2 (no source yet for 1972 radar-crew dress): low light, from behind / over the shoulder; then a close-up of the hands
+    // gripping the wheels with the scope beyond (R1 check from the scene's own camera)
+    const hands: CamKeys = { from: [-0.42, 1.3, 0.62], to: [-0.38, 1.28, 0.55], lookFrom: [0.4, 1.0, -0.05], lookTo: [0.42, 1.02, -0.05], fov: 40, ease: "inout", sway: 0.15, focus: 0.95, aperture: 0.25 };
+    // (the back-wall rack spans x −1.13…−0.69, z 0.6…2.2: keep the camera out of it)
+    const cam: CamKeys = { from: [-0.5, 1.6, 2.45], to: [-0.48, 1.56, 2.3], lookFrom: [0.55, 1.1, -0.7], lookTo: [0.55, 1.12, -0.75], fov: 52, ease: "inout", sway: 0.2, focus: 2.6, aperture: 0.15, cuts: [{ at: 150, cam: hands }] };
     return (
       <Stage
-        look={{ bg: "#000", near: 0.03, far: 40, sun: { pos: [0, 10, 0], color: "#000000", intensity: 0, shadow: 4 }, hemi: { sky: "#1C2420", ground: "#0A0B0A", intensity: 0.12 }, ambient: 0.02, exposure: 1.5, ink: 0.15, inkFade: [3, 12], ao: 0.4, vignette: 0.7, saturation: 0.8, bloom: 0.6, bloomThreshold: 1.0, godRays: 0, focus: 1.3, aperture: 0.2 }}
+        look={{ bg: "#000", near: 0.03, far: 40, sun: { pos: [0, 10, 0], color: "#000000", intensity: 0, shadow: 4 }, hemi: { sky: "#2A3430", ground: "#101210", intensity: 0.35 }, ambient: 0.05, exposure: 2.2, ink: 0.15, inkFade: [3, 12], ao: 0.4, vignette: 0.7, saturation: 0.8, bloom: 0.6, bloomThreshold: 1.0, godRays: 0, focus: 1.3, aperture: 0.2 }}
         cam={cam}
         dur={dur}
         quality={q}
@@ -289,9 +297,237 @@ const Shot: React.FC<{ shot: string; quality: "high" | "standard" }> = ({ shot, 
   );
 };
 
-export const LabSam: React.FC<{ shot?: string; quality?: "high" | "standard" }> = ({ shot = "site", quality = "standard" }) => (
+
+// ---------------------------------------------------------------------------------------------
+// SA-2 explainers (script-p2 rows 14–17). Simplified diagrams: distances and time compressed, labelled on screen.
+
+const lookExplain = (o: Partial<Look> = {}): Look =>
+  lookNight({ sky: explainSkyTex(), bg: "#1A2638", fog: "#2A3648", fogDensity: 0.00005, exposure: 2.4, near: 1, far: 60000, focus: 400, aperture: 0.0, saturation: 0.8,
+    sun: { pos: [-50, 70, 60], color: "#B8C8E2", intensity: 2.2, shadow: 160, target: [0, 0, 0] }, hemi: { sky: "#7A8CAA", ground: "#2A3240", intensity: 1.5 }, ambient: 0.15, ao: 0, ink: 0.12, vignette: 0.35, ...o });
+
+const EX_K = 2; // simulated seconds per shot second (schematic shots 3 and 4)
+const EX_T = (st: number) => new THREE.Vector3(3600 - 260 * st, 3000, 4200);
+const EX_RADAR: V3 = [0, 6, 0];
+const EX_G: GuidanceOpts = { radar: EX_RADAR, target: EX_T };
+const EX_TI = interceptTime(EX_G);
+const EX_CELL_PATH = linePath([3600, 3000, 4200], [-1, 0, 0], 260);
+const exFade = (s: number, a: number, b = 0.5) => Math.min(1, Math.max(0, (s - a) / b));
+
+const BEAM_CELL = linePath([1100, 1700, 2300], [-1, 0, 0], 160);
+const BEAM_TL = 0.6;
+const BEAM_TRAJ = (() => {
+  const l = LAYOUT.launchers[0];
+  return samTrajectory({ pos: l.pos, az: l.az, elev: l.elev, target: (tm) => BEAM_CELL(tm + BEAM_TL), seed: 3 });
+})();
+
+/** explain-beams cue times (s from the shot start): light the side-to-side fan, the up-and-down fan, the command link */
+export type BeamCues = { hAt?: number; vAt?: number; linkAt?: number };
+const ExplainShot: React.FC<{ shot: string; s: number; frame: number; dur: number; q: (typeof QUALITY)["high"]; cues?: BeamCues }> = ({ shot, s, frame, dur, q, cues = {} }) => {
+  const R = new THREE.Vector3(...EX_RADAR);
+  if (shot === "explain-site") {
+    const cam: CamKeys = { from: [-215, 150, -190], to: [-160, 140, -235], lookFrom: [8, 0, 12], lookTo: [10, 0, 4], fov: 46, ease: "inout", sway: 0.2 };
+    const P = makeProjector(cam, frame, dur, FPS);
+    const ring = Array.from({ length: 97 }).map((_, i) => P([Math.sin((i / 96) * Math.PI * 2) * 104, 0.5, Math.cos((i / 96) * Math.PI * 2) * 104]));
+    const ringK = exFade(s, 0.6, 0.8);
+    const L = LAYOUT.launchers[3].pos;
+    return (
+      <>
+        <Stage look={lookExplain({ focus: 260, exposure: 2.4, hemi: { sky: "#8A9CBA", ground: "#3A4250", intensity: 1.8 } })} cam={cam} dur={dur} quality={q}>
+          <SpriteLightContext.Provider value={{ smoke: new THREE.Color(NIGHT_SMOKE) }}>
+            <SamGround layout={LAYOUT} />
+            <SamSite layout={LAYOUT} scan={0.05 + s * 0.05} />
+          </SpriteLightContext.Provider>
+        </Stage>
+        <AbsoluteFill>
+          <svg viewBox="0 0 1920 1080" width="100%" height="100%">
+            <polyline points={polyline(ring)} fill="none" stroke={EXPLAIN.line} strokeWidth={2.2} strokeDasharray="10 9" opacity={0.85 * ringK} />
+            <SmallTag at={[P([0, 8, 0])[0], P([0, 8, 0])[1]]} text="guidance radar" opacity={exFade(s, 1.4)} />
+            <SmallTag at={[P([L[0], 6, L[2]])[0], P([L[0], 6, L[2]])[1]]} text="launcher" opacity={exFade(s, 1.8)} />
+            <ExplainLabels title="SA-2 site (simplified)" note="3D reconstruction · not to scale" opacity={exFade(s, 0.3)} />
+          </svg>
+        </AbsoluteFill>
+      </>
+    );
+  }
+  if (shot === "explain-beams") {
+    const cellC = BEAM_CELL(s);
+    const apex = new THREE.Vector3(LAYOUT.radar[0], 5.4, LAYOUT.radar[2] + 1.6);
+    const d0 = cellC.clone().sub(apex).normalize();
+    const az = Math.atan2(d0.x, d0.z), el = Math.asin(d0.y);
+    const dirAt = (a: number, e: number) => new THREE.Vector3(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e));
+    const dH = dirAt(az + 0.07 * Math.sin((s * Math.PI * 2) / 1.7), el);
+    const dV = dirAt(az, el + 0.07 * Math.sin((s * Math.PI * 2) / 1.3 + 1));
+    // beside and above the beam axis, at ~40° to both fan planes: the horizontal fan reads as a flat wedge, the vertical one
+    // as an upright wedge, crossing on the bomber cell
+    const dm = BEAM_CELL(2.5).sub(apex).normalize();
+    const rt = new THREE.Vector3().crossVectors(dm, new THREE.Vector3(0, 1, 0)).normalize();
+    const bu = new THREE.Vector3().crossVectors(rt, dm).normalize();
+    const mid = apex.clone().addScaledVector(dm, 1250);
+    // (an oblique view from above showed the ground's edge and merged the fans) low behind the radar, looking along the
+    // beams: the side-to-side fan spreads horizontally, the up-and-down fan vertically, crossing on the cell
+    void bu;
+    const c0 = apex.clone().addScaledVector(dm, -240).addScaledVector(rt, 55);
+    const c1 = apex.clone().addScaledVector(dm, -210).addScaledVector(rt, 48);
+    c0.y = LAYOUT.radar[1] + 26;
+    c1.y = LAYOUT.radar[1] + 30;
+    const cam: CamKeys = { from: c0.toArray() as V3, to: c1.toArray() as V3, lookFrom: mid.clone().addScaledVector(dm, 200).toArray() as V3, lookTo: mid.clone().addScaledVector(dm, 250).toArray() as V3, fov: 60, ease: "inout", sway: 0.25 };
+    const P = makeProjector(cam, frame, dur, FPS);
+    // narration: "one side to side, one up and down": highlight the horizontal fan, then the vertical one, then both
+    const hAt = cues.hAt ?? 0.4, vAt = cues.vAt ?? 2.4, linkAt = cues.linkAt ?? BEAM_TL + 0.8;
+    const both = Math.max(hAt, vAt) + 1.9;
+    const hiH = exFade(s, hAt, 0.4) * (1 - exFade(s, Math.min(vAt, both) - 0.2, 0.4)), hiV = exFade(s, vAt, 0.4) * (1 - exFade(s, both - 0.1, 0.4));
+    const hK = 0.35 + 0.75 * hiH + 0.3 * exFade(s, both, 0.5), vK = 0.35 + 0.75 * hiV + 0.3 * exFade(s, both, 0.5);
+    const linkK = exFade(s, linkAt, 0.4);
+    const tm = s - BEAM_TL;
+    const mh = BEAM_TRAJ.pos(Math.max(0, tm));
+    const tagH = apex.clone().add(dH.clone().multiplyScalar(1700)).add(new THREE.Vector3().crossVectors(dH, new THREE.Vector3(0, 1, 0)).normalize().multiplyScalar(-260));
+    const tagV = apex.clone().add(dV.clone().multiplyScalar(1500)).add(new THREE.Vector3(0, 230, 0));
+    const pH = P(tagH), pV = P(tagV);
+    const a = P(apex), m = P(mh), c = P(cellC);
+    return (
+      <>
+        <Stage look={lookExplain({ focus: 800 })} cam={cam} dur={dur} quality={q}>
+          <SpriteLightContext.Provider value={{ smoke: new THREE.Color(NIGHT_SMOKE) }}>
+            <SamGround layout={LAYOUT} />
+            <SamSite layout={LAYOUT} empty={[0]} scan={az - LAYOUT.radarRot} />
+            <RadarFan apex={apex.toArray() as V3} dir={dH} span={0.42} range={3200} k={hK} />
+            <RadarFan apex={apex.toArray() as V3} dir={dV} span={0.42} range={3200} vertical k={vK} />
+            <B52Cell path={BEAM_CELL} t={s} lateral={90} trail={150} contrails={false} />
+            <SamLaunch traj={BEAM_TRAJ} t={tm} smokeLight={NIGHT_SMOKE} burst={false} seed={3} />
+          </SpriteLightContext.Provider>
+        </Stage>
+        <AbsoluteFill>
+          <svg viewBox="0 0 1920 1080" width="100%" height="100%">
+            {tm > 0.2 && linkK > 0 && a[2] && m[2] ? (
+              <line x1={a[0]} y1={a[1]} x2={m[0]} y2={m[1]} stroke={EXPLAIN.line} strokeWidth={2.4} strokeDasharray="14 12" strokeDashoffset={-s * 60} opacity={0.9 * linkK} />
+            ) : null}
+            {tm > 0.2 && linkK > 0 && m[2] ? <SmallTag at={[(a[0] + m[0]) / 2, (a[1] + m[1]) / 2]} text="radio commands" dx={16} dy={30} opacity={linkK} /> : null}
+            {pH[2] ? <SmallTag at={[pH[0], pH[1]]} text="side to side" dx={0} dy={0} anchor="middle" opacity={hiH} /> : null}
+            {pV[2] ? <SmallTag at={[pV[0], pV[1]]} text="up and down" dx={0} dy={0} anchor="middle" opacity={hiV} /> : null}
+            {c[2] ? <SmallTag at={[c[0], c[1]]} text="bomber cell" dx={-30} dy={-34} anchor="end" opacity={exFade(s, 0.8)} /> : null}
+            <ExplainLabels title="Guidance radar: two scanning beams" note="3D reconstruction · not to scale" opacity={exFade(s, 0.3)} />
+          </svg>
+        </AbsoluteFill>
+      </>
+    );
+  }
+  // schematic: three-point and half-angle
+  const half = shot === "explain-halfangle";
+  const st = Math.min(s * EX_K, EX_TI - 0.25);
+  const cam: CamKeys = { from: [2300, 650, -3600], to: [2150, 700, -3450], lookFrom: [1600, 1550, 2100], lookTo: [1550, 1600, 2100], fov: 50, ease: "inout", sway: 0.2 };
+  const P = makeProjector(cam, frame, dur, FPS);
+  const T = EX_T(st);
+  const path3 = (x: number) => guidedPos(x, EX_G, "three", EX_TI);
+  const pathH = (x: number) => guidedPos(x, EX_G, "half", EX_TI);
+  const mPath = half ? pathH : path3;
+  const M = mPath(st);
+  const r = P(R), t = P(T), m = P(M);
+  const samples = (f: (x: number) => THREE.Vector3, to: number) => Array.from({ length: 80 }).map((_, i) => P(f((i / 79) * to)));
+  return (
+    <>
+      <Stage look={lookExplain({ focus: 6000 })} cam={cam} dur={dur} quality={q}>
+        <SpriteLightContext.Provider value={{ smoke: new THREE.Color(NIGHT_SMOKE) }}>
+          <SamGround layout={LAYOUT} trees={false} />
+          <SamSite layout={LAYOUT} nets={false} />
+          <B52Cell path={EX_CELL_PATH} t={st} lateral={150} trail={260} contrails={false} />
+          <PathMissile path={mPath} st={st} scale={2.2} />
+        </SpriteLightContext.Provider>
+      </Stage>
+      <AbsoluteFill>
+        <svg viewBox="0 0 1920 1080" width="100%" height="100%">
+          {half ? (
+            <>
+              <polyline points={polyline(Array.from({ length: 20 }).map((_, i) => P(EX_T((i / 19) * (EX_TI + 2)))))} fill="none" stroke={EXPLAIN.line} strokeWidth={1.4} strokeDasharray="3 9" opacity={0.45} />
+              <polyline points={polyline(samples(pathH, EX_TI - 0.25))} fill="none" stroke={EXPLAIN.missile} strokeWidth={2} strokeDasharray="10 8" opacity={0.55 * exFade(s, 0.6)} />
+              {(() => {
+                const ip = P(EX_T(EX_TI));
+                return (
+                  <g opacity={exFade(s, 0.6)}>
+                    <line x1={ip[0] - 11} y1={ip[1] - 11} x2={ip[0] + 11} y2={ip[1] + 11} stroke={EXPLAIN.line} strokeWidth={3} />
+                    <line x1={ip[0] - 11} y1={ip[1] + 11} x2={ip[0] + 11} y2={ip[1] - 11} stroke={EXPLAIN.line} strokeWidth={3} />
+                    <SmallTag at={[ip[0], ip[1]]} text="predicted intercept" dx={18} dy={34} />
+                  </g>
+                );
+              })()}
+              <polyline points={polyline(samples(path3, EX_TI - 0.25))} fill="none" stroke={EXPLAIN.line} strokeWidth={2} strokeDasharray="6 10" opacity={0.45 * exFade(s, 0.4)} />
+              <polyline points={polyline(samples(pathH, st))} fill="none" stroke={EXPLAIN.missile} strokeWidth={3} opacity={0.9} />
+              <line x1={r[0]} y1={r[1]} x2={t[0]} y2={t[1]} stroke={EXPLAIN.line} strokeWidth={1.6} strokeDasharray="6 10" opacity={0.5} />
+              <line x1={r[0]} y1={r[1]} x2={m[0]} y2={m[1]} stroke={EXPLAIN.line} strokeWidth={2} opacity={0.75} />
+            </>
+          ) : (
+            <line x1={r[0]} y1={r[1]} x2={t[0]} y2={t[1]} stroke={EXPLAIN.line} strokeWidth={3} opacity={0.9 * exFade(s, 0.2)} />
+          )}
+          <circle cx={r[0]} cy={r[1]} r={9} fill={EXPLAIN.text} />
+          <circle cx={m[0]} cy={m[1]} r={8} fill={EXPLAIN.missile} />
+          <circle cx={t[0]} cy={t[1]} r={26} fill="none" stroke={EXPLAIN.red} strokeWidth={3.5} />
+          <SmallTag at={[r[0], r[1]]} text="radar" dx={18} dy={34} />
+          <SmallTag at={[m[0], m[1]]} text="missile" dx={-18} dy={-12} anchor="end" opacity={exFade(st, 1.2, 0.6)} />
+          <SmallTag at={[t[0], t[1]]} text="target" dx={34} dy={8} />
+          <ExplainLabels title={half ? "Half-angle lead" : "Three-point method"} note="Simplified diagram · not to scale" opacity={exFade(s, 0.2)} />
+        </svg>
+      </AbsoluteFill>
+    </>
+  );
+};
+
+
+// ---------------------------------------------------------------------------------------------
+// "miss-real" / "miss-real-side": a near miss. The missile climbs with small command corrections, leads the bomber, closes,
+// bursts short of it and beside it (samMiss "short"); the bomber flies on past the smoke with a small jolt, no damage.
+
+const MISS_TB = 3.6; // shot second of the burst
+const missBomber = (s: number) => new THREE.Vector3(1200, 9500, 9200 - 230 * s);
+const MISS = (() => {
+  const l = LAYOUT.launchers[0];
+  const base = { pos: l.pos, az: l.az, elev: l.elev, seed: 5 };
+  let tL = MISS_TB - 18;
+  let tr = samTrajectory({ ...base, ...samMiss((tm: number) => missBomber(tm + tL), { passDist: 42, side: "right", fuze: "short", shortDist: 170 }) });
+  for (let k = 0; k < 6; k++) {
+    tL = MISS_TB - tr.tEnd;
+    const L0 = tL;
+    tr = samTrajectory({ ...base, ...samMiss((tm: number) => missBomber(tm + L0), { passDist: 42, side: "right", fuze: "short", shortDist: 170 }) });
+  }
+  return { tr, tL, tb: tL + tr.tEnd };
+})();
+// the bomber's small jolt as the blast wave passes (no damage): a dip and a brief roll, settling in ~2 s
+const missBump = (s: number) => (s > MISS.tb ? 2.2 * (1 - Math.exp(-(s - MISS.tb) * 4)) * Math.exp(-(s - MISS.tb) * 0.9) : 0);
+const missRoll = (s: number) => (s > MISS.tb ? 0.06 * Math.exp(-(s - MISS.tb) * 1.3) * Math.sin((s - MISS.tb) * 4.5) : 0);
+const missPath = (s: number) => missBomber(s).add(new THREE.Vector3(0, -missBump(s), 0));
+
+const MissShot: React.FC<{ side: boolean; s: number; dur: number; q: (typeof QUALITY)["high"] }> = ({ side, s, dur, q }) => {
+  const off = new THREE.Vector3(-26, 14, 120);
+  const lk = new THREE.Vector3(18, -16, -220);
+  const chase: CamKeys = {
+    from: missBomber(0).add(off).toArray() as V3,
+    to: missBomber(dur / FPS).add(off).toArray() as V3,
+    lookFrom: missBomber(0).add(lk).toArray() as V3,
+    lookTo: missBomber(dur / FPS).add(lk).toArray() as V3,
+    fov: 50,
+    ease: "linear",
+    sway: 0.25,
+  };
+  const C0 = missBomber(MISS.tb);
+  const wide: CamKeys = { from: C0.clone().add(new THREE.Vector3(720, -120, 40)).toArray() as V3, to: C0.clone().add(new THREE.Vector3(700, -110, 10)).toArray() as V3, lookFrom: C0.clone().add(new THREE.Vector3(0, -60, 0)).toArray() as V3, lookTo: C0.clone().add(new THREE.Vector3(0, -50, -80)).toArray() as V3, fov: 46, ease: "inout", sway: 0.2 };
+  const shake = (f: number) => {
+    const ts = f / FPS - MISS.tb - 0.25; // the blast wave reaches the chase camera a moment later
+    return !side && ts > 0 ? 0.35 * Math.exp(-ts * 2.5) * Math.min(1, ts * 10) : 0;
+  };
+  return (
+    <Stage look={lookNight({ sky: undefined, bg: "#03050A", fogDensity: 0.00002, exposure: 1.7, near: 1, far: 60000, focus: side ? 1100 : 260, aperture: 0.02, sun: { pos: [-50, 60, 40], color: "#A9B8D4", intensity: 0.9, shadow: 120, target: C0.toArray() as V3 }, hemi: { sky: "#3A4C6A", ground: "#0C1018", intensity: 0.5 } })} cam={side ? wide : chase} dur={dur} quality={q} shake={shake}>
+      <SpriteLightContext.Provider value={{ smoke: new THREE.Color("#6A7488") }}>
+        <NightSkyAir stars={0.6} cityGlow={0.25} />
+        <B52 path={missPath} t={s} poseOpts={{ extraRoll: missRoll(s) }} smokeLight={0.4} contrails={false} />
+        <SamLaunch traj={MISS.tr} t={s - MISS.tL} smokeLight="#A4AEC2" wind={[2, 0.1, 0.8]} seed={5} />
+      </SpriteLightContext.Provider>
+    </Stage>
+  );
+};
+
+/** `hAt`, `vAt`, `linkAt` (s from the shot start): explain-beams cues for the side-to-side fan, the up-and-down fan and
+ *  the dashed command link, so they light on the spoken words. */
+export const LabSam: React.FC<{ shot?: string; quality?: "high" | "standard" } & BeamCues> = ({ shot = "site", quality = "standard", hAt, vAt, linkAt }) => (
   <AbsoluteFill style={{ background: "#000" }}>
-    <Shot shot={shot} quality={quality} />
+    <Shot shot={shot} quality={quality} cues={{ hAt, vAt, linkAt }} />
   </AbsoluteFill>
 );
 

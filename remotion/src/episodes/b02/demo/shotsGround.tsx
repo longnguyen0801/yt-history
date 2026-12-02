@@ -63,7 +63,7 @@ const AAA = (cx: number, cz: number, n: number, seed: number, el = 62): AAAGun[]
     color: i % 4 === 0 ? "#FFB060" : "#FF8A48",
   }));
 
-export const ShotRooftop: React.FC<{ dur: number; variant?: "siren" | "rumble" }> = ({ dur, variant = "siren" }) => {
+export const ShotRooftop: React.FC<{ dur: number; variant?: "siren" | "rumble" | "street" }> = ({ dur, variant = "siren" }) => {
   const t = useT(variant === "siren" ? 0 : 30);
   const eye: V3 = [ROOF_AT[0] + 3, ROOFTOP_EYE, ROOF_AT[1] + 1];
   const flashes: LightEvent[] =
@@ -77,7 +77,9 @@ export const ShotRooftop: React.FC<{ dur: number; variant?: "siren" | "rumble" }
   const ev = [...flashes, ...fireEvents(FIRES, 0.03)];
   const guns = AAA(ROOF_AT[0], -2600, variant === "siren" ? 3 : 5, 3, 58);
   const cam =
-    variant === "siren"
+    variant === "street"
+      ? (tt: number): CamPose => fromGroundLookingAt([ROOF_AT[0] - 28 + 1.2, 1.7, ROOF_AT[1] + 70 - 1.2 * tt], null, tt, { look: [ROOF_AT[0] - 28, 5 + 0.4 * tt, ROOF_AT[1] - 160], fov: 50 })
+      : variant === "siren"
       ? (tt: number): CamPose => fromGroundLookingAt(eye, null, tt, { look: [700 + tt * 14, 1500 + tt * 22, -3600], fov: 58 })
       : (tt: number): CamPose => fromGroundLookingAt([eye[0] + 2, eye[1] + 3.5, eye[2] - 2], null, tt, { look: [-1800 + (tt - 30) * 30, 500 + (tt - 30) * 8, -5200], fov: 54 });
   return (
@@ -97,16 +99,25 @@ export const ShotRooftop: React.FC<{ dur: number; variant?: "siren" | "rumble" }
 // =================================================================================================================
 // The SAM site: launcher slewing and raising its rail (crew already under cover)
 const LAYOUT = samLayout({ az: 0.05, elev: 0.55 });
-export const ShotSamSlew: React.FC<{ dur: number }> = ({ dur }) => {
+/** Launcher camera variants (R15): 0 medium from behind the berm, 1 top-down drone, 2 low through the revetment opening
+ *  looking up, 3 side long lens from the paddies, 4 rail close-up (missile nose and rail head). */
+export const ShotSamSlew: React.FC<{ dur: number; v?: number }> = ({ dur, v = 0 }) => {
   const t = useT(0);
   const k = smooth(0.3, 3.4, t);
   const L0 = LAYOUT.launchers[0];
   const lay = { ...LAYOUT, launchers: LAYOUT.launchers.map((l, i) => (i === 0 ? { ...l, az: l.az - 0.9 * (1 - k), elev: 0.12 + (l.elev - 0.12) * k } : l)) };
   const P = L0.pos;
-  const cam: CamKeys = { from: [P[0] - 24, 5.2, P[2] - 13], to: [P[0] - 22, 4.6, P[2] - 9], lookFrom: [P[0], 2.4, P[2] + 3], lookTo: [P[0], 3.6, P[2] + 5], fov: 40, ease: "inout", sway: 0.3, focus: 24, aperture: 0.04 };
+  const cams: CamKeys[] = [
+    { from: [P[0] - 24, 5.2, P[2] - 13], to: [P[0] - 22, 4.6, P[2] - 9], lookFrom: [P[0], 2.4, P[2] + 3], lookTo: [P[0], 3.6, P[2] + 5], fov: 40, ease: "inout", sway: 0.3, focus: 24, aperture: 0.04 },
+    { from: [P[0] + 2, 46, P[2] - 6], to: [P[0] + 1, 42, P[2] - 3], lookFrom: [P[0], 0, P[2] + 1], lookTo: [P[0], 0, P[2] + 2], fov: 38, ease: "inout", sway: 0.2, focus: 44, aperture: 0.02 },
+    { from: [P[0] + 2.6, 0.8, P[2] - 3.2], to: [P[0] + 2.4, 0.8, P[2] - 3.0], lookFrom: [P[0], 4.5, P[2] + 4], lookTo: [P[0], 5.2, P[2] + 5], fov: 60, ease: "inout", sway: 0.25, focus: 9, aperture: 0.05 },
+    { from: [P[0] + 140, 2.2, P[2] + 30], to: [P[0] + 140, 2.2, P[2] + 26], lookFrom: [P[0], 3, P[2] + 2], lookTo: [P[0], 3.4, P[2] + 3], fov: 11, ease: "inout", sway: 0.4, focus: 140, aperture: 0.01 },
+    { from: [P[0] - 3.2, 3.6, P[2] + 6.5], to: [P[0] - 3.0, 3.8, P[2] + 6.8], lookFrom: [P[0], 3.2, P[2] + 3.5], lookTo: [P[0], 4.0, P[2] + 4.2], fov: 44, ease: "inout", sway: 0.15, focus: 4, aperture: 0.08 },
+  ];
+  const cam = cams[v % cams.length];
   return (
     <AbsoluteFill style={{ background: "#000" }}>
-      <Stage look={lookGroundNight({ focus: 24, exposure: 1.6 })} cam={cam} dur={dur}>
+      <Stage look={lookGroundNight({ focus: cam.focus ?? 24, exposure: 1.6 })} cam={cam} dur={dur}>
         <SpriteLightContext.Provider value={{ smoke: new THREE.Color(NIGHT_SMOKE) }}>
           <SamGround layout={LAYOUT} />
           <SamSite layout={lay} scan={0.05 + t * 0.03} />
@@ -159,14 +170,23 @@ export const ShotFighterLab: React.FC<{ dur: number; shot: "mig-takeoff" | "afte
 };
 
 // the scope close-up: barrage jamming, then three returns come through
-export const ShotScope: React.FC<{ dur: number }> = ({ dur }) => {
+/** Scope camera variants (R15: every return of the scope is a new angle/lens): 0 front dolly-in, 1 extreme close-up on the
+ *  returns (macro), 2 oblique from the left past the knobs, 3 low under the bezel looking up, 4 high, tilted down, slow drift. */
+const SCOPE_CAMS: CamKeys[] = [
+  { from: [0.05, 0.06, 0.62], to: [0.02, 0.03, 0.48], lookFrom: [0, 0, 0], lookTo: [-0.03, 0.05, 0], fov: 38, ease: "inout", sway: 0.15, focus: 0.55, aperture: 0.25 },
+  { from: [-0.08, 0.13, 0.17], to: [-0.09, 0.14, 0.13], lookFrom: [-0.11, 0.15, 0], lookTo: [-0.12, 0.16, 0], fov: 30, ease: "inout", sway: 0.08, focus: 0.15, aperture: 0.35 },
+  { from: [-0.5, 0.02, 0.32], to: [-0.44, 0.04, 0.3], lookFrom: [0.02, 0.02, 0], lookTo: [0, 0.03, 0], fov: 34, ease: "inout", sway: 0.12, focus: 0.55, aperture: 0.3 },
+  { from: [0.12, -0.32, 0.36], to: [0.1, -0.3, 0.33], lookFrom: [0, 0.04, 0], lookTo: [0, 0.05, 0], fov: 40, ease: "inout", sway: 0.12, focus: 0.48, aperture: 0.3 },
+  { from: [0.18, 0.42, 0.3], to: [0.1, 0.4, 0.3], lookFrom: [0, 0, 0], lookTo: [-0.04, 0.02, 0], fov: 36, ease: "inout", sway: 0.1, focus: 0.5, aperture: 0.3 },
+];
+export const ShotScope: React.FC<{ dur: number; v?: number }> = ({ dur, v = 0 }) => {
   const t = useT(0);
   const jam = 1.15 - 0.75 * smooth(0.8, 2.6, t);
   const on = t > 1.7;
   const dots: [number, number][] = on
     ? [[-0.22 + t * 0.01, 0.3 - t * 0.012], [-0.12 + t * 0.01, 0.24 - t * 0.012], [-0.02 + t * 0.01, 0.31 - t * 0.012]]
     : [[5, 5], [5, 5], [5, 5]];
-  const cam: CamKeys = { from: [0.05, 0.06, 0.62], to: [0.02, 0.03, 0.48], lookFrom: [0, 0, 0], lookTo: [-0.03, 0.05, 0], fov: 38, ease: "inout", sway: 0.15, focus: 0.55, aperture: 0.25 };
+  const cam = SCOPE_CAMS[v % SCOPE_CAMS.length];
   return (
     <AbsoluteFill style={{ background: "#000" }}>
       <Stage
@@ -333,7 +353,14 @@ const Cockpit: React.FC<{ t: number }> = ({ t }) => {
             <sphereGeometry args={[0.3, 18, 12]} />
           </mesh>
           <mesh material={mats.helmet} position={[0.0 + (i ? 0.02 : -0.02), 0.86 + 0.01 * Math.sin(t * 0.7 + i), -0.04]} rotation={[0, (i ? -0.12 : 0.1) + 0.05 * Math.sin(t * 0.4 + i * 2), 0]} scale={[0.85, 1.0, 0.95]}>
-            <sphereGeometry args={[0.14, 24, 16]} />
+            <sphereGeometry args={[0.12, 24, 16]} />
+          </mesh>
+          {/* visor housing on top of the helmet, oxygen hose down to the chest */}
+          <mesh material={mats.frame} position={[0, 0.97, 0.02]} scale={[0.85, 0.35, 0.9]}>
+            <sphereGeometry args={[0.13, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2]} />
+          </mesh>
+          <mesh material={mats.frame} position={[i ? 0.08 : -0.08, 0.68, 0.06]} rotation={[0.3, 0, i ? -0.4 : 0.4]}>
+            <cylinderGeometry args={[0.018, 0.018, 0.32, 8]} />
           </mesh>
         </group>
       ))}
@@ -346,8 +373,8 @@ export const ShotCockpit: React.FC<{ dur: number }> = ({ dur }) => {
   const cam = (tt: number): CamPose => {
     const k = tt / (dur / 30);
     const p = flightPose(CP, tt);
-    const pos = new THREE.Vector3(0.05 - 0.1 * k, 1.2, -1.15 + 0.15 * k).applyQuaternion(p.quat).add(p.pos);
-    const look = new THREE.Vector3(-0.05, 0.75, 4).applyQuaternion(p.quat).add(p.pos);
+    const pos = new THREE.Vector3(0.05 - 0.1 * k, 1.42, -1.05 + 0.12 * k).applyQuaternion(p.quat).add(p.pos);
+    const look = new THREE.Vector3(-0.05, 0.55, 3).applyQuaternion(p.quat).add(p.pos);
     return { pos, look, fov: 58, roll: 0.01 * Math.sin(tt * 0.9) };
   };
   return (
