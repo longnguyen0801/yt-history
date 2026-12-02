@@ -456,6 +456,10 @@ npx remotion still out/bundle TroopLineup out/stills/x.png --frame=10 --gl=angle
   (rifles, artillery, bombs, `flak.wav`).
 - Bed and far layers **dip ~10 dB in the 0.5 s before a big blast** (`dip: BIG` in `sound.tsx`), then come back with the blast.
 
+## Every shot has an action (owner 3/12/2026, CLAUDE.md R18)
+- No shot where an aircraft only flies or a place only sits there. Each shot carries one sourced action or detail tied to the line it
+  sits under; catalogue per part in `episodes/b02-hanoi-1972/action-details.md`. A pure crossing shot is allowed only as a ≤ 2 s bridge.
+
 ## Render and send
 - **Owner, 3/12/2026:** review/QA rounds use ONE render: 1080p `standard` (all measurements + independent checker run on it), then a
   quick ffmpeg downscale to 720p (< 30 MB) for sending. The `high` render is done ONCE per part, only after the owner approves all parts,
