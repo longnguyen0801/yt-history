@@ -20,6 +20,9 @@ measurements are in `docs/battle-3d-style.md`. Reference prototype: Điện Biê
 update this skill right away (and `CLAUDE.md` if it is a general rule) in the same working turn. Do not leave lessons only in
 the conversation. New entries to this skill are written in English.
 
+**Before building or sending anything:** go through the table "Mistakes that came back" (R1–R14) in `CLAUDE.md`, section
+"3D battle series". Every brief to a builder/director agent must tell it to read that table and this error log, and to confirm each gate in its report.
+
 ## Owner's quality requirements (cumulative)
 - Visuals **detailed, beautiful, smooth motion**; simple low-poly is not good enough. Reference style: Yarnhub-like 3D
   documentaries, but do not copy anyone's interface, characters or framing.
@@ -48,6 +51,7 @@ the conversation. New entries to this skill are written in English.
 | `sprites.tsx` | Soft sprite particles for smoke/dust/fire (textures drawn in code). |
 | `plate.tsx` | Composites Blender explosion layers (transparent PNG) anchored to a projected 3D point. |
 | `map/` | Animated maps: `mapKit.tsx`, `PhotoCard.tsx` (real archival photos with licences), `dbpGeo.ts`. |
+| `air/` (b02, 2/12/2026) | Air war, Hà Nội Dec 1972. Conventions: metres, nose +Z, up +Y. `flight.ts` (`flightPose` with coordinated-turn bank, sign checked; `keyPath`, `linePath`); `b52.tsx` (`B52` D/G, `B52_SPEC`, `camoSeed`, bomb bay + `bombRelease` with drag, `damage` fire trail, `ChaffCloud`, `B52Cell` staggered 3-ship cell, `TailGunFire`); `fighters.tsx` (`MiG21` metal/green, `F4`, `FIGHTER_SPEC`, `Afterburner`, `AirMissile`/`simulateMissile`, `GunBurst`, `Vortices`); `sam.tsx` (`V750`, `SM63Launcher`, `FanSong`, `SamSite`, `samTrajectory` incl. `fuze:false` miss, `SamLaunch`, `SamBurst`, `AAABurst`, `RadarCabin`/`RadarScope`); `sky.tsx` (`AIR_LOOK`, `NightSkyAir`, raymarched `CloudDeck` with local `LightEvent`s, `Contrail`, `Streaks`, `Searchlight`, `MOON_1972`); `hanoi.tsx` (`HanoiNight` from OSM outlines (ODbL credit in header), `GroundView` rooftop); `camera.ts` (`chaseCam`, `orbitCam`, `fromGroundLookingAt`, `<PoseCam>`). Labs: composition `AirLab` (`part` b52/fighters/sam/sky, `shot`). Spec: `episodes/b02-hanoi-1972/visual-spec.md`. |
 
 Sound: `tools/battle_sfx.py` (self-synthesised, many layers: sharp crack + deep falling boom + roar + valley reverb via `afir`
 with a self-made impulse response + hill echo; bombs add falling earth and debris; each shot varies `rate` 0.85–1.15 so none
@@ -193,6 +197,13 @@ npx remotion still out/bundle TroopLineup out/stills/x.png --frame=10 --gl=angle
 | 71 | Cannot read the console when rendering stills | Remotion still does not print browser logs | use `DEV_MARKS` colour dots (ShotsCheck `handsRopeMarks`) to see anchors |
 | 72 | Hand close-ups cannot be checked | camera behind the person, off angle | one DevShots close-up per hand type (rope, cargo bike, table, phone, rifle, MAT-49, port); look at a zoomed crop, compare with the previous crop |
 | 73 | Seated writer flips round the hips in the video (0:55), stills look right | three.js mixer does not rewrite bones when the clip is still, `lean` accumulates every frame | `Model` restores the post-clip state every frame; check with a sequence of consecutive frames, not only stills |
+| A1 | Huge black coil drawn over aircraft (ANGLE) | mesh using the injected skin shader lacked the `apos` attribute → stale buffer | every mesh with the injected shader carries `apos` |
+| A2 | Afterburner/beam cone vanishes seen down its axis | alpha depended only on view angle | add a core/disc term that stays visible end-on |
+| A3 | Motion-blur/pan lag smears wrong way on moving cameras | lag computed in world space | compute relative to the camera |
+| A4 | Cloud deck shows vertical streaks/spikes, straight seams to the horizon | anisotropic noise, big raymarch steps, aligned noise tiles | isotropic 3D fbm + height profile, jittered steps, rotate/offset each octave |
+| A5 | River from altitude renders as white checkered band | fine ripple detail aliasing at distance | drop ripple detail with distance; dark water + soft moon sheen |
+| A6 | Contrails read as light beams | additive bright ribbon | `Contrail` from sky.tsx: soft, widens and fades with age, moonlit |
+| A7 | SAM launch on an empty orange plane | no terrain, ground lit permanently | dark paddies/dikes/water, flash lights the ground ~1 s only |
 
 ## Lessons from review 1/12/2026 (`docs/3d-prototype-review-2026-12-01.md` in the main checkout)
 - Open with a strong 3–5 second moment (artillery firing with flash, shake, smoke), the map comes after.
@@ -303,8 +314,25 @@ npx remotion still out/bundle TroopLineup out/stills/x.png --frame=10 --gl=angle
   lens and debris flying into the close-up camera (drop tracers passing < 3.5 m from the camera, keep blasts away from close-up
   cameras); invisible rain (quads culled → `DoubleSide`); wet floor too glossy, reflecting the white sky like snow; aircraft
   flying into flak smoke looking hit (burst beside/above/below the flight path).
-- Do not draw: moon and stars, aircraft dropping flares, numbers of aircraft shot down, aircraft being hit (not sourced / needs level C).
+- Do not draw (b01 Điện Biên Phủ): moon and stars, aircraft dropping flares, numbers of aircraft shot down, aircraft being hit (not sourced / needs level C).
+  b02 (Hà Nội 1972) differs: B-52 losses are documented by both sides and the moon is sourced (full moon 20/12/1972), so a B-52 hit by a SAM may be shown (see "Air war" section).
   Paradrop aircraft fly at ~55 m (really ≥ 2,000 m): the "not to scale" label already covers it.
+
+## Air war scenes (b02, 2/12/2026; balance review `episodes/b02-hanoi-1972/balance-outline-1.md`)
+- **No "kill reel".** Bombing → hit → burning fall without narration reads as a war game and invites mass reports/demonetisation. Demos
+  without narration are internal only, never published.
+- Cut from bombs falling straight to the ground consequence (city, flashes under the cloud) before any hit on a bomber.
+- A sourced hit: wide, distant, no slow motion, no lingering on debris, no music swell; end on smoke and distant parachutes; show the
+  bomber crew as people (generic) before it.
+- **Disputed kills** (tail gunner vs MiG, MiG vs B-52): show the firing only, never the target hit; picture must not answer a disputed claim.
+- One camera language for both sides (no heroic low angles for either); no unit names on hit shots; no score cards ("3 B-52 DOWN");
+  counts only as a sourced side-by-side card with each side's own word ("lost" / "shot down"); civilian deaths never on the same card.
+- Markings: fictional bort numbers/tail codes, no kill stars, no squadron badges; red insignia desaturated (one-red rule).
+- Scale: bombers fly ~10.5 km; any shot compressing altitude carries "3D reconstruction · not to scale".
+- **Owner on demo v2 (2/12/2026):** "too few tense scenes, fighters don't manoeuvre, no wing vortices, feels slow". Air combat needs:
+  hard manoeuvres (roll first then pull; break turns, scissors, split-S, head-on passes with whip-pans), wingtip vortices and wing vapour
+  under g, speed cues (cloud wisps/particles rushing past at true relative speed, low passes over cloud tops, camera shake ∝ g),
+  combat cuts of 2–4 s. Smoke trails from moving aircraft must be continuous (sub-frame emission), never a string of beads.
 
 ## Continuous narration (owner 2/12/2026: "always have explanation and storytelling" ("luôn có lời giải thích và kể chuyện"))
 - The current demo has only 8 sentences (131 words) for 2:46: many silent stretches with no voice. For real episodes:
@@ -381,6 +409,18 @@ Record render time and file size in `docs/battle-3d-style.md`.
 - External plugins/skills reviewed and **not** used: Motion Reel, agentvfx, parallax-threejs, blender-skills (reasons in
   `docs/battle-3d-style.md`). Only borrow ideas (flash check, self-review loop on stills).
 
+## Air demo (b02, `remotion/src/episodes/b02/demo/`, compositions `AirDemo` / `AirDemoStandard`, 2/12/2026)
+- 29 shots of 3.5–7 s, hard cuts, one Stage per shot (`shotsAir.tsx` altitude, `shotsGround.tsx` ground/interior, labs reused as-is
+  for SAM launch / trail-up / radar room / MiG shots), `kit.tsx` (airLook, `MoonLights` from the real moon direction, `rel`/`relQ`,
+  `Chute`), `sound.tsx` (cue sheet), sounds from `tools/air_sfx.py` (copy-extension of battle_sfx, files `air_*.wav`).
+- **`<PoseCam pose={f} />` passes `frame/fps + t0` to `f`:** if the shot clock is `useT(T0)` you MUST pass `t0={T0}`, otherwise the
+  camera flies at t≈0 while the aircraft are at T0 (symptom: only contrails, no aircraft in frame).
+- HTML overlays over a shot: an `AbsoluteFill` band + an in-flow text div → the absolutely positioned band paints ABOVE the text
+  (CSS stacking); give the text `position: relative` (end card looked dim and "behind" the contrails).
+- `--scale=0.6667` fails (height 720.036 must be integer): render 1080 and downscale with ffmpeg.
+- No searchlights (not sourced, visual-spec), no hit for disputed kills (MiG firing omitted entirely, tail gunner fires at nothing).
+- Crude crew interiors (sphere helmets) look worse than none: B-52 crew is implied by a nose close-up with the instrument glow.
+
 ## Skill changelog
 - 1/12/2026: skill created from the Điện Biên Phủ prototype (engine, DEM, animated maps, characters with faces and side-specific
   uniforms, IK, gun hauling with shoulder ropes, assault, bombing, smoke/fire sprites, bloom, Blender plate, flash check). Fixed:
@@ -409,3 +449,6 @@ Record render time and file size in `docs/battle-3d-style.md`.
   switches, MAT-49 bursts.
 - 2/12/2026 (round 5): two-part sandals, chest strap following the back, handset from face anchors, cheek weld, MAT-49 bursts +
   per-round sound, `clipB`/`blend`, new faces `faces.tsx`; soft crouching in the trench.
+- 2/12/2026: b02 air war (Hà Nội 1972): `air/` module (B-52, MiG-21, F-4, SA-2, sky/clouds/Hanoi, cameras), `AirLab`, "Air war scenes"
+  rules from the balance review (no kill reel, disputed kills firing only), error-log rows A1–A7.
+- 2/12/2026: b02 `AirDemo` (internal review demo, night 1 air battle), `tools/air_sfx.py`, air-demo lessons (PoseCam t0, overlay stacking).

@@ -13,6 +13,8 @@ import { TroopLineup } from "./episodes/b01/demo/TroopLineup";
 import { DevShots } from "./episodes/b01/demo/DevShots";
 import { WeaponsLineup } from "./episodes/b01/demo/WeaponsLineup";
 import { FaceLab } from "./episodes/b01/demo/FaceLab";
+import { AirLab } from "./episodes/b02/lab/AirLab";
+import { AirDemo, airFrames } from "./episodes/b02/demo/AirDemo";
 
 export const RemotionRoot: React.FC = () => {
   return (
@@ -122,6 +124,9 @@ export const RemotionRoot: React.FC = () => {
       <Folder name="Battles3D">
         <Composition id="DbpProto" component={DbpProto} durationInFrames={DBP_PROTO_FRAMES} fps={30} width={1920} height={1080} defaultProps={{ only: "" }} />
         <Composition id="DbpDemo" component={DbpDemo} durationInFrames={demoFrames()} fps={30} width={1920} height={1080} defaultProps={{ quality: "high" as const, only: "" }} />
+        <Composition id="AirLab" component={AirLab} durationInFrames={300} fps={30} width={1920} height={1080} defaultProps={{ part: "b52" as const, shot: "", quality: "standard" as const }} />
+        <Composition id="AirDemo" component={AirDemo} durationInFrames={airFrames()} fps={30} width={1920} height={1080} defaultProps={{ quality: "high" as const, only: "" }} />
+        <Composition id="AirDemoStandard" component={AirDemo} durationInFrames={airFrames()} fps={30} width={1920} height={1080} defaultProps={{ quality: "standard" as const, only: "" }} />
         <Composition id="FaceLab" component={FaceLab} durationInFrames={30} fps={30} width={1920} height={1080} defaultProps={{ variant: "" }} />
         <Composition id="WeaponsLineup" component={WeaponsLineup} durationInFrames={30} fps={30} width={1920} height={1080} />
         <Composition id="DevShots" component={DevShots} durationInFrames={600} fps={30} width={1920} height={1080} defaultProps={{ id: "", quality: "standard" as const }} />

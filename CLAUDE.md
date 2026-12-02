@@ -115,6 +115,25 @@ The owner wants visuals that are **detailed, beautiful, with smooth motion**; "s
   and "Schematic map · positions approximate" on maps (for the whole scene). Every map has a side legend in the top-left corner.
 - Render at both `high` and `standard` levels, record time and file size in `docs/battle-3d-style.md`; send the owner a 720p preview.
 
+### Mistakes that came back (owner, 2/12/2026: "many earlier errors were repeated") — check EVERY one before sending anything
+These were already known (rules above, SKILL error log) and still reappeared in the b02 air demo. Treat each as a hard gate.
+| # | Repeated mistake | Where it came back | Rule it broke | Gate before sending |
+|---|---|---|---|---|
+| R1 | Hands not on the object (hovering, grabbing air) | b02 radar crew on the handwheels | SKILL error #9, "Hands must touch the right grip point" | IK `reach` to an anchor ON the object; close-up still from the scene's own camera |
+| R2 | Wrong period/side dress reused from another episode | 1954 field kit (sleeveless, webbing, barefoot) on 1972 radar crew | "Uniforms … correct for each side and period" | dress per episode/period written in sources before drawing; never reuse another episode's look by default |
+| R3 | Frames too dark, subject a few pixels | 12/29 shots unreadable; median luma 35/255 vs competitors 94–128 | owner's "detailed, beautiful" bar | every shot readable in 1 s; subject ≥ 4% of frame width; measure median luma (aim ~75–90 for night) |
+| R4 | More than one red thing in a frame | MiG close-up: insignia + red number + orange flame | "Red only for ONE thing per frame" | desaturate markings; check each close-up still for red |
+| R5 | Smoke/trails as separate blobs or beads | burning B-52 smoke as a string of dots; flak as black dirt puffs | "never many-faced spheres", soft sprites | continuous emission (sub-frame), soft growing particles; 12-frame sequence check |
+| R6 | Light/trails drawn as hard lines | contrails and searchlights looked like laser beams | — | soft, widening, fading volumes; compare against a reference photo |
+| R7 | Empty or flat ground, permanently lit | SAM launch on a bare orange plane | "Terrain: real", detailed bar | real landscape (paddies, dikes, villages, trees); flashes light the ground only briefly |
+| R8 | Checking stills only | builders signed off from stills; flicker, popping, slow-feeling motion found later | "view a run of consecutive frames" | every moving shot: a 12-frame sequence + a low-res full-shot preview before the final render |
+| R9 | Drawing things with no source | B-52 nav lights on, searchlights, flare colours | "Details without a source are not drawn" | unsourced props default OFF until sourced |
+| R10 | Shots that look alike / feel slow | ~15 near-identical cloud shots; fighters flying straight; owner: "feels slow" | pacing rule (≥ 85% new picture per 10 s), SKILL "Air war scenes" | vary angle and lighting each cut; combat cuts 2–4 s; manoeuvres, vortices, speed cues |
+| R11 | Missing labels | compressed-altitude shots without "not to scale" | label rule above | label every shot that compresses scale or time |
+| R12 | Sound mix upside down | background drone louder than the key event | 4-layer sound in SKILL | beds ≥ 8 dB under accents; measure per shot with ffmpeg |
+| R13 | Briefing agents without the history | builder/director briefs did not force reading the error log | "record lessons in the skill" | every brief to a 3D builder/director names: this table, SKILL error log, SKILL "Air war scenes"; the agent confirms each gate in its report |
+| R14 | Sending to the owner before an internal check | v1 demo went out before QA | owner's rule: internal QA + competitor comparison first | checker agent reviews every render against this table and competitors BEFORE the owner sees it |
+
 ## Channel safety (monetisation, copyright, reports)
 War-history channels are prone to limited ads, copyright claims and mass reporting. Every episode must comply:
 - **No mass-produced content.** Do not use "automatic video maker" tools; each episode has its own structure and an angle directed by the owner.
