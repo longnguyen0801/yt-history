@@ -148,7 +148,7 @@ export const AIRFIELDS: Place[] = [
   { id: "yenbai-af", name: "Yên Bái", at: [104.872, 21.722], rank: 2, anchor: "end", dx: -16 },
   { id: "kienan", name: "Kiến An", at: [106.605, 20.803], rank: 3, anchor: "end", dx: -16 },
 ];
-type Named = { text: string; at: LonLat; spans: [number, number]; kind: "country" | "sea" | "terrain"; size?: number };
+type Named = { text: string; at: LonLat; spans: [number, number]; kind: "country" | "sea" | "terrain" | "islands"; size?: number; dots?: LonLat[] };
 const NAMES: Named[] = [
   { text: "CHINA", at: [105.6, 22.72], spans: [1.2, 8], kind: "country" },
   { text: "CHINA", at: [106.5, 24.6], spans: [8, 120], kind: "country" },
@@ -158,7 +158,13 @@ const NAMES: Named[] = [
   { text: "THAILAND", at: [101.3, 16.0], spans: [8, 120], kind: "country" },
   { text: "CAMBODIA", at: [104.9, 12.9], spans: [10, 40], kind: "country" },
   { text: "Gulf of Tonkin", at: [107.35, 20.25], spans: [1.5, 18], kind: "sea" },
-  { text: "South China Sea", at: [113.5, 15.2], spans: [10, 120], kind: "sea" },
+  // Channel owner's decision (3/12/2026): the sea is labelled "East Sea" (Biển Đông) and the Hoàng Sa (Paracel) and
+  // Trường Sa (Spratly) archipelagos are drawn and labelled as Vietnam's. Same span window as the old sea label.
+  { text: "East Sea", at: [115.2, 13.4], spans: [10, 120], kind: "sea" },
+  { text: "Hoàng Sa (Vietnam)", at: [112.0, 17.55], spans: [10, 120], kind: "islands",
+    dots: [[111.2, 16.5], [111.6, 16.45], [111.75, 16.55], [112.33, 16.83], [112.2, 16.95], [112.7, 16.67], [111.6, 15.8], [112.0, 16.2]] },
+  { text: "Trường Sa (Vietnam)", at: [114.2, 11.85], spans: [10, 120], kind: "islands",
+    dots: [[111.9, 8.65], [114.36, 10.38], [114.28, 11.05], [114.0, 10.0], [114.8, 9.9], [115.5, 10.7], [113.8, 8.9], [115.1, 9.4], [116.1, 9.9], [112.9, 9.6]] },
   { text: "Philippine Sea", at: [136, 23.2], spans: [25, 120], kind: "sea" },
   { text: "Tam Đảo range", at: [105.6, 21.53], spans: [0.7, 3.2], kind: "terrain" },
   { text: "Red River", at: [105.2, 21.45], spans: [0.9, 3.2], kind: "terrain" },
@@ -518,6 +524,16 @@ export const WarRoomMap: React.FC<WarRoomMapProps> = (props) => {
               if (k <= 0) return null;
               const [x, y] = P(n.at);
               const big = n.kind === "country";
+              if (n.kind === "islands")
+                return (
+                  <g key={i} opacity={k * 0.85 * edgeK(x, y, 0)}>
+                    {(n.dots ?? []).map((d, j) => {
+                      const [dx, dy] = P(d);
+                      return <circle key={j} cx={dx} cy={dy} r={3.2} fill={C.paper} stroke={C.ink} strokeWidth={1} />;
+                    })}
+                    <Txt x={x} y={y} text={n.text} anchor="middle" size={24} weight={600} spacing={1} fill={C.paper} opacity={1} halo={4} />
+                  </g>
+                );
               return (
                 <Txt key={i} x={x} y={y} text={n.text} anchor="middle" size={big ? 30 : 26} weight={big ? 600 : 400} italic={!big} spacing={big ? 8 : 3}
                   fill={n.kind === "sea" ? "#BFD3E0" : C.paper} opacity={k * (big ? 0.55 : 0.75) * edgeK(x, y, 0)} halo={big ? 0 : 4} />
