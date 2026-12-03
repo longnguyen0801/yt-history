@@ -11,8 +11,28 @@ import { Trooper } from "../../../components/battle3d/troops";
 
 const BUN_DRESS = civDress(civLook("woman", 31, "bun"), 31);
 
-const lookFor = (light: "dusk" | "night"): Look =>
-  light === "dusk"
+type Light = "dusk" | "night" | "noon" | "dawnBack";
+const lookFor = (light: Light): Look =>
+  light === "noon" || light === "dawnBack"
+    ? {
+        // noon: sun high in front (brim shadow across the face); dawnBack: low sun behind the figures (faces in shade)
+        sky: skyTex("#6E86A8", "#B9C2C8", "#D8D2C2"),
+        fog: "#A8A49A",
+        fogDensity: 0.0012,
+        near: 0.05,
+        far: 600,
+        sun: light === "noon" ? { pos: [8, 60, 18], color: "#FFF2DC", intensity: 3.0, shadow: 12, target: [0, 0, 0] } : { pos: [-10, 9, -40], color: "#FFC890", intensity: 2.6, shadow: 12, target: [0, 0, 0] },
+        hemi: { sky: "#A8B4C8", ground: "#5A4E40", intensity: light === "noon" ? 0.7 : 0.6 },
+        exposure: 1.0,
+        focus: 3,
+        aperture: 0.03,
+        ink: 0.2,
+        inkFade: [6, 40],
+        ao: 0.4,
+        vignette: 0.35,
+        saturation: 0.85,
+      }
+    : light === "dusk"
     ? {
         sky: skyTex("#4A5878", "#B98E72", "#E3B48A"),
         fog: "#8E8178",
@@ -82,7 +102,7 @@ const Shelter: React.FC<{ pos: V3 }> = ({ pos }) => (
   </group>
 );
 
-export const CivLab: React.FC<{ shot?: "lineup" | "extras" | "crowd" | "walk" | "close" | "act" | "bun"; view?: "front" | "back" | "three4"; light?: "dusk" | "night" }> = ({ shot = "lineup", view = "front", light = "dusk" }) => {
+export const CivLab: React.FC<{ shot?: "lineup" | "extras" | "crowd" | "walk" | "close" | "act" | "bun" | "brim"; view?: "front" | "back" | "three4"; light?: Light }> = ({ shot = "lineup", view = "front", light = "dusk" }) => {
   const f = useCurrentFrame();
   const t = f / 30;
   const yaw = view === "front" ? 0 : view === "back" ? Math.PI : Math.PI / 4;
@@ -124,6 +144,16 @@ export const CivLab: React.FC<{ shot?: "lineup" | "extras" | "crowd" | "walk" | 
         <Civilian preset="woman" seed={61} headgear="bun" pos={[0.45, 0, -0.1]} rotY={-0.5 + sw * 0.3} action="lookUp" lean={0.25 + 0.2 * sw} t={t} />
         <Civilian preset="militia" seed={5} headgear="pith" pos={[0.2, 0, -1.0]} rotY={-0.5} action="lookUp" t={t} />
       </group>
+    );
+  } else if (shot === "brim") {
+    // faces under a hat brim / helmet (Part 3 QA r2 #6 / coordinator #2): head-and-shoulders, face luma must stay >= ~50
+    cam = { from: [0, 1.66, 1.75], to: [0, 1.66, 1.75], lookFrom: [0, 1.6, 0], fov: 30, sway: 0 };
+    body = (
+      <>
+        <Civilian preset="man" seed={4} headgear="pith" pos={[-0.42, 0, 0]} rotY={yaw + 0.2} action="stand" t={t} />
+        <Civilian preset="worker" seed={17} headgear="pith" pos={[0.05, 0, -0.15]} rotY={yaw} action="stand" t={t + 0.5} />
+        <Civilian preset="sweater" seed={3} headgear="cap" pos={[0.5, 0, 0]} rotY={yaw - 0.2} action="stand" t={t + 1} />
+      </>
     );
   } else if (shot === "close") {
     cam = { from: [0, 1.62, 2.6], to: [0, 1.62, 2.6], lookFrom: [0, 1.45, 0], fov: 32, sway: 0 };
@@ -182,7 +212,7 @@ export const CivLab: React.FC<{ shot?: "lineup" | "extras" | "crowd" | "walk" | 
         <Stage look={look} cam={cam} dur={150}>
           <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
             <planeGeometry args={[80, 80]} />
-            <meshStandardMaterial color={light === "dusk" ? "#6E604E" : "#3A3630"} roughness={1} />
+            <meshStandardMaterial color={light !== "night" ? "#6E604E" : "#3A3630"} roughness={1} />
           </mesh>
           {light === "night" ? <pointLight position={[3, 3.5, 3]} color="#FFB070" intensity={18} distance={14} decay={1.6} /> : null}
           {body}

@@ -17,6 +17,10 @@ export type FaceOpts = {
   iris?: "brown" | "dark" | "hazel" | "grey";
   /** soft fill in the shadows of the face (0 = off); default 0.6 */
   fill?: number;
+  /** (3/12/2026, Part 3 QA r2) share of the key light that a SHADOWED face still gets (brim/helmet shadow, bounce from
+   *  the brim underside, collar and ground): 0 = off, default 0.5. Faces in light are unchanged; scales with the scene's
+   *  own lights, so night stays night. */
+  shadeFill?: number;
   /** paint the brows on the skin and hide the stock brow cards (default on) */
   paintBrows?: boolean;
   /** painted hair colour (e.g. grey for older civilians, 3/12/2026); default dark by seed */
@@ -332,6 +336,7 @@ export const upgradeFace = (o: THREE.Object3D, opts: FaceOpts) => {
     fHairOn: { value: opts.hair === false ? 0 : 1 },
     fHairLine: { value: 0.775 + (r() - 0.5) * 0.03 },
     fFill: { value: fill },
+    fShade: { value: opts.shadeFill ?? 0.5 },
     fPaintOn: { value: opts.paint === false ? 0 : 1 },
     fLidOn: { value: opts.lids === false ? 0 : 1 },
     fBrowFit: { value: browFit },
@@ -364,6 +369,7 @@ export const upgradeFace = (o: THREE.Object3D, opts: FaceOpts) => {
 const FRAG_PARS = /* glsl */ `
 uniform sampler2D tFacePaint;
 uniform vec3 fEyeA, fEyeB, fHeadMin, fHeadMax, fHair;
+uniform float fShade;
 uniform float fEyeR, fHairOn, fHairLine, fFill, fPaintOn, fLidOn, fBrowZ, fBrowOn, fBrowW;
 uniform vec3 fBrowFit, fBrowCol;
 uniform vec2 fBrowSpan;
@@ -457,6 +463,63 @@ const FRAG_LIGHT = /* glsl */ `
   vec3 vdir = normalize(vViewPosition);
   float rimk = pow(1.0 - saturate(dot(normal, vdir)), 3.0);
   reflectedLight.indirectDiffuse += fk * 0.35 * rimk * diffuseColor.rgb * (reflectedLight.directDiffuse + reflectedLight.indirectDiffuse);
+}
+// brim-aware fill (3/12/2026, Part 3 QA r2: faces under helmets / pith-helmet brims rendered black): what the face WOULD
+// receive from the key lights without shadows, minus what it gets; a share fShade of that missing light comes back as
+// bounce. Lit faces: missing = 0, unchanged. Same rule day and night (it follows the scene's own lights).
+{
+  float sk = vHeadW * (1.0 - fHairK) * fShade;
+  if (sk > 0.001) {
+    vec3 unsh = vec3(0.0), full = vec3(0.0);
+    vec3 fPos = - vViewPosition;
+    #if NUM_DIR_LIGHTS > 0
+    #pragma unroll_loop_start
+    for ( int i = 0; i < NUM_DIR_LIGHTS; i ++ ) {
+      unsh += saturate( dot( normal, directionalLights[ i ].direction ) ) * directionalLights[ i ].color;
+      full += directionalLights[ i ].color;
+    }
+    #pragma unroll_loop_end
+    #endif
+    #if NUM_POINT_LIGHTS > 0
+    #pragma unroll_loop_start
+    for ( int i = 0; i < NUM_POINT_LIGHTS; i ++ ) {
+      vec3 lv = pointLights[ i ].position - fPos;
+      float ld = length( lv );
+      vec3 pc = pointLights[ i ].color * getDistanceAttenuation( ld, pointLights[ i ].distance, pointLights[ i ].decay );
+      unsh += saturate( dot( normal, lv / max( ld, 1e-4 ) ) ) * pc;
+      full += pc;
+    }
+    #pragma unroll_loop_end
+    #endif
+    #if NUM_SPOT_LIGHTS > 0
+    #pragma unroll_loop_start
+    for ( int i = 0; i < NUM_SPOT_LIGHTS; i ++ ) {
+      vec3 lv = spotLights[ i ].position - fPos;
+      float ld = length( lv );
+      vec3 ldir = lv / max( ld, 1e-4 );
+      float sa = getSpotAttenuation( spotLights[ i ].coneCos, spotLights[ i ].penumbraCos, dot( ldir, spotLights[ i ].direction ) );
+      unsh += saturate( dot( normal, ldir ) ) * spotLights[ i ].color * getDistanceAttenuation( ld, spotLights[ i ].distance, spotLights[ i ].decay ) * sa;
+    }
+    #pragma unroll_loop_end
+    #endif
+    vec3 brdf = BRDF_Lambert( diffuseColor.rgb );
+    vec3 want = unsh * brdf;
+    reflectedLight.indirectDiffuse += sk * max( want - reflectedLight.directDiffuse, vec3( 0.0 ) ) * vec3( 1.05, 0.98, 0.92 );
+    // a face turned from the key light or deep under a brim (where the screen-space AO also darkens it) still gets the
+    // sky's light bounced off the brim underside, collar and ground: a lift by the scene's ambient level, fading out as
+    // the face comes into direct light (litK)
+    const vec3 lw = vec3( 0.2126, 0.7152, 0.0722 );
+    float litK = saturate( dot( reflectedLight.directDiffuse, lw ) / max( dot( full * brdf, lw ) * 0.6, 1e-5 ) );
+    vec3 amb = ambientLightColor;
+    #if NUM_HEMI_LIGHTS > 0
+    #pragma unroll_loop_start
+    for ( int i = 0; i < NUM_HEMI_LIGHTS; i ++ ) {
+      amb += hemisphereLights[ i ].skyColor * 0.75 + hemisphereLights[ i ].groundColor * 0.25;
+    }
+    #pragma unroll_loop_end
+    #endif
+    reflectedLight.indirectDiffuse += sk * 1.3 * ( 1.0 - litK ) * amb * brdf * vec3( 1.05, 0.98, 0.92 );
+  }
 }
 `;
 
