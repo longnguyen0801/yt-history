@@ -38,7 +38,7 @@ import {
   gaitTime,
 } from "./troops";
 
-export type CivPreset = "man" | "daican" | "woman" | "sweater" | "medic" | "worker" | "militia";
+export type CivPreset = "man" | "daican" | "woman" | "sweater" | "medic" | "worker" | "militia" | "aircrew" | "groundcrew";
 export type CivAction = "walk" | "stand" | "carry" | "dig" | "lookUp";
 export type Headgear = "bare" | "cap" | "beret" | "scarf" | "bun" | "pith";
 
@@ -71,7 +71,7 @@ const smooth = (a: number, b: number, x: number) => {
   return t * t * (3 - 2 * t);
 };
 type Cut = { hem: number; cuff: number; padded: number; quilt?: number; flare?: number; wide?: number };
-const CUTS: Record<"padded" | "paddedW" | "daican" | "sweater" | "coat" | "work", Cut> = {
+const CUTS: Record<"padded" | "paddedW" | "daican" | "sweater" | "coat" | "work" | "suit" | "utility", Cut> = {
   // men's padded cotton jacket (áo bông): to the upper thigh, thick, stitched channels
   padded: { hem: 0.76, cuff: 0.67, padded: 1.25, quilt: 18, flare: 0.04, wide: 1.1 },
   // women's padded jacket: shorter (to the hip), fitted waist, wide black trousers below
@@ -84,7 +84,14 @@ const CUTS: Record<"padded" | "paddedW" | "daican" | "sweater" | "coat" | "work"
   coat: { hem: 0.6, cuff: 0.69, padded: 0.35, flare: 0.016 },
   // work jacket to the hip
   work: { hem: 0.88, cuff: 0.69, padded: 0.4 },
+  // (3/12, crew kits) one-piece flying suit: the "jacket" runs from the collar to the ankles (no hem), loose everywhere
+  suit: { hem: -1, cuff: 0.68, padded: 0.42, wide: 1.25 },
+  // (3/12, crew kits) OG-107 utility shirt tucked into the trousers at the belt
+  utility: { hem: 0.985, cuff: 0.69, padded: 0.38, wide: 1.15 },
 };
+/** USAF crew colours (Part 3 sources-pending-p3-dress D3/D4, chosen for building): sage-green one-piece flying suit,
+ *  OG-107 olive-green utilities; black boots; dark flying gloves. No patches, name tags, badges or unit insignia. */
+export const CREW_COLORS = { suit: "#6F7559", utilShirt: "#4C5137", utilTrousers: "#4A4D36", boots: "#1C1A18", gloves: "#1E1D1A", zip: "#3A3C3A", belt: "#2A2A26", buckle: "#6E6A5E" };
 // cloth thickness (m): loose wide trousers; jacket thicker by `padded`, flaring a little towards the hem
 // (owner review 3/12: no "wetsuit") everything stands off the slimmed body: straight loose trousers, boxy jacket, wide sleeves
 const TROUSER_INF = (torso: number, wide = 1) => (0.026 + 0.008 * torso) * wide;
@@ -317,6 +324,8 @@ export type CivLook = {
   old: boolean;
   /** per-seed head proportions (Head bone scale x, y, z): faces are not all one face */
   head: V3;
+  /** (crew kits) gloves of this colour on the hands, e.g. `{ ...civLook("aircrew", s), gloves: CREW_COLORS.gloves }` */
+  gloves?: string;
 };
 export const civLook = (preset: CivPreset, seed: number, headgear?: Headgear): CivLook => {
   const r = rng(seed * 17 + 3);
@@ -347,6 +356,13 @@ export const civLook = (preset: CivPreset, seed: number, headgear?: Headgear): C
       L = { preset, female: false, jacket: tone(c), trousers: tone(c), headgear: headgear ?? "pith", cut: CUTS.work, neck: null };
       break;
     }
+    case "aircrew":
+      L = { preset, female: false, jacket: shade(CREW_COLORS.suit, 0.92 + r() * 0.14).getStyle(), trousers: CREW_COLORS.suit, headgear: headgear ?? "bare", cut: CUTS.suit, neck: null };
+      L.trousers = L.jacket;
+      break;
+    case "groundcrew":
+      L = { preset, female: false, jacket: shade(CREW_COLORS.utilShirt, 0.92 + r() * 0.14).getStyle(), trousers: shade(CREW_COLORS.utilTrousers, 0.92 + r() * 0.14).getStyle(), headgear: headgear ?? "bare", cut: CUTS.utility, neck: null };
+      break;
     case "militia": {
       const f = seed % 3 === 0;
       L = { preset, female: f, jacket: tone(pick(f ? CIV_COLORS.womanJacket : CIV_COLORS.padded)), trousers: f ? pick(CIV_COLORS.womanTrousers) : tone(pick(CIV_COLORS.manTrousers)), headgear: headgear ?? "pith", cut: f ? CUTS.paddedW : CUTS.padded, neck: f ? null : neck() };
@@ -356,7 +372,7 @@ export const civLook = (preset: CivPreset, seed: number, headgear?: Headgear): C
       L = { preset, female: false, jacket: tone(pick(CIV_COLORS.padded)), trousers: tone(pick(CIV_COLORS.manTrousers)), headgear: headgear ?? manHat(), cut: CUTS.padded, neck: neck() };
   }
   const h = rng(seed * 101 + 7);
-  const old = L.preset !== "militia" && L.preset !== "worker" && h() < 0.28;
+  const old = L.preset !== "militia" && L.preset !== "worker" && L.preset !== "aircrew" && L.preset !== "groundcrew" && h() < 0.28;
   const head: V3 = [0.93 + h() * 0.12, 0.96 + h() * 0.08, 0.96 + h() * 0.07];
   return { ...L, old, head, hat: hatCol(L.headgear) } as CivLook;
 };
@@ -405,9 +421,226 @@ const beret = (c: string) => {
   return g;
 };
 
+// ---------- USAF crew kits (3/12/2026, Part 3 QA r2: crew dressed by repainting the bare body read as nude "wetsuits") ----------
+// Every non-soldier figure goes through a garment (cloth inflated off a slimmed, smoothed body + seams, pockets, collar);
+// never a bone repaint of the base body. Aircrew = one-piece flying suit; ground crew = OG-107 shirt + trousers + belt.
+const SUIT_LEG = 0.034; // loose suit legs (m off the slimmed body)
+/** cloth that HANGS: back of the seat and front of the crotch fall straight from the body's furthest point (a curtain),
+ *  so the base body's buttocks and crotch never show through a one-piece suit (QA r2: "bulging buttocks"). Per figure,
+ *  from its own surface (bind pose): furthest back / front z per 2 cm column of x. */
+const hangProfile = (surf: Surf) => {
+  const back = new Map<number, number>(), front = new Map<number, number>();
+  for (const q of surf) {
+    if (!/^(pelvis|spine_01)/.test(q.bone) || q.p.y < 0.78 || q.p.y > 1.02) continue;
+    const k = Math.round(q.p.x / 0.02);
+    back.set(k, Math.min(back.get(k) ?? 1, q.p.z));
+    front.set(k, Math.max(front.get(k) ?? -1, q.p.z));
+  }
+  const at = (m: Map<number, number>, x: number, d: number) => {
+    const k = Math.round(x / 0.02);
+    return m.get(k) ?? m.get(k - 1) ?? m.get(k + 1) ?? d;
+  };
+  return { back: (x: number) => at(back, x, -0.14), front: (x: number) => at(front, x, 0.12) };
+};
+const suitGarment = (cut: Cut, extras: Garment["extras"]): Garment => {
+  let prof: ReturnType<typeof hangProfile> | null = null;
+  return {
+    region: (bone: string, p: THREE.Vector3, def: Region): Region => {
+      if (def === "trousers") return "jacket"; // one piece, collar to ankle
+      if (def === "skin" && /^hand_/.test(bone) && Math.abs(p.x) < cut.cuff) return "jacket";
+      return def;
+    },
+    inflate: (kJ: number, kT: number, torso: number, p: THREE.Vector3, surf?: Surf) => {
+      if (!prof && surf) prof = hangProfile(surf);
+      const legs = p.y < 0.98 ? SUIT_LEG * (1 - 0.35 * smooth(0.12, 0.3, 0.3 - p.y)) : 0; // a little narrower at the ankle
+      const body = p.y >= 0.98 ? jacketInf(cut, torso, p.y) : jacketInf(cut, torso, p.y) * smooth(0.86, 0.98, p.y);
+      let hang = 0;
+      const ax = Math.abs(p.x);
+      if (prof && p.y < 0.98 && p.y > 0.6 && ax < 0.19) {
+        const w = smooth(0.98, 0.9, p.y) * (1 - smooth(0.74, 0.6, p.y)) * (1 - smooth(0.13, 0.19, ax));
+        // only the true back / front surfaces (not the inner thighs, which made a web between the legs), capped
+        if (p.z < -0.05) hang = Math.min(0.035, Math.max(0, p.z - prof.back(p.x))) * w; // seat: straight down from the furthest back point
+        else if (p.z > 0.05 && ax < 0.09 && p.y > 0.76) hang = Math.min(0.03, Math.max(0, prof.front(p.x) - p.z)) * 0.7 * w * (1 - smooth(0.05, 0.09, ax)); // crotch front
+      }
+      return kJ * (Math.max(legs, body) + hang) + kT * TROUSER_INF(torso, cut.wide);
+    },
+    smooth: 24,
+    slim: 0.86,
+    extras,
+  };
+};
+/** the OUTER cloth surface in the bind pose (world): every body vertex pushed along its normal by its own `inflate`
+ *  (the same displacement the cloth shader applies), with its dominant bone. Cached on the figure. */
+type ClothPt = { p: THREE.Vector3; n: THREE.Vector3; bone: string };
+const clothSurf = (o: THREE.Object3D): ClothPt[] => {
+  if (o.userData.clothSurf) return o.userData.clothSurf as ClothPt[];
+  const out: ClothPt[] = [];
+  const v = new THREE.Vector3(), n = new THREE.Vector3();
+  o.traverse((m) => {
+    const sm = m as THREE.SkinnedMesh;
+    if (!sm.isSkinnedMesh || /eye|hair|brow/i.test((Array.isArray(sm.material) ? sm.material[0] : sm.material).name)) return;
+    const g = sm.geometry, ps = g.attributes.position, nr = g.attributes.normal, inf = g.attributes.inflate, si = g.attributes.skinIndex, sw = g.attributes.skinWeight;
+    if (!nr || !si || !sw) return;
+    const nm = new THREE.Matrix3().getNormalMatrix(sm.matrixWorld);
+    for (let i = 0; i < ps.count; i++) {
+      let wb = 0, bn = "";
+      for (let q = 0; q < 4; q++) {
+        const w = sw.getComponent(i, q);
+        if (w > wb) (wb = w), (bn = sm.skeleton.bones[si.getComponent(i, q)]?.name ?? "");
+      }
+      // what the cloth shader does in the bind pose: push along the normal by the vertex's own inflate (world metres)
+      v.fromBufferAttribute(ps, i).applyMatrix4(sm.matrixWorld);
+      n.fromBufferAttribute(nr, i).applyMatrix3(nm).normalize();
+      if (inf) v.addScaledVector(n, inf.getX(i));
+      out.push({ p: v.clone(), n: n.clone(), bone: bn });
+    }
+  });
+  o.userData.clothSurf = out;
+  return out;
+};
+/** cloth normal at the front point (x, y) */
+const clothNormal = (surf: ClothPt[], re: RegExp, x: number, y: number) => {
+  let best = -1e9, bn: THREE.Vector3 | null = null;
+  for (const q of surf) if (re.test(q.bone) && Math.abs(q.p.x - x) < 0.022 && Math.abs(q.p.y - y) < 0.022 && q.p.z > best) (best = q.p.z), (bn = q.n);
+  return bn;
+};
+/** front (max z) of the cloth at (x, y) for bones matching `re`; null if none */
+const surfFront = (surf: { p: THREE.Vector3; bone: string }[], re: RegExp, x: number, y: number) => {
+  let best = -1e9;
+  for (const q of surf) if (re.test(q.bone) && Math.abs(q.p.x - x) < 0.022 && Math.abs(q.p.y - y) < 0.022) best = Math.max(best, q.p.z);
+  return best > -1e8 ? best : null;
+};
+/** a pocket laid ON the front of the cloth: a 7x5 grid whose every vertex follows the dressed figure's own outer cloth
+ *  surface (`clothSurf`), so it never sinks into the cloth or stands off a curved chest/thigh like a board; optional flap */
+const conformPatch = (o: THREE.Object3D, bone: string, re: RegExp, cx: number, cy: number, w: number, h: number, c: string, flap?: string) => {
+  const cs = clothSurf(o);
+  const mk = (y0: number, hh: number, col: string, lift: number) => {
+    const g = new THREE.PlaneGeometry(w, hh, 6, 4);
+    const ps = g.attributes.position;
+    let zc = surfFront(cs, re, cx, y0) ?? 0.1;
+    for (let i = 0; i < ps.count; i++) {
+      const x = cx + ps.getX(i), y = y0 + ps.getY(i);
+      // the highest cloth point in a small neighbourhood (the pocket bridges dips, like real cloth over a hollow)
+      let z: number | null = null;
+      for (const dx of [-0.012, 0, 0.012]) for (const dy of [-0.012, 0, 0.012]) {
+        const zz = surfFront(cs, re, x + dx, y + dy);
+        if (zz !== null && (z === null || zz > z)) z = zz;
+      }
+      if (z !== null) zc = z;
+      ps.setXYZ(i, x, y, (z ?? zc) + lift);
+    }
+    g.computeVertexNormals();
+    // shade like the cloth under it: take the cloth's own normals (a flat panel lit at another angle read as a dark board)
+    const nr = g.attributes.normal;
+    for (let i = 0; i < ps.count; i++) {
+      const cn = clothNormal(cs, re, ps.getX(i), ps.getY(i));
+      if (cn) nr.setXYZ(i, cn.x, cn.y, cn.z);
+    }
+    nr.needsUpdate = true;
+    const m = new THREE.Mesh(g, cm(col));
+    m.castShadow = false; // a 7 mm panel must not throw its own hard edge shadow on the cloth
+    m.receiveShadow = true;
+    attachWorld(o, bone, m);
+    // stitched edge round the panel (reads as a pocket at any light)
+    const e: THREE.Vector3[] = [];
+    const W = w / 2, H = hh / 2;
+    for (const [ex, ey] of [[-W, -H], [W, -H], [W, H], [-W, H], [-W, -H]] as const) {
+      let best = -1e9;
+      for (let i = 0; i < ps.count; i++) if (Math.abs(ps.getX(i) - (cx + ex)) < 1e-4 && Math.abs(ps.getY(i) - (y0 + ey)) < 1e-4) best = ps.getZ(i);
+      e.push(new THREE.Vector3(cx + ex, y0 + ey, best + 0.001));
+    }
+    const seamPts: THREE.Vector3[] = [];
+    for (let k = 0; k + 1 < e.length; k++) for (let u = 0; u < 4; u++) seamPts.push(e[k].clone().lerp(e[k + 1], u / 4));
+    seamPts.push(e[e.length - 1]);
+    attachWorld(o, bone, new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(seamPts, false, "catmullrom", 0.0), seamPts.length * 2, 0.0022, 4, false), cm(shade(col, 0.6).getStyle())));
+  };
+  // lift: the shaded cloth sits a few mm outside the computed surface (smoothing between vertices); 9 mm keeps the
+  // pocket on top everywhere without reading as a separate board
+  mk(cy, h, c, 0.008);
+  if (flap) mk(cy + h / 2 - 0.018, 0.036, flap, 0.012);
+};
+/** cloth front z at (x, y) + `lift` (for zips laid on a pocket) */
+const clothZ = (o: THREE.Object3D, re: RegExp, x: number, y: number, lift: number) => (surfFront(clothSurf(o), re, x, y) ?? 0.1) + lift;
+/** zip line (a thin dark tube) between two points on a patch, on `bone` */
+const zipLine = (o: THREE.Object3D, bone: string, a: THREE.Vector3, b: THREE.Vector3) => attachWorld(o, bone, tubeMesh([a, a.clone().lerp(b, 0.5), b], 0.0028, CREW_COLORS.zip));
+/** one-piece flying suit: centre zip collar-to-crotch with a pull, turned-down collar, two slanted zip chest pockets,
+ *  zip thigh pockets on both legs, pen pocket on the left upper arm. Loose cloth (suitGarment). No insignia. */
+const flyingSuit = (o: THREE.Object3D, surf: Surf, cut: Cut, J: string) => {
+  foldCollar(o, J);
+  // centre zip: the placket seam as a zip from the collar to the crotch, plus a pull tab at the top
+  const pts: THREE.Vector3[] = [];
+  for (let y = 1.45; y >= 0.92; y -= 0.025) pts.push(new THREE.Vector3(0.0, y, frontAt(surf, y, cut) + 0.002));
+  let cur: THREE.Vector3[] = [], bn = boneAtY(pts[0].y);
+  for (const q of pts) {
+    const b = boneAtY(q.y);
+    if (b !== bn && cur.length > 1) {
+      attachWorld(o, bn, tubeMesh([...cur, q], 0.0042, CREW_COLORS.zip));
+      cur = [];
+    }
+    bn = b;
+    cur.push(q);
+  }
+  if (cur.length > 1) attachWorld(o, bn, tubeMesh(cur, 0.0042, CREW_COLORS.zip));
+  piece(o, "spine_03", new THREE.BoxGeometry(0.012, 0.03, 0.006), "#5A5C58", new THREE.Vector3(0.0, 1.405, frontAt(surf, 1.42, cut) + 0.008), [0, 0, 0], 0.5);
+  // chest pockets with slanted zips (laid on the cloth)
+  const pc = shade(J, 0.97).getStyle();
+  const CH = /^(spine|clavicle|upperarm)/;
+  for (const sx of [-1, 1]) {
+    const x = sx * 0.095, y = 1.33;
+    conformPatch(o, "spine_03", CH, x, y, 0.11, 0.12, pc);
+    zipLine(o, "spine_03", new THREE.Vector3(x - sx * 0.045, y + 0.05, clothZ(o, CH, x - sx * 0.045, y + 0.05, 0.014)), new THREE.Vector3(x + sx * 0.04, y - 0.02, clothZ(o, CH, x + sx * 0.04, y - 0.02, 0.014)));
+  }
+  // thigh pockets on the front-outer thigh, slanted zip
+  for (const s of ["l", "r"] as const) {
+    const sx = s === "l" ? 1 : -1;
+    const re = new RegExp(`^thigh_${s}`);
+    const x = sx * 0.115, y = 0.72;
+    if (surfFront(clothSurf(o), re, x, y) === null) continue;
+    conformPatch(o, `thigh_${s}`, re, x, y, 0.11, 0.16, pc);
+    zipLine(o, `thigh_${s}`, new THREE.Vector3(x - sx * 0.04, y + 0.06, clothZ(o, re, x - sx * 0.04, y + 0.06, 0.014)), new THREE.Vector3(x + sx * 0.035, y + 0.03, clothZ(o, re, x + sx * 0.035, y + 0.03, 0.014)));
+  }
+};
+/** OG-107 utility shirt: shirt collar, buttoned placket, two flapped chest patch pockets; trousers with a web belt */
+const utilityShirt = (o: THREE.Object3D, surf: Surf, cut: Cut, J: string, T: string) => {
+  foldCollar(o, J);
+  placket(o, surf, cut, J, 5, "#2E302A");
+  const pc = shade(J, 0.94).getStyle(), fl = shade(J, 0.84).getStyle();
+  for (const sx of [-1, 1]) conformPatch(o, "spine_03", /^(spine|clavicle|upperarm)/, sx * 0.09, 1.32, 0.105, 0.12, pc, fl);
+  // web belt round the waist at the shirt's tuck line: a closed band following the body's own outline at that height
+  // (32 angle bins, outermost point of each), pushed out by the cloth; buckle at the front
+  const y = cut.hem + 0.008;
+  const N = 32, rad = new Array(N).fill(0);
+  const cs = clothSurf(o), BR = /^(pelvis|spine_01|thigh)/;
+  let cz = 0, cn = 0;
+  for (const q of cs) if (Math.abs(q.p.y - y) < 0.02 && BR.test(q.bone)) (cz += q.p.z), cn++;
+  cz = cn ? cz / cn : 0;
+  for (const q of cs) {
+    if (Math.abs(q.p.y - y) > 0.02 || !BR.test(q.bone)) continue;
+    const a = Math.atan2(q.p.z - cz, q.p.x), k = ((Math.round((a / (Math.PI * 2)) * N) % N) + N) % N;
+    rad[k] = Math.max(rad[k], Math.hypot(q.p.x, q.p.z - cz));
+  }
+  for (let k = 0; k < N; k++) if (!rad[k]) rad[k] = Math.max(rad[(k + N - 1) % N], rad[(k + 1) % N], 0.15);
+  const push = 0.008;
+  const ring: THREE.Vector3[] = [];
+  for (let k = 0; k < N; k++) {
+    const a = (k / N) * Math.PI * 2, r = (rad[(k + N - 1) % N] + 2 * rad[k] + rad[(k + 1) % N]) / 4 + push;
+    ring.push(new THREE.Vector3(Math.cos(a) * r, y, cz + Math.sin(a) * r));
+  }
+  const curve = new THREE.CatmullRomCurve3(ring, true);
+  const beltM = new THREE.Mesh(new THREE.TubeGeometry(curve, 96, 0.011, 6, true), cm(CREW_COLORS.belt, 0.8));
+  beltM.scale.set(1, 1.6, 1);
+  beltM.position.y = -y * 0.6; // keep the band centred at y after the vertical stretch
+  beltM.castShadow = true;
+  attachWorld(o, "pelvis", beltM);
+  const zf = Math.max(...ring.filter((p) => Math.abs(p.x) < 0.04).map((p) => p.z), cz + 0.12);
+  piece(o, "pelvis", new THREE.BoxGeometry(0.05, 0.04, 0.008), CREW_COLORS.buckle, new THREE.Vector3(0, y, zf + 0.008), [0, 0, 0], 0.45);
+  void T;
+};
+
 /** the dress options for a look: kit (no soldier gear), colours, garment painting + extras (collar, buttons, headgear) */
 export const civDress = (L: CivLook, seed: number, more?: (o: THREE.Object3D, surf: Surf) => void, rifle = false): DressOpts => {
-  const kit = L.preset === "militia" ? "militia1972" : L.preset === "medic" ? "medic" : L.preset === "worker" ? "worker" : "civilian";
+  const kit = L.preset === "militia" ? "militia1972" : L.preset === "medic" ? "medic" : L.preset === "worker" ? "worker" : L.preset === "aircrew" ? "aircrew" : L.preset === "groundcrew" ? "groundcrew" : "civilian";
+  const crew = L.preset === "aircrew" || L.preset === "groundcrew";
   const extras: Garment["extras"] = (o, { surf, J }) => {
     // a woman's face: no stubble (upgradeFace runs once: Trooper's own later call is a no-op)
     // faces vary per seed: stubble, iris, hair colour (grey for older people); upgradeFace runs once (Trooper's call is a no-op)
@@ -439,6 +672,10 @@ export const civDress = (L: CivLook, seed: number, more?: (o: THREE.Object3D, su
     } else if (L.cut === CUTS.coat) {
       lapels(o, surf, L.cut, J);
       placket(o, surf, L.cut, J, 4, "#B5AF9F");
+    } else if (L.cut === CUTS.suit) {
+      flyingSuit(o, surf, L.cut, J);
+    } else if (L.cut === CUTS.utility) {
+      utilityShirt(o, surf, L.cut, J, L.trousers);
     }
     if (L.neck) neckScarf(o, L.neck);
     const hg = L.headgear;
@@ -463,7 +700,8 @@ export const civDress = (L: CivLook, seed: number, more?: (o: THREE.Object3D, su
     more?.(o, surf);
   };
   // the work jacket gets the plain shirt collar + placket of DressOpts.collar
-  return { kit, jacket: L.jacket, trousers: L.trousers, collar: L.preset === "worker", garment: garmentOf(L.cut, extras) };
+  if (crew) return { kit, jacket: L.jacket, trousers: L.trousers, boots: CREW_COLORS.boots, gloves: L.gloves, garment: L.cut === CUTS.suit ? suitGarment(L.cut, extras) : garmentOf(L.cut, extras) };
+  return { kit, jacket: L.jacket, trousers: L.trousers, collar: L.preset === "worker", gloves: L.gloves, garment: garmentOf(L.cut, extras) };
 };
 
 /** figure scale exactly as Trooper computes it (for gait: stride grows with the figure) */

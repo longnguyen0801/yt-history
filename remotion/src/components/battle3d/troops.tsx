@@ -404,14 +404,14 @@ const strapLine = (o: THREE.Object3D, pts: THREE.Vector3[], w: number, t: number
 /** (3/12/2026, R2) which outfit family: "soldier1954" (default, unchanged) adds belt, canteen, chest pockets and webbing
  *  (and lets Trooper hang its pack/rifle); every other kit skips ALL soldier gear. Garments come from `garment`
  *  (presets in civilians.tsx). */
-export type DressKit = "soldier1954" | "civilian" | "militia1972" | "medic" | "worker";
+export type DressKit = "soldier1954" | "civilian" | "militia1972" | "medic" | "worker" | "aircrew" | "groundcrew";
 export type Region = "skin" | "jacket" | "trousers" | "feet";
 /** garment hooks (civilians.tsx): repaint regions by bind-pose position (hems, long coats), cloth thickness, quilting, extras */
 export type Garment = {
   /** region of a vertex (bind-pose world position `p`) for one of its bones; `def` = the default by bone */
   region?: (bone: string, p: THREE.Vector3, def: Region) => Region;
   /** normal push (m) from the jacket weight kJ, trouser weight kT, torso weight and position (smooth body only) */
-  inflate?: (kJ: number, kT: number, torso: number, p: THREE.Vector3) => number;
+  inflate?: (kJ: number, kT: number, torso: number, p: THREE.Vector3, surf?: Surf) => number;
   /** extra slimming of the base body under the clothes (multiplies the SLIM factors; 0.85 = slight build) */
   slim?: number;
   /** Taubin smoothing passes over the cloth (bind pose) so a padded jacket or loose trousers hide the base body's
@@ -422,13 +422,23 @@ export type Garment = {
   /** extra pieces hung on the bones in the bind pose (collar, placket, headgear, hair bun) */
   extras?: (o: THREE.Object3D, ctx: { surf: Surf; J: string; T: string; skin: THREE.Color; smoothBody: boolean; seed: number }) => void;
 };
-export type DressOpts = { jacket?: string; trousers?: string; collar?: boolean; kit?: DressKit; garment?: Garment };
+export type DressOpts = {
+  jacket?: string;
+  trousers?: string;
+  collar?: boolean;
+  kit?: DressKit;
+  garment?: Garment;
+  /** (3/12/2026, crew kits) closed boots of this colour instead of the side's footwear (painted foot + boot upper) */
+  boots?: string;
+  /** (3/12/2026, crew kits) gloves of this colour painted on the hands (a garment cuff still covers the wrist) */
+  gloves?: string;
+};
 export const dress = (o: THREE.Object3D, side: Side, seed: number, smoothBody = false, opts: DressOpts = {}) => {
   const r = rng(seed * 13 + 5);
   const soldierKit = (opts.kit ?? "soldier1954") === "soldier1954";
   const G = opts.garment;
   const quiltOn = !!G?.quilt;
-  const U = { ...UNIFORM[side], ...(opts.jacket ? { jacket: opts.jacket } : {}), ...(opts.trousers ? { trousers: opts.trousers } : {}) };
+  const U = { ...UNIFORM[side], ...(opts.jacket ? { jacket: opts.jacket } : {}), ...(opts.trousers ? { trousers: opts.trousers } : {}), ...(opts.boots ? { boots: opts.boots, boot: "boot" as const } : {}) };
   const J = shade(U.jacket, 0.9 + r() * 0.2).getStyle(), T = shade(U.trousers, 0.9 + r() * 0.2).getStyle();
   o.updateMatrixWorld(true);
   const camoOn = side === "french" && seed % 5 !== 4;
@@ -436,7 +446,9 @@ export const dress = (o: THREE.Object3D, side: Side, seed: number, smoothBody = 
   // paint the body itself by bone: skin on head and hands, jacket on torso and arms, trousers on legs, boots on feet
   const skin = new THREE.Color(SKIN[seed % SKIN.length]);
   const cJ = new THREE.Color(J), cT = new THREE.Color(T), cB = new THREE.Color(U.boots);
+  const cG = opts.gloves ? new THREE.Color(opts.gloves) : null;
   const regionColor = (bone: string): THREE.Color => {
+    if (cG && /^(hand|index|middle|pinky|ring|thumb)_/.test(bone)) return cG;
     if (bone === "Head" || bone === "neck_01" || /^(hand|index|middle|pinky|ring|thumb)_/.test(bone)) return skin;
     if (bone.startsWith("lowerarm")) return side === "porter" ? skin : cJ;
     if (bone.startsWith("upperarm") || bone.startsWith("clavicle") || bone.startsWith("spine")) return cJ;
@@ -450,7 +462,8 @@ export const dress = (o: THREE.Object3D, side: Side, seed: number, smoothBody = 
     if (!G?.region || !p) return c;
     const def: Region = c === cJ ? "jacket" : c === cT ? "trousers" : /^(foot|ball)/.test(bone) ? "feet" : "skin";
     const rg = G.region(bone, p, def);
-    return rg === "jacket" ? cJ : rg === "trousers" ? cT : rg === "skin" ? skin : U.boot === "boot" ? cB : skin;
+    // "skin" keeps a glove colour on gloved hands (cG) but turns any other region back to bare skin
+    return rg === "jacket" ? cJ : rg === "trousers" ? cT : rg === "skin" ? (def === "skin" ? c : skin) : U.boot === "boot" ? cB : skin;
   };
   o.traverse((m) => {
     const sm = m as THREE.SkinnedMesh;
@@ -466,7 +479,7 @@ export const dress = (o: THREE.Object3D, side: Side, seed: number, smoothBody = 
         const w = sw.getComponent(i, q);
         const b = sm.skeleton.bones[si.getComponent(i, q)];
         const rc = w > 0 ? regionAt(b ? b.name : "", p) : null;
-        if (rc === cJ || rc === cT) k += w;
+        if (rc === cJ || rc === cT || (opts.boots && rc === cB)) k += w;
       }
       return k;
     });
@@ -523,7 +536,7 @@ export const dress = (o: THREE.Object3D, side: Side, seed: number, smoothBody = 
     // not paint on the muscles (more on the torso, where the base body is most sculpted)
     const inf = new Float32Array(si.count);
     for (let i = 0; i < si.count; i++) {
-      let k = 0, torso = 0, kJ = 0;
+      let k = 0, torso = 0, kJ = 0, kB = 0;
       const pv = vAt(i);
       for (let q = 0; q < 4; q++) {
         const w = sw.getComponent(i, q);
@@ -532,9 +545,12 @@ export const dress = (o: THREE.Object3D, side: Side, seed: number, smoothBody = 
         const rc = regionAt(b ? b.name : "", pv);
         if (rc === cJ || rc === cT) k += w;
         if (rc === cJ) kJ += w;
+        if (rc === cB) kB += w;
         if (b && /spine|clavicle|pelvis/.test(b.name)) torso += w;
       }
-      inf[i] = !smoothBody ? 0 : G?.inflate && pv ? G.inflate(kJ, k - kJ, torso, pv) : k * (0.012 + 0.016 * torso);
+      inf[i] = !smoothBody ? 0 : G?.inflate && pv ? G.inflate(kJ, k - kJ, torso, pv, surf) : k * (0.012 + 0.016 * torso);
+      // (3/12, crew kits) closed boots: the painted foot is smoothed (no toes) and thickened into a leather boot
+      if (smoothBody && opts.boots) inf[i] += kB * 0.011;
     }
     g.setAttribute("inflate", new THREE.BufferAttribute(inf, 1));
     g.computeBoundingBox();

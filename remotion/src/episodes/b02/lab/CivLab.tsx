@@ -6,10 +6,12 @@ import { AbsoluteFill, useCurrentFrame } from "remotion";
 import { Stage, Look, CamKeys, V3 } from "../../../components/battle3d/Stage";
 import { QUALITY, QualityContext } from "../../../components/battle3d/quality";
 import { skyTex } from "../../../components/battle3d/tex";
-import { Civilian, CivBike, CivPreset, CivAction, Headgear, civLook, civDress } from "../../../components/battle3d/civilians";
+import { Civilian, CivBike, CivPreset, CivAction, Headgear, civLook, civDress, CREW_COLORS } from "../../../components/battle3d/civilians";
 import { Trooper } from "../../../components/battle3d/troops";
 
 const BUN_DRESS = civDress(civLook("woman", 31, "bun"), 31);
+// USAF crew kits (shot "crew"): gloved aircrew uses the gloves option
+const GLOVED = civDress({ ...civLook("aircrew", 83), gloves: CREW_COLORS.gloves }, 83);
 
 type Light = "dusk" | "night" | "noon" | "dawnBack" | "lamp" | "lampRaw";
 const lookFor = (light: Light): Look =>
@@ -122,7 +124,7 @@ const Shelter: React.FC<{ pos: V3 }> = ({ pos }) => (
   </group>
 );
 
-export const CivLab: React.FC<{ shot?: "lineup" | "extras" | "crowd" | "walk" | "close" | "act" | "bun" | "brim"; view?: "front" | "back" | "three4"; light?: Light }> = ({ shot = "lineup", view = "front", light = "dusk" }) => {
+export const CivLab: React.FC<{ shot?: "lineup" | "extras" | "crowd" | "walk" | "close" | "act" | "bun" | "brim" | "crew"; view?: "front" | "back" | "three4"; light?: Light }> = ({ shot = "lineup", view = "front", light = "dusk" }) => {
   const f = useCurrentFrame();
   const t = f / 30;
   const yaw = view === "front" ? 0 : view === "back" ? Math.PI : Math.PI / 4;
@@ -164,6 +166,17 @@ export const CivLab: React.FC<{ shot?: "lineup" | "extras" | "crowd" | "walk" | 
         <Civilian preset="woman" seed={61} headgear="bun" pos={[0.45, 0, -0.1]} rotY={-0.5 + sw * 0.3} action="lookUp" lean={0.25 + 0.2 * sw} t={t} />
         <Civilian preset="militia" seed={5} headgear="pith" pos={[0.2, 0, -1.0]} rotY={-0.5} action="lookUp" t={t} />
       </group>
+    );
+  } else if (shot === "crew") {
+    // USAF aircrew (flying suit) and ground crew (OG-107 utilities): loose cloth, collar, zip, pockets, boots; no insignia
+    cam = { from: [0, 1.25, 4.4], to: [0, 1.25, 4.4], lookFrom: [0, 0.95, 0], fov: 42, sway: 0 };
+    body = (
+      <>
+        <Civilian preset="aircrew" seed={81} pos={[-1.35, 0, 0]} rotY={yaw} action="stand" t={t} />
+        <Trooper side="pavn" pos={[-0.45, 0, 0]} rotY={yaw} clip="Idle_Loop" t={t + 0.7} seed={83} hat={false} kit={false} dressOpts={GLOVED} />
+        <Civilian preset="aircrew" seed={82} pos={[0.45, 0, 0]} rotY={yaw} action="walk" t={t} dist={t * 1.1} />
+        <Civilian preset="groundcrew" seed={84} pos={[1.35, 0, 0]} rotY={yaw} action="stand" t={t + 1.4} />
+      </>
     );
   } else if (shot === "brim") {
     // faces under a hat brim / helmet (Part 3 QA r2 #6 / coordinator #2): head-and-shoulders, face luma must stay >= ~50
