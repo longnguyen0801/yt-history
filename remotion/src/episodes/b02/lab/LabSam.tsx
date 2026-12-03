@@ -458,7 +458,10 @@ const ExplainShot: React.FC<{ shot: string; s: number; frame: number; dur: numbe
   }
   // schematic: three-point and half-angle
   const half = shot === "explain-halfangle";
-  const st = Math.min(s * EX_K, EX_TI - 0.25);
+  // half-angle: the intercept lands ~0.8 s before the shot (clip span) ends and holds (QA 3/12 r2: it fell after the cut)
+  const kHalf = EX_TI / Math.max(1, dur / FPS - 0.8);
+  const st = half ? Math.min(s * kHalf, EX_TI) : Math.min(s * EX_K, EX_TI - 0.25);
+  const hitAge = half ? s - EX_TI / kHalf : -1; // shot seconds since the intercept (< 0 before)
   const cam: CamKeys = { from: [2300, 650, -3600], to: [2150, 700, -3450], lookFrom: [1600, 1550, 2100], lookTo: [1550, 1600, 2100], fov: 50, ease: "inout", sway: 0.2 };
   const P = makeProjector(cam, frame, dur, FPS);
   const T = EX_T(st);
@@ -468,6 +471,9 @@ const ExplainShot: React.FC<{ shot: string; s: number; frame: number; dur: numbe
   const M = mPath(st);
   const r = P(R), t = P(T), m = P(M);
   const samples = (f: (x: number) => THREE.Vector3, to: number) => Array.from({ length: 80 }).map((_, i) => P(f((i / 79) * to)));
+  // labels must not pile up as target, missile and the X converge: fade "target"/"missile" as they close in
+  const gap = Math.hypot(t[0] - m[0], t[1] - m[1]);
+  const nearK = half ? Math.min(1, Math.max(0, (gap - 140) / 80)) : 1;
   return (
     <>
       <Stage look={lookExplain({ focus: 6000 })} cam={cam} dur={dur} quality={q}>
@@ -506,8 +512,14 @@ const ExplainShot: React.FC<{ shot: string; s: number; frame: number; dur: numbe
           <circle cx={m[0]} cy={m[1]} r={8} fill={EXPLAIN.missile} />
           <circle cx={t[0]} cy={t[1]} r={26} fill="none" stroke={EXPLAIN.red} strokeWidth={3.5} />
           <SmallTag at={[r[0], r[1]]} text="radar" dx={18} dy={34} />
-          <SmallTag at={[m[0], m[1]]} text="missile" dx={-18} dy={-12} anchor="end" opacity={exFade(st, 1.2, 0.6)} />
-          <SmallTag at={[t[0], t[1]]} text="target" dx={34} dy={8} />
+          {hitAge > 0 ? (
+            <g opacity={Math.max(0, 1 - hitAge / 1.2)}>
+              <circle cx={t[0]} cy={t[1]} r={14 + 70 * Math.min(1, hitAge / 0.5)} fill="none" stroke={EXPLAIN.missile} strokeWidth={4} />
+              <circle cx={t[0]} cy={t[1]} r={12} fill={EXPLAIN.missile} opacity={Math.max(0, 1 - hitAge / 0.4)} />
+            </g>
+          ) : null}
+          <SmallTag at={[m[0], m[1]]} text="missile" dx={-18} dy={-12} anchor="end" opacity={exFade(st, 1.2, 0.6) * nearK} />
+          <SmallTag at={[t[0], t[1]]} text="target" dx={34} dy={8} opacity={nearK} />
           <ExplainLabels title={half ? "Half-angle lead" : "Three-point method"} note="Simplified diagram · not to scale" opacity={exFade(s, 0.2)} />
         </svg>
       </AbsoluteFill>
