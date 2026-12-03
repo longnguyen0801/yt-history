@@ -29,3 +29,6 @@ Thumbs.db
 .idea/
 .vscode/
 __pycache__/
+
+# Tài nguyên 3D và dữ liệu bản đồ tải về cho loạt trận đánh (nặng, có giấy phép riêng): ghi trong episodes/b*/assets.csv
+remotion/public/battle3d/

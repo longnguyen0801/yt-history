@@ -10,6 +10,20 @@ import { StyleA } from "./style-tests/StyleA";
 import { StyleADF } from "./style-tests/StyleADF";
 import { StyleB } from "./style-tests/StyleB";
 import { BachDang938 } from "./style-tests/BachDang938";
+import { DbpProto, DBP_PROTO_FRAMES } from "./episodes/b01/DbpProto";
+import { DbpDemo, demoFrames } from "./episodes/b01/demo/DbpDemo";
+import { TroopLineup } from "./episodes/b01/demo/TroopLineup";
+import { DevShots } from "./episodes/b01/demo/DevShots";
+import { WeaponsLineup } from "./episodes/b01/demo/WeaponsLineup";
+import { FaceLab } from "./episodes/b01/demo/FaceLab";
+import { AirLab } from "./episodes/b02/lab/AirLab";
+import { MapLab } from "./episodes/b02/lab/MapLab";
+import { CivLab } from "./episodes/b02/lab/CivLab";
+import { AirDemo, airFrames } from "./episodes/b02/demo/AirDemo";
+import { B02Part2 } from "./episodes/b02/part2/Part2";
+import { B02Short1, b02Short1Frames } from "./episodes/b02/shorts/B02Short1";
+import { part2Frames } from "./episodes/b02/part2/script";
+import { B02ThumbA, B02ThumbB, B02ThumbC } from "./episodes/b02/Thumbnail";
 
 export const RemotionRoot: React.FC = () => {
   return (
@@ -138,6 +152,28 @@ export const RemotionRoot: React.FC = () => {
           defaultProps={{ musicLevel: 0.45, musicOpen: 0.9 }}
           calculateMetadata={calculateEp02ShortMetadata}
         />
+      </Folder>
+      {/* Battle series (3D), prototype only: see docs/battle-3d-style.md */}
+      <Folder name="Battles3D">
+        <Composition id="DbpProto" component={DbpProto} durationInFrames={DBP_PROTO_FRAMES} fps={30} width={1920} height={1080} defaultProps={{ only: "" }} />
+        <Composition id="DbpDemo" component={DbpDemo} durationInFrames={demoFrames()} fps={30} width={1920} height={1080} defaultProps={{ quality: "high" as const, only: "" }} />
+        <Composition id="AirLab" component={AirLab} durationInFrames={300} fps={30} width={1920} height={1080} defaultProps={{ part: "b52" as const, shot: "", quality: "standard" as const }} />
+        <Composition id="CivLab" component={CivLab} durationInFrames={150} fps={30} width={1920} height={1080} defaultProps={{ shot: "lineup" as const, view: "front" as const, light: "dusk" as const }} />
+        <Composition id="MapLab" component={MapLab} durationInFrames={300} fps={30} width={1920} height={1080} defaultProps={{ shot: "p2" as const }} />
+        <Composition id="AirDemo" component={AirDemo} durationInFrames={airFrames()} fps={30} width={1920} height={1080} defaultProps={{ quality: "high" as const, only: "" }} />
+        <Composition id="AirDemoStandard" component={AirDemo} durationInFrames={airFrames()} fps={30} width={1920} height={1080} defaultProps={{ quality: "standard" as const, only: "" }} />
+        <Still id="B02ThumbA" component={B02ThumbA} width={1280} height={720} />
+        <Still id="B02ThumbB" component={B02ThumbB} width={1280} height={720} />
+        <Still id="B02ThumbC" component={B02ThumbC} width={1280} height={720} />
+        <Composition id="B02Part2" component={B02Part2} durationInFrames={part2Frames()} fps={30} width={1920} height={1080} defaultProps={{ quality: "high" as const, captions: false, only: "" }} />
+        <Composition id="B02Short1" component={B02Short1} durationInFrames={b02Short1Frames()} fps={30} width={1080} height={1920} defaultProps={{ quality: "high" as const }} />
+        <Composition id="B02Short1Standard" component={B02Short1} durationInFrames={b02Short1Frames()} fps={30} width={1080} height={1920} defaultProps={{ quality: "standard" as const }} />
+        <Composition id="B02Part2Standard" component={B02Part2} durationInFrames={part2Frames()} fps={30} width={1920} height={1080} defaultProps={{ quality: "standard" as const, captions: false, only: "" }} />
+        <Composition id="FaceLab" component={FaceLab} durationInFrames={30} fps={30} width={1920} height={1080} defaultProps={{ variant: "" }} />
+        <Composition id="WeaponsLineup" component={WeaponsLineup} durationInFrames={30} fps={30} width={1920} height={1080} />
+        <Composition id="DevShots" component={DevShots} durationInFrames={600} fps={30} width={1920} height={1080} defaultProps={{ id: "", quality: "standard" as const }} />
+        <Composition id="TroopLineup" component={TroopLineup} durationInFrames={60} fps={30} width={1920} height={1080} />
+        <Composition id="DbpDemoStandard" component={DbpDemo} durationInFrames={demoFrames()} fps={30} width={1920} height={1080} defaultProps={{ quality: "standard" as const, only: "" }} />
       </Folder>
       {/* Style comparison stills — "Paris, 1972: the secret channel". Not for publication. */}
       <Folder name="StyleTests">

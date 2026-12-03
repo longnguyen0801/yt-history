@@ -1,5 +1,5 @@
 {
-  "_note": "Giọng đọc của kênh (xem mục 'Giọng đọc' trong CLAUDE.md). Đổi thông số ở đây; mọi đoạn có thông số khác sẽ được đọc lại.",
+  "_note": "Giọng đọc của kênh (see section 'Narration voice' in CLAUDE.md). Đổi thông số ở đây; mọi đoạn có thông số khác sẽ được đọc lại.",
   "voice_id": "IaLlv9y79vTKyEF4AyAV",
   "voice_name": "Daniel Santorro",
   "model_id": "eleven_multilingual_v2",

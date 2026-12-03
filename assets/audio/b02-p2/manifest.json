@@ -1,0 +1,343 @@
+{
+ "voice": "Daniel Santorro",
+ "voice_id": "IaLlv9y79vTKyEF4AyAV",
+ "model_id": "eleven_multilingual_v2",
+ "segments": [
+  {
+   "n": 1,
+   "section": "Cold open",
+   "file": "001-47e1fb6ae3fa.mp3",
+   "duration": 5.573,
+   "script_text": "Monday, the eighteenth of December, 1972. Night one.",
+   "speech_text": "Monday, the eighteenth of December, 1972. Night one."
+  },
+  {
+   "n": 2,
+   "section": "Cold open",
+   "file": "002-b9eda23244fc.mp3",
+   "duration": 10.263,
+   "script_text": "Far to the west, over Laos, the first wave of B-52s is already on its way: bombers from Guam and from Thailand.",
+   "speech_text": "Far to the west, over Laos, the first wave of B-52s is already on its way: bombers from Guam and from Thailand."
+  },
+  {
+   "n": 3,
+   "section": "Cold open",
+   "file": "003-57af860aa616.mp3",
+   "duration": 8.081,
+   "script_text": "That night the U.S. Air Force sent a hundred and twenty-nine of them, in three waves, four to five hours apart.",
+   "speech_text": "That night the U.S. Air Force sent a hundred and twenty-nine of them, in three waves, four to five hours apart."
+  },
+  {
+   "n": 4,
+   "section": "Cold open",
+   "file": "004-7e67f8baf243.mp3",
+   "duration": 21.548,
+   "script_text": "They fly in cells of three. On the map, the waves come in from the northwest, some cells over the Tam Đảo mountains, and run in on targets around Hanoi: first the airfield at Hòa Lạc, west of the city. After release, each cell turns and heads back out to the west and northwest.",
+   "speech_text": "They fly in cells of three. On the map, the waves come in from the northwest, some cells over the Tam Dow mountains, and run in on targets around Hanoi: first the airfield at Hwa Lak, west of the city. After release, each cell turns and heads back out to the west and northwest."
+  },
+  {
+   "n": 5,
+   "section": "Cold open",
+   "file": "005-3cf3f38957d7.mp3",
+   "duration": 10.867,
+   "script_text": "For about the last four minutes before release, the crews were ordered to hold straight and level, at around thirty thousand feet or more: no evasive turns.",
+   "speech_text": "For about the last four minutes before release, the crews were ordered to hold straight and level, at around thirty thousand feet or more: no evasive turns."
+  },
+  {
+   "n": 6,
+   "section": "Cold open",
+   "file": "006-da5367a3df02.mp3",
+   "duration": 4.644,
+   "script_text": "Around them, a whole air force works to keep them alive.",
+   "speech_text": "Around them, a whole air force works to keep them alive."
+  },
+  {
+   "n": 7,
+   "section": "Cold open",
+   "file": "007-d6b79cc997a2.mp3",
+   "duration": 5.851,
+   "script_text": "F-4s lay corridors of chaff, strips of foil meant to blind radar.",
+   "speech_text": "F-4s lay corridors of chaff, strips of foil meant to blind radar."
+  },
+  {
+   "n": 8,
+   "section": "Cold open",
+   "file": "008-b89a11a3caa5.mp3",
+   "duration": 3.762,
+   "script_text": "Jamming aircraft flood the radar bands with noise.",
+   "speech_text": "Jamming aircraft flood the radar bands with noise."
+  },
+  {
+   "n": 9,
+   "section": "Cold open",
+   "file": "009-7ace976555f0.mp3",
+   "duration": 3.437,
+   "script_text": "Wild Weasels hunt for the missile radars below.",
+   "speech_text": "Wild Weasels hunt for the missile radars below."
+  },
+  {
+   "n": 10,
+   "section": "Cold open",
+   "file": "010-06d066fab38e.mp3",
+   "duration": 20.851,
+   "script_text": "On the ground, the screens fill with that noise. At 6:50 p.m., according to Hanoi's air-defence records, as published by the Party newspaper Nhân Dân, the air-defence command went to its highest alert. At 7:10, a radar company picked out the jamming of B-52s.",
+   "speech_text": "On the ground, the screens fill with that noise. At 6:50 p.m., according to Hanoi's air-defence records, as published by the Party newspaper Nyun Zun, the air-defence command went to its highest alert. At 7:10, a radar company picked out the jamming of B-52s."
+  },
+  {
+   "n": 11,
+   "section": "Cold open",
+   "file": "011-406bdeb88dae.mp3",
+   "duration": 11.517,
+   "script_text": "A radar station chief, Nghiêm Đình Tích, told VnExpress in 2012 how his crew filtered the jamming until three tiny points of light showed through.",
+   "speech_text": "A radar station chief, Nghee-em Ding Tick, told VnExpress in 2012 how his crew filtered the jamming until three tiny points of light showed through."
+  },
+  {
+   "n": 12,
+   "section": "Cold open",
+   "file": "012-5b60d3e1f450.mp3",
+   "duration": 3.529,
+   "script_text": "Above the cloud, the moon is nearly full.",
+   "speech_text": "Above the cloud, the moon is nearly full."
+  },
+  {
+   "n": 13,
+   "section": "Cold open",
+   "file": "013-adf337417140.mp3",
+   "duration": 4.505,
+   "script_text": "Below it, Hanoi's loudspeakers call people to the shelters.",
+   "speech_text": "Below it, Hanoi's loudspeakers call people to the shelters."
+  },
+  {
+   "n": 14,
+   "section": "Cold open",
+   "file": "014-73e5aef5ff3e.mp3",
+   "duration": 12.214,
+   "script_text": "This is what the missile crews fought with: the Soviet-built S-75, known in the West as the SA-2. Six launchers ring a guidance radar.",
+   "speech_text": "This is what the missile crews fought with: the Soviet-built S-75, known in the West as the SA-2. Six launchers ring a guidance radar."
+  },
+  {
+   "n": 15,
+   "section": "Cold open",
+   "file": "015-a6c0be9b7d1b.mp3",
+   "duration": 10.82,
+   "script_text": "The radar sweeps two fan-shaped beams across the sky, one side to side, one up and down, and steers the missile by radio commands.",
+   "speech_text": "The radar sweeps two fan-shaped beams across the sky, one side to side, one up and down, and steers the missile by radio commands."
+  },
+  {
+   "n": 16,
+   "section": "Cold open",
+   "file": "016-ac2fe1d76d37.mp3",
+   "duration": 7.523,
+   "script_text": "Against the B-52s, the crews relied above all on what Vietnamese accounts call the three-point method.",
+   "speech_text": "Against the B-52s, the crews relied above all on what Vietnamese accounts call the three-point method."
+  },
+  {
+   "n": 17,
+   "section": "Cold open",
+   "file": "017-bd6d93a98b15.mp3",
+   "duration": 12.725,
+   "script_text": "Deeper in, beyond the cover of the escort jammers, a bomber's own jamming could give it away. Then, those accounts say, the crews fired by leading it by half the angle.",
+   "speech_text": "Deeper in, beyond the cover of the escort jammers, a bomber's own jamming could give it away. Then, those accounts say, the crews fired by leading it by half the angle."
+  },
+  {
+   "n": 18,
+   "section": "Cold open",
+   "file": "018-e811636f999e.mp3",
+   "duration": 3.158,
+   "script_text": "The launcher turns. The rail lifts.",
+   "speech_text": "The launcher turns. The rail lifts."
+  },
+  {
+   "n": 19,
+   "section": "Cold open",
+   "file": "019-0438d29ffa5e.mp3",
+   "duration": 3.622,
+   "script_text": "In the bombers, six men to a crew.",
+   "speech_text": "In the bombers, six men to a crew."
+  },
+  {
+   "n": 20,
+   "section": "Cold open",
+   "file": "020-b65cdb5164ba.mp3",
+   "duration": 11.703,
+   "script_text": "At 7:44, according to Hanoi's records, the first missile of the night leaves its rail, fired by the 78th Battalion of the 257th Regiment.",
+   "speech_text": "At 7:44, according to Hanoi's records, the first missile of the night leaves its rail, fired by the 78th Battalion of the 257th Regiment."
+  },
+  {
+   "n": 21,
+   "section": "Cold open",
+   "file": "021-6ae95b4ee501.mp3",
+   "duration": 7.291,
+   "script_text": "Its booster burns for a few seconds, falls away, and the missile climbs on through the cloud.",
+   "speech_text": "Its booster burns for a few seconds, falls away, and the missile climbs on through the cloud."
+  },
+  {
+   "n": 22,
+   "section": "Cold open",
+   "file": "022-024465ee1f7d.mp3",
+   "duration": 5.016,
+   "script_text": "It climbs toward the bombers' height, correcting its course as it goes.",
+   "speech_text": "It climbs toward the bombers' height, correcting its course as it goes."
+  },
+  {
+   "n": 23,
+   "section": "Cold open",
+   "file": "023-143047e989c0.mp3",
+   "duration": 4.04,
+   "script_text": "Many miss. This one bursts behind its target.",
+   "speech_text": "Many miss. This one bursts behind its target."
+  },
+  {
+   "n": 24,
+   "section": "Cold open",
+   "file": "024-25405ac7938f.mp3",
+   "duration": 5.201,
+   "script_text": "Lower down, anti-aircraft guns fire into the sky below the bombers.",
+   "speech_text": "Lower down, anti-aircraft guns fire into the sky below the bombers."
+  },
+  {
+   "n": 25,
+   "section": "Cold open",
+   "file": "025-04fd52bd7bda.mp3",
+   "duration": 8.499,
+   "script_text": "Earlier, at 7:25, Hanoi's records say, MiG pilots had been ordered up against the American tactical jets.",
+   "speech_text": "Earlier, at 7:25, Hanoi's records say, MiG pilots had been ordered up against the American tactical jets."
+  },
+  {
+   "n": 26,
+   "section": "Cold open",
+   "file": "026-2e392f16ebc1.mp3",
+   "duration": 6.827,
+   "script_text": "What follows is an illustration of how these night intercepts worked, not a fight on record.",
+   "speech_text": "What follows is an illustration of how these night intercepts worked, not a fight on record."
+  },
+  {
+   "n": 27,
+   "section": "Cold open",
+   "file": "027-cbe6a7a94683.mp3",
+   "duration": 8.684,
+   "script_text": "A head-on pass at a closing speed of more than a thousand kilometres an hour, and both turn away.",
+   "speech_text": "A head-on pass at a closing speed of more than a thousand kilometres an hour, and both turn away."
+  },
+  {
+   "n": 28,
+   "section": "Cold open",
+   "file": "028-7b0bb37c2af4.mp3",
+   "duration": 2.554,
+   "script_text": "The MiG drops back into the cloud.",
+   "speech_text": "The MiG drops back into the cloud."
+  },
+  {
+   "n": 29,
+   "section": "Cold open",
+   "file": "029-a389ac8895ed.mp3",
+   "duration": 8.499,
+   "script_text": "The fighters are small. The bomber they are fighting over is almost fifty metres long, over a hundred and fifty feet.",
+   "speech_text": "The fighters are small. The bomber they are fighting over is almost fifty metres long, over a hundred and fifty feet."
+  },
+  {
+   "n": 30,
+   "section": "Cold open",
+   "file": "030-56671015c667.mp3",
+   "duration": 13.235,
+   "script_text": "The U.S. Air Force credits a B-52 tail gunner, Staff Sergeant Samuel Turner, with a MiG-21 that night. The Vietnamese accounts we have read do not mention it.",
+   "speech_text": "The U.S. Air Force credits a B-52 tail gunner, Staff Sergeant Samuel Turner, with a MiG-21 that night. The Vietnamese accounts we have read do not mention it."
+  },
+  {
+   "n": 31,
+   "section": "Cold open",
+   "file": "031-3f9ba7597e0c.mp3",
+   "duration": 2.879,
+   "script_text": "Over the targets, the bomb doors open.",
+   "speech_text": "Over the targets, the bomb doors open."
+  },
+  {
+   "n": 32,
+   "section": "Cold open",
+   "file": "032-9a85a8972a6c.mp3",
+   "duration": 9.288,
+   "script_text": "A B-52D can carry up to a hundred and eight bombs. They fall in strings across the airfields and the rail yards on the map.",
+   "speech_text": "A B-52D can carry up to a hundred and eight bombs. They fall in strings across the airfields and the rail yards on the map."
+  },
+  {
+   "n": 33,
+   "section": "Cold open",
+   "file": "033-e47a34bd77af.mp3",
+   "duration": 4.69,
+   "script_text": "From above, the war is flashes under the cloud.",
+   "speech_text": "From above, the war is flashes under the cloud."
+  },
+  {
+   "n": 34,
+   "section": "Cold open",
+   "file": "034-4c170f794831.mp3",
+   "duration": 10.542,
+   "script_text": "A reporter for the Party newspaper Nhân Dân who went to the village of Uy Nỗ the next morning later recalled more than five thousand bomb craters.",
+   "speech_text": "A reporter for the Party newspaper Nyun Zun who went to the village of Wee Noh the next morning later recalled more than five thousand bomb craters."
+  },
+  {
+   "n": 35,
+   "section": "Cold open",
+   "file": "035-51db10e62967.mp3",
+   "duration": 10.774,
+   "script_text": "In one cell from Guam, six men are flying a B-52G toward the rail yards at Yên Viên. Its call sign is Charcoal 01.",
+   "speech_text": "In one cell from Guam, six men are flying a B-52G toward the rail yards at Yen Vee-en. Its call sign is Charcoal 01."
+  },
+  {
+   "n": 36,
+   "section": "Cold open",
+   "file": "036-518217cf4627.mp3",
+   "duration": 5.573,
+   "script_text": "Two missiles burst close behind it, seconds before it reaches its release point.",
+   "speech_text": "Two missiles burst close behind it, seconds before it reaches its release point."
+  },
+  {
+   "n": 37,
+   "section": "Cold open",
+   "file": "037-e66784c571e2.mp3",
+   "duration": 6.037,
+   "script_text": "The U.S. Air Force lists it as the first B-52 lost in the operation.",
+   "speech_text": "The U.S. Air Force lists it as the first B-52 lost in the operation."
+  },
+  {
+   "n": 38,
+   "section": "Cold open",
+   "file": "038-c3eb359aeaad.mp3",
+   "duration": 6.084,
+   "script_text": "Three of its six crew were killed. Three survived and were taken prisoner.",
+   "speech_text": "Three of its six crew were killed. Three survived and were taken prisoner."
+  },
+  {
+   "n": 39,
+   "section": "Cold open",
+   "file": "039-fe011ce19108.mp3",
+   "duration": 7.059,
+   "script_text": "The surviving bombers make the turn away from their targets that they were briefed to fly.",
+   "speech_text": "The surviving bombers make the turn away from their targets that they were briefed to fly."
+  },
+  {
+   "n": 40,
+   "section": "Cold open",
+   "file": "040-d30ab3833017.mp3",
+   "duration": 4.598,
+   "script_text": "By the U.S. count, three B-52s were lost on night one.",
+   "speech_text": "By the U.S. count, three B-52s were lost on night one."
+  },
+  {
+   "n": 41,
+   "section": "Cold open",
+   "file": "041-1b310bb59aac.mp3",
+   "duration": 23.917,
+   "script_text": "Separately, Hanoi's records keep their own list, organised by where each aircraft came down. One entry that night credits a battalion of the 261st Regiment with a B-52 that fell in the fields at Phù Lỗ, north of the city. The two sides' lists do not always name the same aircraft, and we have not matched them here.",
+   "speech_text": "Separately, Hanoi's records keep their own list, organised by where each aircraft came down. One entry that night credits a battalion of the 261st Regiment with a B-52 that fell in the fields at Foo Loh, north of the city. The two sides' lists do not always name the same aircraft, and we have not matched them here."
+  },
+  {
+   "n": 42,
+   "section": "Cold open",
+   "file": "042-a0c56554a742.mp3",
+   "duration": 2.508,
+   "script_text": "The second wave was already on its way.",
+   "speech_text": "The second wave was already on its way."
+  }
+ ]
+}
