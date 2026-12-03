@@ -243,7 +243,7 @@ export const UnverifiedBadge: React.FC<{ source: string; top?: number }> = ({ so
 
 export const EP01_TITLE = "Vietnam 1973: The Man Who Refused the Nobel Peace Prize";
 
-export const ShortEndCard: React.FC = () => {
+export const ShortEndCard: React.FC<{ title?: string }> = ({ title = EP01_TITLE }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const p = spring({ frame, fps, config: { damping: 200 } });
@@ -258,7 +258,7 @@ export const ShortEndCard: React.FC = () => {
           The Weaker Hand
         </div>
         <div style={{ width: 160, height: 2, background: palette.gold, opacity: 0.7 * q, margin: "48px 0" }} />
-        <div style={{ fontFamily: fonts.title, fontWeight: 700, fontSize: 58, lineHeight: 1.2, color: palette.paper, opacity: q }}>{EP01_TITLE}</div>
+        <div style={{ fontFamily: fonts.title, fontWeight: 700, fontSize: 58, lineHeight: 1.2, color: palette.paper, opacity: q }}>{title}</div>
         <div style={{ fontFamily: fonts.body, fontSize: 32, color: palette.gold, marginTop: 40, opacity: q }}>@WeakerHand</div>
       </AbsoluteFill>
     </AbsoluteFill>

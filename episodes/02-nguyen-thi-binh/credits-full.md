@@ -42,7 +42,7 @@ IMAGE SOURCES (full)
 • Nixon and Kissinger, August 1971. Oliver F. Atkins, White House · NARA · public domain. Source: https://commons.wikimedia.org/wiki/File:President_Nixon_walking_with_Kissinger_on_south_lawn_of_the_White_House_-_NARA_-_194731.tif
 • Exhibition on the war in Vietnam, Amsterdam, 7 February 1970: two members of the National Liberation Front. Anefo · Nationaal Archief · CC0. Source: https://commons.wikimedia.org/wiki/File:Tentoonstelling_over_oorlog_in_Vietnam_in_Kosmos,_Amsterdam._Twee_leden_van_Zuid,_Bestanddeelnr_923-2325.jpg
 • North Vietnam, 1973. U.S. Air Force · public domain. Source: https://commons.wikimedia.org/wiki/File:Vietnam1973.JPEG
-• Amsterdam, 15 March 1969. Banner: “No Dutch support for Thieu and Ky”. Anefo · Nationaal Archief · CC0. Source: https://commons.wikimedia.org/wiki/File:Demonstratie_in_Amsterdam_in_verband_met_Vietnam,_Bestanddeelnr_922-2057.jpg
+• Amsterdam, 15 March 1969. Banner: “No Dutch support for Thieu and Ky” (our translation). Anefo · Nationaal Archief · CC0. Source: https://commons.wikimedia.org/wiki/File:Demonstratie_in_Amsterdam_in_verband_met_Vietnam,_Bestanddeelnr_922-2057.jpg
 • A B-52D lands at U-Tapao, Thailand, 30 October 1972. U.S. Air Force · public domain. Source: https://commons.wikimedia.org/wiki/File%3AB-52D_approaching_U-Tapao_1972.jpg
 • Saigon, May 1972: a captured North Vietnamese tank on public display. SP6 William H. Foulke, U.S. Army · NARA · public domain. Source: https://commons.wikimedia.org/wiki/File:NARA_photo_111-CCV-64-CC82424.jpg
 • B-52Ds at Andersen Air Force Base, Guam, 15 December 1972. U.S. Air Force · public domain. Source: https://commons.wikimedia.org/wiki/File%3AB-52Ds_before_takeoff_Andersen_AFB_Dec_1972.JPEG

@@ -4,6 +4,7 @@ import { Ep01Thumbnail } from "./episodes/ep01/Thumbnail";
 import { Ep02, calculateEp02Metadata } from "./episodes/ep02/Ep02";
 import { Ep02ThumbA, Ep02ThumbB, Ep02ThumbC } from "./episodes/ep02/Thumbnail";
 import { Ep01Short, calculateEp01ShortMetadata } from "./episodes/ep01/Shorts";
+import { Ep02Short, calculateEp02ShortMetadata } from "./episodes/ep02/Shorts";
 import { ChannelAvatar, ChannelBanner } from "./channel/ChannelArt";
 import { StyleA } from "./style-tests/StyleA";
 import { StyleADF } from "./style-tests/StyleADF";
@@ -126,6 +127,17 @@ export const RemotionRoot: React.FC = () => {
             calculateMetadata={calculateEp01ShortMetadata}
           />
         ))}
+        {/* Episode 02 cold open (see episodes/02-nguyen-thi-binh/shorts.md). */}
+        <Composition
+          id="Ep02Short1"
+          component={Ep02Short}
+          durationInFrames={300}
+          fps={30}
+          width={1080}
+          height={1920}
+          defaultProps={{ musicLevel: 0.45, musicOpen: 0.9 }}
+          calculateMetadata={calculateEp02ShortMetadata}
+        />
       </Folder>
       {/* Style comparison stills — "Paris, 1972: the secret channel". Not for publication. */}
       <Folder name="StyleTests">

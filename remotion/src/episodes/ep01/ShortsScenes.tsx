@@ -68,7 +68,7 @@ const SHORT1: Record<number, React.ReactNode> = {
     </VPhotoSequence>
   ),
   83: (
-    <VPhotoSequence shots={[TABLE_1973(0, { x: 0.5, y: 0.5, zoom: 1.08 }, { x: 0.5, y: 0.5, zoom: 1.12 }, HIDE)]}>
+    <VPhotoSequence shots={[shot("g01_nobel_institute_oslo_2012.jpg", "The Norwegian Nobel Institute, Oslo · photographed 2012", "Vidariv · Wikimedia Commons · CC BY-SA 3.0", 0, { x: 0.5, y: 0.3, zoom: 1.0 }, { x: 0.5, y: 0.28, zoom: 1.08 })]}>
       <Dim />
       <TelegramCard date="OCT 1973" from="HANOI" body={TELEGRAM_THO} style={{ position: "absolute", left: 150, top: 560, transform: "rotate(-1.5deg)" }} />
     </VPhotoSequence>
@@ -76,7 +76,12 @@ const SHORT1: Record<number, React.ReactNode> = {
   84: (
     <Spoken>
       {(at) => (
-        <VPhotoSequence shots={[TABLE_1973(0, { x: 0.5, y: 0.5, zoom: 1.12 }, { x: 0.5, y: 0.5, zoom: 1.2 }, HIDE)]}>
+        <VPhotoSequence
+          shots={[
+            TABLE_1973(0, { x: 0.5, y: 0.5, zoom: 1.12 }, { x: 0.5, y: 0.5, zoom: 1.2 }, HIDE),
+            shot("p11_rogers_signing_27jan1973.jpg", "William Rogers signs the agreement, Paris, 27 January 1973", NARA_NIXON, at("Peace", 240) - 14, { x: 0.45, y: 0.45, zoom: 1.0 }, { x: 0.45, y: 0.42, zoom: 1.08 }),
+          ]}
+        >
           <VText
             kicker="HIS REASONING, IN SUMMARY"
             lines={["The Paris agreement is being violated", "Peace has not been restored in the South", "He would consider the prize when it is"]}

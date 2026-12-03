@@ -24,7 +24,7 @@ Short đăng **19:00 giờ VN = 7:00 sáng ET**, lệch giờ với video dài.
 | Giờ VN | Short |
 |---|---|
 | 19:00 thứ Tư 2/12/2026 | 7 · Paris, 21 August 1968: two records of one day · **đã hẹn giờ** (https://youtube.com/shorts/zJ91d7IW8Ao) |
-| tạm hoãn | 1 · The only person to refuse the Nobel Peace Prize, 1973 |
+| 0:00 thứ Năm 4/12/2026 | 1 · The only person to refuse the Nobel Peace Prize, 1973 · **đã hẹn giờ** 3/12 (https://youtube.com/shorts/RfdXAU7QEVs), bản sửa nhịp hình |
 | tạm hoãn | 5 · One bombing, two names: Hanoi, December 1972 |
 
 Chưa gắn "Related video": YouTube yêu cầu xác minh tính năng nâng cao của kênh (chủ kênh tự làm). Link video dài đã có trong mô tả.
@@ -54,6 +54,8 @@ Short 2 và Short 6 có chung câu Kissinger "overturned by force", nên để c
 **Câu đầu (móc):** "In Saigon, a government spokesman welcomed the award to Kissinger, but, according to TIME magazine, mocked the choice of Lê Đức Thọ."
 **Câu cuối:** "He is still the only person to have turned down the Nobel Peace Prize."
 Chữ 2 giây đầu: "THE 1973 NOBEL PEACE PRIZE · Saigon: yes to Kissinger. Not to Thọ."
+Sửa 3/12/2026 trước khi đăng (nhịp hình 80% → 100%, `tools/pacing_check.py` ĐẠT): đoạn 83 nền Viện Nobel Oslo (chụp 2012, có chú thích);
+đoạn 84 nửa sau đổi sang ảnh Rogers ký 27/1/1973 (NARA). Trước đó ảnh bàn ký 1973 đứng liền 4 đoạn. Mô tả theo quy tắc gọn (bỏ dòng ảnh PD).
 
 **Tiêu đề:** The only person to refuse the Nobel Peace Prize, 1973
 (title.py 94/100; mobile còn "The only person to refuse the Nobel…", chủ đề vẫn rõ)
@@ -66,9 +68,8 @@ Full video: https://youtu.be/AdSRMW8fdNc
 
 Reactions as reported by TIME magazine (1973). Thọ's telegram is shown as a reconstruction and summarised, not quoted.
 
-IMAGE SOURCES
-Public domain: U.S. National Archives (NARA); U.S. Department of State; Vietnam National Museum of History.
-Dates and places of photos are given on screen when they differ from the moment being narrated.
+IMAGE CREDITS
+• The Norwegian Nobel Institute, Oslo, photographed 2012: Vidariv, CC BY-SA 3.0 (https://creativecommons.org/licenses/by-sa/3.0/), via https://commons.wikimedia.org/wiki/File%3ANobellinstituttet_Oslo_2012.jpg
 
 #history #vietnam #nobelprize
 ```

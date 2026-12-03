@@ -85,6 +85,11 @@ New documentaries regularly. Sources and image credits are in each video's descr
 - Hai bản tải lỗi trước ("Video quá dài" khi kênh chưa xác minh) vẫn ở chế độ riêng tư, chưa xóa
 - Hai bản tải lỗi đã không còn trong danh sách video (bị xóa trong lúc thao tác song song trên Chrome; video đã lên lịch không bị ảnh hưởng)
 
+## Bản dịch tiêu đề, mô tả (1/12/2026)
+
+Đã thêm tiếng Pháp, Tây Ban Nha, Đức cho video dài và Short 7: xem `translations.md`.
+Lồng tiếng tự động chưa có cho kênh (cần tính năng nâng cao).
+
 ## Kiểm duyệt bình luận của kênh (bật 30/11/2026, trước video đầu tiên)
 
 - Mức kiểm duyệt bình luận mới: **Nghiêm ngặt**
