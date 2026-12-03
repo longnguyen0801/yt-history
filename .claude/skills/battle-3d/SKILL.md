@@ -332,6 +332,10 @@ npx remotion still out/bundle TroopLineup out/stills/x.png --frame=10 --gl=angle
   Counter-lesson: 3D with correct terrain but all flycam, few people, one colour tone does not hold viewers.
 
 ## Shared war-room map (3/12/2026, owner: the b02 maps "look too basic and lack detail")
+
+**Names (owner, 3/12/2026, every episode):** the sea is "East Sea" (never "South China Sea"); Hoàng Sa and Trường Sa are drawn and
+labelled "Hoàng Sa (Vietnam)", "Trường Sa (Vietnam)" (`warRoomMap.tsx` NAMES, commit f204b0b). Check these labels on a still of every
+map whose view reaches east of ~110°E before any draft goes out.
 - **One component for every map from b02 on:** `remotion/src/components/battle3d/map/warRoomMap.tsx` (`WarRoomMap`). Parts in other
   worktrees **copy the file verbatim** (it only imports `brand/theme`, `map/mapKit` `useStaticJson`, `air/hanoi` `WEST_LAKE/LAT0/LON0`);
   the data is in the shared `public/battle3d/map/warroom/` (symlinked into every worktree). Usage note at the top of the file; the

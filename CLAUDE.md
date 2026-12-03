@@ -123,6 +123,7 @@ The owner wants visuals that are **detailed, beautiful, with smooth motion**; "s
 - **Maps use the shared war-room map** (owner 3/12/2026: flat navy + one river + a dot "too basic"): `remotion/src/components/battle3d/map/warRoomMap.tsx`
   (`WarRoomMap`: shaded relief from real DEM, sea depth tone, coast, modern borders labelled, rivers, Hồ Tây, railways, roads, airfields, towns,
   grain, vignette, slow push, optional tilt). No new hand-drawn navy maps; see SKILL "Shared war-room map". Lab: composition `MapLab`.
+- **Tên biển và quần đảo trên mọi bản đồ, thẻ, mô tả, phụ đề (chủ kênh chốt 3/12/2026, áp dụng mọi tập):** ghi **"East Sea"** (Biển Đông), **không bao giờ** ghi "South China Sea"; vẽ và ghi **"Hoàng Sa (Vietnam)"**, **"Trường Sa (Vietnam)"**. Đây là quyết định của chủ kênh, đứng trên dòng "không trình bày yêu sách lãnh thổ… như sự thật của một bên" ở mục An toàn kênh (chỉ riêng về tên gọi và hai quần đảo này). Component bản đồ dùng chung `warRoomMap.tsx` đã làm sẵn; soát nhãn này trước khi gửi bản nháp.
 - Render at both `high` and `standard` levels, record time and file size in `docs/battle-3d-style.md`; send the owner a 720p preview.
 
 ### Mistakes that came back (owner, 2/12/2026: "many earlier errors were repeated") — check EVERY one before sending anything
