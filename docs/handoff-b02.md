@@ -1,5 +1,12 @@
 # Bàn giao: tập b02 "Hà Nội 12/1972" (cập nhật 3/12/2026, ~00:10 — điểm dừng để đổi tài khoản Claude)
 
+## CẬP NHẬT 3/12 trưa (dừng chuẩn bị fallback)
+- Mục lục chung mới: `~/Library/Application Support/Claude/side-session-notes/local_f0263e24-59e3-4482-8c6e-b75f82d1ea51/RESUME-b02.md`.
+- Phiên điều phối đã sửa các file dùng chung (commit `97cfe43`..`9ddae26`, `f36b488`): buồng lái B-52, bộ đồ tổ bay Mỹ, ánh sáng mặt dưới vành mũ,
+  bóng đèn trong nhà, chum nước mái, `dur` riêng cho bản đồ/lab (lỗi Phần 1: durationInFrames trong Sequence = độ dài cả video). **Chưa gửi cho các phần.**
+- Phần 2 cần render lại (cảnh giải thích SAM-2 bị chậm do lỗi `dur`), rồi kiểm tra độc lập, rồi gửi lại chủ kênh.
+- Kiểu bản đồ chung `WarRoomMap` (commit `4178e31`), trang phục dân thường (`bf1f35b`), danh mục hành động R18 (`action-details.md`), quy tắc R18.
+
 ## TIẾP TỤC TỪ ĐÂY (phiên mới, tài khoản mới)
 - **Mục lục chung của cả 4 phần:** `~/Library/Application Support/Claude/side-session-notes/local_f0263e24-59e3-4482-8c6e-b75f82d1ea51/RESUME-b02.md`
   (mỗi phần: worktree, nhánh, commit, file bàn giao riêng, việc tiếp theo, việc chờ chủ kênh).
