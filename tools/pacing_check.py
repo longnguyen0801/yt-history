@@ -11,7 +11,8 @@ hai khung liền nhau lệch trung bình > 28 (thang 0–255) thì tính là "h�
 Ngưỡng của kênh (CLAUDE.md, mục "Cách dựng", chốt 1/12/2026 sau khi so 8 video đối thủ: 80–97%, phút đầu phần lớn 100%):
 - ≥ 85% khoảng 10 giây có hình mới;
 - phút đầu ≥ 90%;
-- không đoạn nào đứng hình (không đổi khung) quá 15 giây khi đo theo bước 5 giây.
+- không đoạn nào đứng hình quá 15 giây: tìm chỗ nghi bằng bước 5 giây, rồi kiểm lại bằng dò cắt cảnh thật của ffmpeg
+  (select=gt(scene,0.08)) vì mẫu thô báo nhầm ở các cảnh tối giống nhau.
 Thoát mã 1 nếu không đạt. Cần ffmpeg. Chỉ dùng thư viện chuẩn của Python.
 """
 from __future__ import annotations
@@ -55,6 +56,44 @@ def still_runs(flags: list[bool], step: float, min_s: float) -> list[tuple[float
     return runs
 
 
+SCENE = 0.08  # ngưỡng dò cắt cảnh của ffmpeg (select=gt(scene,…)) để kiểm lại chỗ nghi đứng hình
+
+
+def scene_cuts(video: Path, a: float, b: float) -> list[float]:
+    """Thời điểm cắt cảnh thật trong [a, b], dò ở độ phân giải đầy đủ bằng ffmpeg scene detection."""
+    out = subprocess.run(
+        ["ffmpeg", "-v", "info", "-ss", f"{a:.2f}", "-to", f"{b:.2f}", "-i", str(video),
+         "-vf", f"select='gt(scene,{SCENE})',showinfo", "-an", "-f", "null", "-"],
+        capture_output=True, text=True).stderr
+    cuts = []
+    for line in out.splitlines():
+        if "showinfo" in line and "pts_time:" in line:
+            cuts.append(a + float(line.split("pts_time:")[1].split()[0]))
+    return cuts
+
+
+def longest_hold(video: Path, a: float, b: float) -> float:
+    """Đoạn dài nhất (giây) trong [a, b] mà hình không đổi: một "hình" kết thúc ở cắt cảnh thật, hoặc khi khung (lấy mỗi 1 s)
+    đã lệch khỏi khung đầu của nó quá THRESHOLD (cùng thước đo với phần 10 s), ví dụ bản đồ lia máy/vẽ tuyến liên tục,
+    chuyển cảnh hòa trộn chậm mà dò cắt cảnh không bắt được."""
+    cuts = scene_cuts(video, a, b)
+    raw = subprocess.run(
+        ["ffmpeg", "-v", "error", "-ss", f"{a:.2f}", "-to", f"{b:.2f}", "-i", str(video), "-vf",
+         f"fps=1,scale={W}:{H}:flags=area,format=gray", "-f", "rawvideo", "-"], capture_output=True, check=True).stdout
+    n = W * H
+    fr = [raw[i:i + n] for i in range(0, len(raw) - n + 1, n)]
+    marks = [a] + cuts + [b]
+    start = 0
+    for k in range(1, len(fr)):
+        if sum(abs(x - y) for x, y in zip(fr[start], fr[k])) / n > THRESHOLD:
+            marks.append(a + k)
+            start = k
+        elif any(a + start < c <= a + k for c in cuts):
+            start = k
+    marks.sort()
+    return max(y - x for x, y in zip(marks, marks[1:]))
+
+
 def mmss(t: float) -> str:
     return f"{int(t) // 60}:{int(t) % 60:02d}"
 
@@ -65,7 +104,13 @@ def report(video: Path, timeline: Path | None = None) -> bool:
     first = f10[:6]
     first_share = sum(first) / len(first)
     f5 = changed(frames(video, 5))
-    runs = still_runs(f5, 5, MAX_STILL + 5)  # 20 s trở lên ở bước 5 s = chắc chắn quá 15 s
+    cand = still_runs(f5, 5, MAX_STILL + 5)  # 20 s trở lên ở bước 5 s = nghi quá 15 s
+    # Lấy mẫu 5 s ở 32x18 xám báo nhầm khi các cảnh tối/cùng nền giống nhau (b02 Phần 2, 3/12/2026: báo 0:35–0:55 trong khi
+    # cứ ~3 s một cảnh). Kiểm lại từng chỗ nghi bằng dò cắt cảnh thật; chỉ giữ chỗ có một cảnh dài quá ngưỡng.
+    runs, cleared = [], []
+    for a, b in cand:
+        hold = longest_hold(video, max(0.0, a - 5), b + 5)
+        (runs if hold > MAX_STILL else cleared).append((a, b, hold))
     segs = json.loads(timeline.read_text(encoding="utf-8"))["segments"] if timeline else []
 
     def seg_at(t: float) -> str:
@@ -78,8 +123,10 @@ def report(video: Path, timeline: Path | None = None) -> bool:
     print(f"{video.name}: {share:.0%} khoảng 10 s có hình mới (ngưỡng ≥ {MIN_SHARE:.0%}), "
           f"phút đầu {first_share:.0%} (ngưỡng ≥ {MIN_FIRST:.0%})")
     print("  Đối thủ đã đo (research/video-*.json): 80–97%, phút đầu phần lớn 100%.")
-    for a, b in runs:
-        print(f"  ĐỨNG HÌNH {mmss(a)}–{mmss(b)} ({b - a:.0f} s){seg_at(a)}")
+    for a, b, hold in runs:
+        print(f"  ĐỨNG HÌNH {mmss(a)}–{mmss(b)}: cảnh dài nhất {hold:.1f} s theo cắt cảnh thật{seg_at(a)}")
+    for a, b, hold in cleared:
+        print(f"  (mẫu thô nghi đứng hình {mmss(a)}–{mmss(b)}, dò cắt cảnh thật: cảnh dài nhất {hold:.1f} s ≤ {MAX_STILL} s → không tính)")
     print("ĐẠT" if ok else "CHƯA ĐẠT: sửa trước khi gửi bản nháp (CLAUDE.md, Cách dựng).")
     return ok
 
