@@ -38,7 +38,8 @@ from competitors import load_env  # noqa: E402
 ROOT = Path(__file__).resolve().parent.parent
 API = "https://api.elevenlabs.io/v1/text-to-speech/{voice}/with-timestamps?output_format={fmt}"
 FLAG_RE = re.compile(r"\[(CẦN NGUỒN|CHƯA KIỂM CHỨNG)[^\]]*\]")
-REF_RE = re.compile(r"\s*\[(?:\d+|N)\]")
+# [3], [N] và mã có chữ của các tập 3D: [N12], [T1, T4], [W7; N3]
+REF_RE = re.compile(r"\s*\[(?:[A-Z]{0,2}\d+[a-z]?|N)(?:\s*[,;]\s*(?:[A-Z]{0,2}\d+[a-z]?|N))*\]")
 START, END = "## Cold open", "## Việc cần làm"
 
 

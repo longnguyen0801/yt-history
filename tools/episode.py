@@ -97,7 +97,7 @@ def newer(out: Path, *inputs: Path) -> bool:
 def count_fact_rows(sources: Path) -> int:
     if not sources.exists():
         return 0
-    return sum(1 for line in sources.read_text(encoding="utf-8").splitlines() if re.match(r"^\|\s*\d+[a-z]?\s*\|", line))
+    return sum(1 for line in sources.read_text(encoding="utf-8").splitlines() if re.match(r"^\|\s*[A-Z]{0,2}\d+[a-z]?\s*\|", line))
 
 
 def spoken_flags(script: Path) -> int:

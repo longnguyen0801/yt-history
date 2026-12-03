@@ -3,7 +3,29 @@
   "angle": {
    "date": "2026-12-04",
    "note": "chủ kênh 3–4/12/2026: chốt Điện Biên Phủ → Genève 1954; 'ok làm dàn ý đi tập này nên ngắn hơn tập trước 26p quá dài tập này nên thu gọn về 10-15p thôi'"
+  },
+  "script": {
+   "date": "2026-12-04",
+   "note": "chủ kênh 4/12/2026: 'Duyệt, thu giọng' (kịch bản draft 2, ~9.805 credit)"
   }
  },
- "runs": []
+ "runs": [
+  {
+   "date": "2026-12-04T01:16:48",
+   "steps": [
+    {
+     "step": "tts",
+     "ok": true
+    },
+    {
+     "step": "narration",
+     "ok": true
+    },
+    {
+     "step": "subtitles",
+     "ok": true
+    }
+   ]
+  }
+ ]
 }
