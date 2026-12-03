@@ -448,7 +448,7 @@ const ExplainShot: React.FC<{ shot: string; s: number; frame: number; dur: numbe
             ) : null}
             {tm > 0.2 && linkK > 0 && m[2] ? <SmallTag at={[(a[0] + m[0]) / 2, (a[1] + m[1]) / 2]} text="radio commands" dx={16} dy={30} opacity={linkK} /> : null}
             {pH[2] ? <SmallTag at={[pH[0], pH[1]]} text="side to side" dx={0} dy={0} anchor="middle" opacity={hiH} /> : null}
-            {pV[2] ? <SmallTag at={[pV[0], pV[1]]} text="up and down" dx={0} dy={0} anchor="middle" opacity={hiV} /> : null}
+            {pV[2] ? <SmallTag at={[pV[0], pV[1]]} text="up and down" dx={36} dy={58} anchor="start" opacity={hiV} /> : null}
             {c[2] ? <SmallTag at={[c[0], c[1]]} text="bomber cell" dx={-30} dy={-34} anchor="end" opacity={exFade(s, 0.8)} /> : null}
             <ExplainLabels title="Guidance radar: two scanning beams" note="3D reconstruction · not to scale" opacity={exFade(s, 0.3)} />
           </svg>

@@ -27,7 +27,7 @@ const SamLabC: React.FC<{ dur: number; shot: string; hAt?: number; vAt?: number;
 const FtrLab: React.FC<{ dur: number; shot: string }> = ({ shot, dur }) => <LabFighters shot={shot} quality={qn(useQuality())} dur={dur} />;
 import { Audio } from "@remotion/media";
 import { staticFile } from "remotion";
-import { layout, MAP_CUES } from "./script";
+import { layout, MAP_CUES, type Seg } from "./script";
 import { ShotHeadOnMig, ShotSplitY, ShotSizeCross, ShotMoonCross, ShotBayBelow, ShotStringWide } from "./shotsP2";
 
 type C = React.FC<{ dur: number }>;
@@ -88,7 +88,7 @@ const SHOTS: Record<string, { C: C; tag?: Tag }> = {
   "explain-site": { C: (p) => <SamLabC {...p} shot="explain-site" /> },
   "explain-site2": { C: (p) => <SamLabC {...p} shot="explain-site" /> },
   // line 16 opens on the diagram (cut to the launcher at 7.4 s, before the command link would draw)
-  "explain-beams": { C: (p) => <SamLabC {...p} shot="explain-beams" hAt={0.15 + 4.69} vAt={0.15 + 6.2} linkAt={0.15 + 9.0} /> },
+  "explain-beams": { C: (p) => <SamLabC {...p} shot="explain-beams" hAt={0.15 + 4.69} vAt={0.15 + 5.4} linkAt={0.15 + 6.3} /> },
   fanSong: { C: (p) => <ShotSamSlew {...p} v={5} /> },
   railNose: { C: (p) => <ShotSamSlew {...p} v={6} /> },
   "explain-3point": { C: (p) => <SamLabC {...p} shot="explain-3point" /> },
@@ -236,6 +236,17 @@ export const B02Part2: React.FC<{ quality: QualityName; captions?: boolean; only
     for (const l of lines) if (!l.silent) k = Math.max(k, Math.min(1, Math.max(0, Math.min(f - (l.voiceFrom - 9), l.voiceTo + 9 - f) / 9)));
     return k;
   };
+  // Explainer diagrams PAUSE their clock during a cutaway (the key moment must land on screen, QA 3/12: the half-angle
+  // intercept happened under the cutaway, then the diagram stood still); other clips run on in real time.
+  const paused = (id: string) => id.startsWith("explain");
+  const parts = (s: Seg) => segs.filter((c) => c.id === s.id);
+  const offsetOf = (s: Seg) =>
+    !s.offset ? 0 : paused(s.id) ? parts(s).filter((c) => c.from < s.from).reduce((a, c) => a + c.dur, 0) : s.offset;
+  const spanOf = (s: Seg) => {
+    const ps = parts(s);
+    if (paused(s.id)) return ps.reduce((a, c) => a + c.dur, 0);
+    return Math.max(...ps.map((c) => c.from + c.dur)) - Math.min(...ps.map((c) => c.from));
+  };
   const shown = segs.filter((s) => !only || s.id === only);
   return (
     <QualityContext.Provider value={QUALITY[quality]}>
@@ -252,16 +263,17 @@ export const B02Part2: React.FC<{ quality: QualityName; captions?: boolean; only
                   <AbsoluteFill style={{ filter: s.id.startsWith("map") || s.id.startsWith("explain") || s.id.includes("phulo") || s.id.includes("impact") || s.id.includes("uyno") ? undefined : `brightness(${BRIGHT[s.id] ?? 1.75}) contrast(0.86) saturate(0.92)` }}>
                     {s.offset ? (
                       // continuation of a clip cut away from: its own clock carries on where it left off
-                      <Sequence from={-s.offset} layout="none">
-                        <ClipDurContext.Provider value={s.dur + s.offset}>
-                          <def.C dur={s.dur + s.offset} />
+                      <Sequence from={-offsetOf(s)} layout="none">
+                        <ClipDurContext.Provider value={spanOf(s)}>
+                          <def.C dur={spanOf(s)} />
                         </ClipDurContext.Provider>
                       </Sequence>
                     ) : (
                       // clip length for everything timed by useClipDur() (maps, cards, labs): inside this Sequence
                       // useVideoConfig().durationInFrames is the whole video
-                      <ClipDurContext.Provider value={s.dur}>
-                        <def.C dur={s.dur} />
+                      // a clip that is cut away from and resumed runs on ONE clock over the whole span (QA 3/12: half-angle froze)
+                      <ClipDurContext.Provider value={spanOf(s)}>
+                        <def.C dur={spanOf(s)} />
                       </ClipDurContext.Provider>
                     )}
                   </AbsoluteFill>
