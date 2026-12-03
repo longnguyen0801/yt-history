@@ -141,3 +141,4 @@ Ghi chú mô tả:
 - **https://youtu.be/Hh1IkVNBaI4** · kênh The Weaker Hand · công khai lúc **20:00 ngày 3/12/2026 (GMT+7)**. Tệp `remotion/out/b02-final.mp4` (25:17, ghép 4 phần high; Phần 1 01c917c, Phần 2 bd3dc34/c434357, Phần 3 027c7e6, Phần 4 aa70eb9).
 - Đã điền: tiêu đề A, thumbnail A, mô tả (chapter 0:00/6:00/12:03/18:33), 19 tag, không dành cho trẻ em, "Sử dụng AI: Không", Giáo dục, Tiếng Anh (Vương quốc Anh).
 - **Chưa làm:** A/B test (B, C) trong Studio; phụ đề .en.srt (tạm dùng phụ đề tự động); kiểm duyệt bình luận (Nghiêm ngặt từ tập 01).
+- 3/12 ~18:40: chủ kênh đã gửi xác minh; Studio báo "Đang xem xét video xác minh", thường mất 24 giờ. **A/B test (thumbnail B, C) bật sau khi xác minh được duyệt** (Chi tiết video → Hình thu nhỏ → ⋮ → Thử nghiệm A/B; tệp remotion/out/b02-thumb-B.png, -C.png).
