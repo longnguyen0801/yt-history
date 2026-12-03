@@ -6,7 +6,10 @@ import { AbsoluteFill, useCurrentFrame } from "remotion";
 import { Stage, Look, CamKeys, V3 } from "../../../components/battle3d/Stage";
 import { QUALITY, QualityContext } from "../../../components/battle3d/quality";
 import { skyTex } from "../../../components/battle3d/tex";
-import { Civilian, CivBike, CivPreset, CivAction, Headgear } from "../../../components/battle3d/civilians";
+import { Civilian, CivBike, CivPreset, CivAction, Headgear, civLook, civDress } from "../../../components/battle3d/civilians";
+import { Trooper } from "../../../components/battle3d/troops";
+
+const BUN_DRESS = civDress(civLook("woman", 31, "bun"), 31);
 
 const lookFor = (light: "dusk" | "night"): Look =>
   light === "dusk"
@@ -79,7 +82,7 @@ const Shelter: React.FC<{ pos: V3 }> = ({ pos }) => (
   </group>
 );
 
-export const CivLab: React.FC<{ shot?: "lineup" | "extras" | "crowd" | "walk" | "close" | "act"; view?: "front" | "back" | "three4"; light?: "dusk" | "night" }> = ({ shot = "lineup", view = "front", light = "dusk" }) => {
+export const CivLab: React.FC<{ shot?: "lineup" | "extras" | "crowd" | "walk" | "close" | "act" | "bun"; view?: "front" | "back" | "three4"; light?: "dusk" | "night" }> = ({ shot = "lineup", view = "front", light = "dusk" }) => {
   const f = useCurrentFrame();
   const t = f / 30;
   const yaw = view === "front" ? 0 : view === "back" ? Math.PI : Math.PI / 4;
@@ -107,6 +110,19 @@ export const CivLab: React.FC<{ shot?: "lineup" | "extras" | "crowd" | "walk" | 
         <Civilian preset="woman" seed={12} pos={[-1.1, 0, 0]} action="carry" t={t} dist={t * 1.0} />
         <Civilian preset="militia" seed={14} pos={[0.05, 0, -0.2]} action="dig" t={t} />
         <CivBike preset="man" seed={21} pos={[0.9, 0, -0.6]} dist={0.3 + t * 1.0} />
+      </group>
+    );
+  } else if (shot === "bun") {
+    // hair bun on leaning / turning heads (Part 3 QA r2 #4): seated at a table leaning in, head turned, and looking up
+    // view front = side profile from the right, back = from behind-left, three4 = three-quarter rear
+    const cf: V3 = view === "back" ? [-0.6, 1.45, -2.4] : view === "three4" ? [1.9, 1.5, -1.6] : [2.5, 1.4, 0.2];
+    cam = { from: cf, to: cf, lookFrom: [0, 1.25, 0], fov: 36, sway: 0 };
+    const sw = Math.sin(t * 1.6);
+    body = (
+      <group>
+        <Trooper side="pavn" pos={[-0.55, 0, 0]} rotY={0.4} clip="Sitting_Idle_Loop" t={t * 0.5} seed={31} pose="table" lean={0.38} hat={false} kit={false} scale={0.95} dressOpts={BUN_DRESS} look={[-0.55 + sw * 0.8, 0.9, 0.9]} lookK={0.6} />
+        <Civilian preset="woman" seed={61} headgear="bun" pos={[0.45, 0, -0.1]} rotY={-0.5 + sw * 0.3} action="lookUp" lean={0.25 + 0.2 * sw} t={t} />
+        <Civilian preset="militia" seed={5} headgear="pith" pos={[0.2, 0, -1.0]} rotY={-0.5} action="lookUp" t={t} />
       </group>
     );
   } else if (shot === "close") {

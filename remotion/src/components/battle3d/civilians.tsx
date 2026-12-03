@@ -247,10 +247,57 @@ const scarf = (c: string) => {
   g.add(tail);
   return g;
 };
-const hairBun = () => {
-  const m = new THREE.Mesh(new THREE.SphereGeometry(0.042, 14, 10), cm("#15110E", 0.7));
-  m.scale.set(1.15, 0.9, 0.85);
-  return m;
+/** back of the skull (occiput) in the bind pose, world metres, from the body's own Head-weighted vertices: the bun must
+ *  sit ON the skull it belongs to (Part 3 QA r2 #4: a bun hung 12.5 cm behind the Head bone stood off the skull and,
+ *  when the head leaned or turned, swung round the bone's pivot to the nape/side as a separate floating ball). */
+const skullBack = (o: THREE.Object3D) => {
+  o.updateMatrixWorld(true);
+  const hb = o.getObjectByName("Head");
+  const hy = hb ? new THREE.Vector3().setFromMatrixPosition(hb.matrixWorld).y : 1.6;
+  let best: THREE.Vector3 | null = null;
+  const v = new THREE.Vector3();
+  o.traverse((m) => {
+    const sm = m as THREE.SkinnedMesh;
+    if (!sm.isSkinnedMesh) return;
+    const mname = (Array.isArray(sm.material) ? sm.material[0] : sm.material).name;
+    if (/eye|hair|brow/i.test(mname)) return;
+    const ps = sm.geometry.attributes.position, si = sm.geometry.attributes.skinIndex, sw = sm.geometry.attributes.skinWeight;
+    if (!si || !sw) return;
+    for (let i = 0; i < ps.count; i++) {
+      // dominant bone must be the Head (a vertex dragged by the neck would not move with the bun)
+      let wb = 0, bn = "";
+      for (let q = 0; q < 4; q++) {
+        const w = sw.getComponent(i, q);
+        if (w > wb) {
+          wb = w;
+          bn = sm.skeleton.bones[si.getComponent(i, q)]?.name ?? "";
+        }
+      }
+      if (bn !== "Head" || wb < 0.9) continue;
+      v.fromBufferAttribute(ps, i).applyMatrix4(sm.matrixWorld);
+      if (Math.abs(v.x) > 0.03 || v.y < hy + 0.06 || v.y > hy + 0.13) continue;
+      if (!best || v.z < best.z) best = v.clone();
+    }
+  });
+  return best ?? new THREE.Vector3(0, hy + 0.09, -0.1);
+};
+/** low bun at the back of the head (búi tóc), sunk ~45% into the skull so it can never separate; plus a thin wrap band */
+const hairBun = (o: THREE.Object3D, hair = "#15110E") => {
+  const back = skullBack(o);
+  const hb = o.getObjectByName("Head");
+  if (!hb) return;
+  const hp = new THREE.Vector3().setFromMatrixPosition(hb.matrixWorld);
+  const g = new THREE.Group();
+  const m = new THREE.Mesh(new THREE.SphereGeometry(0.04, 18, 12), cm(hair, 0.7));
+  m.scale.set(1.15, 0.85, 0.75); // flattened against the head: depth 0.03
+  m.castShadow = true;
+  g.add(m);
+  const band = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.006, 6, 18), cm(shade(hair, 1.25).getStyle(), 0.7));
+  band.position.z = -0.012;
+  band.scale.set(1.1, 0.8, 1);
+  g.add(band);
+  // centre 0.012 m behind the occiput: the 0.03 m-deep bun overlaps the skull by more than its own half-depth
+  hang(o, "Head", g, [0, back.y - hp.y - 0.01, back.z - 0.012 - hp.z]);
 };
 
 /** what a figure wears: preset + seed-based variation of colours and headgear */
@@ -399,7 +446,7 @@ export const civDress = (L: CivLook, seed: number, more?: (o: THREE.Object3D, su
     else if (hg === "cap") hang(o, "Head", clothCap(L.hat), [0, 0.158, -0.01]);
     else if (hg === "beret") hang(o, "Head", beret(L.hat), [0, 0.175, -0.012]);
     else if (hg === "scarf") hang(o, "Head", scarf(L.hat), [0, 0.105, -0.004]);
-    else if (hg === "bun") hang(o, "Head", hairBun(), [0, 0.075, -0.125]);
+    else if (hg === "bun") hairBun(o, L.old ? "#3E3B38" : "#15110E");
     if (rifle) {
       // slung across the back, muzzle up (no hands on it). §8.4: militia carried an infantry rifle, TYPE UNSOURCED
       // (generic wooden stock, no bayonet detail, no AK). Stand-in model: weapons.tsx "m44" -> keep `rifle` off in the edit.
