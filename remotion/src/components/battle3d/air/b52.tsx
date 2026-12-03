@@ -5,9 +5,9 @@
 // Real scale: D 47.7 m long, G 49.1 m; span 56.4 m. Shapes are a documentary approximation, "not to scale" in detail.
 //
 // Everything a visual spec may change (colours, demarcation, bomb loads, lights) lives in B52_SPEC.
-import React, { useMemo } from "react";
-import { useFrame } from "@react-three/fiber";
-import { Trooper } from "../troops";
+import React, { useCallback, useMemo } from "react";
+import { Trooper, DressOpts, attachWorld, hang, ikArm, orientHand, curlFingers, boneLocal, turnHead } from "../troops";
+import { civLook, civDress, clothFront } from "../civilians";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
@@ -230,6 +230,8 @@ const ringPt = (s: Sec, th: number, grow = 0): [number, number] => {
   const y = s.yc + ((sn >= 0 ? s.ht : s.hb) + grow) * Math.sign(sn) * Math.pow(Math.abs(sn), e);
   return [x, y];
 };
+/** OPTIONAL export (Part 3 R18): aircraft-frame positions of the upper and lower rotating beacons (same as navLights). */
+export const b52Beacons = (): V3[] => [[0, fusSec(6).yc + fusSec(6).ht + 0.12, 6], [0, fusSec(2).yc - fusSec(2).hb - 0.12, 9.5]];
 /** Fuselage bottom height at z (for bombs, belly details). */
 export const b52BellyY = (z: number) => {
   const s = fusSec(z);
@@ -1357,8 +1359,8 @@ const hash01 = (id: number, k: number) => {
 };
 
 /** Fire and smoke trailing from a hit engine, world space (deterministic emission on a fixed time grid). */
-export const B52FireTrail: React.FC<{ path: FlightPath; t: number; local: V3; fire: number; seed?: number; poseOpts?: B52Props["poseOpts"]; smokeLight?: number; light?: number; t0?: number; wind?: V3; vapour?: V3 | null }> = ({
-  path, t, local, fire, seed = 1, poseOpts, smokeLight = 1, light = 1, t0 = -1e9, wind = [3, 0, 1.2], vapour = null,
+export const B52FireTrail: React.FC<{ path: FlightPath; t: number; local: V3; fire: number; seed?: number; poseOpts?: B52Props["poseOpts"]; smokeLight?: number; light?: number; t0?: number; wind?: V3; vapour?: V3 | null; /** draw the built-in smoke plume (default true); false when a shot supplies its own continuous plume */ smoke?: boolean }> = ({
+  path, t, local, fire, seed = 1, poseOpts, smokeLight = 1, light = 1, t0 = -1e9, wind = [3, 0, 1.2], vapour = null, smoke = true,
 }) => {
   if (fire <= 0) return null;
   const fireItems: Particle[] = [], smokeItems: Particle[] = [];
@@ -1437,7 +1439,7 @@ export const B52FireTrail: React.FC<{ path: FlightPath; t: number; local: V3; fi
   const flick = 1 + 0.08 * Math.sin(t * 17 + seed) + 0.05 * Math.sin(t * 31.3 + seed * 2);
   return (
     <group>
-      <SpriteCloud items={smokeItems} kind="smoke" max={NS + 8} selfLit />
+      {smoke ? <SpriteCloud items={smokeItems} kind="smoke" max={NS + 8} selfLit /> : null}
       {vapour ? (
         <Contrail path={path} t={t} offsets={[vapour]} from={t0} life={7} w0={0.4} spread={1.1} onset={0.05} dt={0.05} opacity={0.18 * Math.min(1, fire * 1.5)} color="#C9CDD4" wind={wind} seed={seed + 3} />
       ) : null}
@@ -1628,8 +1630,8 @@ const B52Trails: React.FC<{ path: FlightPath; t: number; flex: number; over?: Pa
 // ------------------------------------------------------------------------------------------------
 // chaff: glittering cloud released behind the aircraft (aluminium strips catching the moon), world space
 const chaffVert = /* glsl */ `
-attribute float aPh; attribute float aB; uniform float uT; uniform float uSize;
-varying float vB;
+attribute float aPh; attribute float aB; uniform float uT; uniform float uSize; uniform float uStrand;
+varying float vB; varying float vRot;
 void main(){
   vec4 mv = modelViewMatrix * vec4(position, 1.0);
   gl_Position = projectionMatrix * mv;
@@ -1637,18 +1639,30 @@ void main(){
   // strips glint at all, so the cloud sparkles without strobing (flash safety)
   float ph = aPh * 6.2832 + uT * (2.0 + aPh * 2.4);
   float tw = pow(max(0.0, sin(ph)), 10.0) * step(0.66, fract(aPh * 7.31));
-  vB = aB * (0.16 + tw * 4.0);
-  gl_PointSize = clamp(uSize / -mv.z, 1.4, 3.5) * (1.0 + tw * 0.8);
+  vB = aB * ((uStrand > 0.0 ? 0.2 : 0.16) + tw * 4.0);
+  vRot = aPh * 31.4 + uT * (0.4 + aPh * 0.9);
+  float ps = clamp(uSize / -mv.z, 1.4, 3.5) * (1.0 + tw * 0.8);
+  // strand mode: a short thin tumbling strip (point sprite drawn as a rotated line), longer while it glints
+  gl_PointSize = uStrand > 0.0 ? max(ps, clamp(uStrand * uSize / -mv.z, 3.0, uStrand)) * (1.0 + tw * 0.6) : ps;
 }`;
 const chaffFrag = /* glsl */ `
-uniform vec3 uCol; varying float vB;
+uniform vec3 uCol; uniform float uStrand; varying float vB; varying float vRot;
 void main(){
-  float d = length(gl_PointCoord - 0.5);
+  vec2 q = gl_PointCoord - 0.5;
+  if (uStrand > 0.0) {
+    vec2 d = vec2(cos(vRot), sin(vRot));
+    float along = dot(q, d), across = dot(q, vec2(-d.y, d.x));
+    float m = (1.0 - smoothstep(0.32, 0.5, abs(along))) * exp(-across * across * 900.0);
+    if (m < 0.02) discard;
+    gl_FragColor = vec4(uCol * vB * m * 1.6, 1.0);
+    return;
+  }
+  float d = length(q);
   if (d > 0.5) discard;
   gl_FragColor = vec4(uCol * vB * (1.0 - d * 1.6), 1.0);
 }`;
-export const ChaffCloud: React.FC<{ path: FlightPath; t: number; t0: number; dur?: number; count?: number; local?: V3; seed?: number; color?: string; size?: number; poseOpts?: B52Props["poseOpts"] }> = ({
-  path, t, t0, dur = 3, count = 3000, local = [0, 0.2, -20], seed = 1, color = "#C9D6EE", size = 2600, poseOpts,
+export const ChaffCloud: React.FC<{ path: FlightPath; t: number; t0: number; dur?: number; count?: number; local?: V3; seed?: number; color?: string; size?: number; poseOpts?: B52Props["poseOpts"]; /** optional world wind drift (m/s), default none (old behaviour) */ wind?: V3; /** optional starting radius of a bundle (m), default 2 (old); larger = no bright point at the dispenser */ r0?: number; /** optional (Part 3 QA2): max strip length in px; > 0 draws each strip as a thin tumbling line instead of a dot (default 0 = old dots) */ strand?: number }> = ({
+  path, t, t0, dur = 3, count = 3000, local = [0, 0.2, -20], seed = 1, color = "#C9D6EE", size = 2600, poseOpts, wind, r0 = 2, strand = 0,
 }) => {
   const obj = useMemo(() => {
     const g = new THREE.BufferGeometry();
@@ -1667,7 +1681,7 @@ export const ChaffCloud: React.FC<{ path: FlightPath; t: number; t0: number; dur
       transparent: true,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
-      uniforms: { uT: { value: 0 }, uSize: { value: size }, uCol: { value: new THREE.Color(color) } },
+      uniforms: { uT: { value: 0 }, uSize: { value: size }, uCol: { value: new THREE.Color(color) }, uStrand: { value: 0 } },
     });
     const pts = new THREE.Points(g, m);
     pts.frustumCulled = false;
@@ -1684,7 +1698,8 @@ export const ChaffCloud: React.FC<{ path: FlightPath; t: number; t0: number; dur
     const pose = flightPose(path, tr, poseOpts);
     const c = new THREE.Vector3(...local).applyQuaternion(pose.quat).add(pose.pos);
     c.addScaledVector(pose.vel, 0.12 * (1 - Math.exp(-a / 0.12)));
-    const rad = 2 + 22 * Math.sqrt(Math.min(a, 30) / 4);
+    const rad = r0 + 22 * Math.sqrt(Math.min(a, 30) / 4);
+    if (wind) c.add(new THREE.Vector3(wind[0] * a, wind[1] * a, wind[2] * a));
     for (let k = 0; k < per; k++) {
       const id = bi * per + k;
       const u = hash01(id, seed), w = hash01(id, seed + 1) * 2 - 1, th = hash01(id, seed + 2) * Math.PI * 2;
@@ -1695,6 +1710,7 @@ export const ChaffCloud: React.FC<{ path: FlightPath; t: number; t0: number; dur
   obj.geometry.setDrawRange(0, n);
   P.needsUpdate = true;
   (obj.material as THREE.ShaderMaterial).uniforms.uT.value = t;
+  (obj.material as THREE.ShaderMaterial).uniforms.uStrand.value = strand;
   return <primitive object={obj} />;
 };
 
@@ -1795,16 +1811,17 @@ export const COCKPIT = {
   boots: "#1C1B19",
   glove: "#1E1D1A",
   harness: "#4A4838",
-  helmet: "#585C52",
+  helmet: "#4E5348", // olive-grey, matte
   visor: "#0C0F14",
   mask: "#4E5248",
   shell: "#26282A",
   panel: "#1A1B1C",
   glow: "#FFB46A",
   glowK: 1.0,
-  /** yoke hub (per seat x = ±seatX), horn half-spacing */
-  yoke: { y: 0.8, z: 0.22, horn: 0.15 },
-  throttle: { y: 0.8, z: 0.3 },
+  /** yoke hub (per seat x = ±seatX) on its floor column, horn half-spacing (QA r2 rebuild 3/12) */
+  yoke: { y: 0.74, z: 0.42, horn: 0.155 },
+  /** throttle quadrant top (lever pivots) */
+  throttle: { y: 0.74, z: 0.36 },
 };
 
 /** Small airframe motion in light turbulence: rotation (rad) + vertical offset (m); several incommensurate sines. */
@@ -1816,44 +1833,51 @@ export const cockpitShake = (t: number, k = 1) => {
   return { quat: new THREE.Quaternion().setFromEuler(new THREE.Euler(pitch, yaw, roll)), dy };
 };
 
-let gaugeTexC: THREE.Texture | null = null;
-/** One instrument face (dial ticks, needle), white on black: used as emissive map, tinted warm. */
-const gaugeTex = () => {
-  if (gaugeTexC) return gaugeTexC;
-  const N = 128, r = rng(77);
+const gaugeTexC = new Map<number, THREE.Texture>();
+/** One instrument face (white ticks, numerals as short bars, needle) on black: used as emissive map, tinted dim amber.
+ *  Four variants (needle angle, tick count) so neighbouring dials are not copies. */
+const gaugeTex = (v: number) => {
+  const k = ((v % 4) + 4) % 4;
+  if (gaugeTexC.has(k)) return gaugeTexC.get(k)!;
+  const N = 128, r = rng(77 + k * 13);
   const { c, g } = canvas(N, N, "#000");
   g.strokeStyle = "#fff";
-  g.lineWidth = 3;
+  g.lineWidth = 2.5;
   g.beginPath();
-  g.arc(N / 2, N / 2, N * 0.44, 0, Math.PI * 2);
+  g.arc(N / 2, N / 2, N * 0.45, 0, Math.PI * 2);
   g.stroke();
-  for (let k = 0; k < 24; k++) {
-    const a = (k / 24) * Math.PI * 1.6 - Math.PI * 1.3;
-    const r0 = N * (k % 3 === 0 ? 0.3 : 0.36), r1 = N * 0.42;
-    g.lineWidth = k % 3 === 0 ? 3 : 1.5;
+  const ticks = [24, 30, 20, 36][k];
+  for (let i = 0; i <= ticks; i++) {
+    const a = (i / ticks) * Math.PI * 1.6 - Math.PI * 1.3;
+    const r0 = N * (i % 5 === 0 ? 0.3 : 0.36), r1 = N * 0.42;
+    g.lineWidth = i % 5 === 0 ? 3 : 1.4;
     g.beginPath();
     g.moveTo(N / 2 + Math.cos(a) * r0, N / 2 + Math.sin(a) * r0);
     g.lineTo(N / 2 + Math.cos(a) * r1, N / 2 + Math.sin(a) * r1);
     g.stroke();
   }
-  const na = -Math.PI * 0.4 + r() * 0.6;
+  const na = -Math.PI * 1.1 + r() * Math.PI * 1.2;
   g.lineWidth = 4;
   g.beginPath();
-  g.moveTo(N / 2, N / 2);
+  g.moveTo(N / 2 - Math.cos(na) * N * 0.08, N / 2 - Math.sin(na) * N * 0.08);
   g.lineTo(N / 2 + Math.cos(na) * N * 0.36, N / 2 + Math.sin(na) * N * 0.36);
   g.stroke();
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.NoColorSpace;
-  gaugeTexC = t;
+  gaugeTexC.set(k, t);
   return t;
 };
 
-/** Gauge layout on the main panel (x, y on the panel plane) */
-const GAUGES: { x: number; y: number; r: number }[] = (() => {
-  const out: { x: number; y: number; r: number }[] = [];
-  const r = rng(12);
-  for (const cx of [0.52, -0.52]) for (let row = 0; row < 3; row++) for (let col = 0; col < 5; col++) out.push({ x: cx - 0.3 + col * 0.15 + (r() - 0.5) * 0.01, y: 0.2 - row * 0.14, r: row === 0 && (col === 1 || col === 3) ? 0.058 : 0.045 });
-  for (let row = 0; row < 3; row++) for (let col = 0; col < 8; col++) out.push({ x: -0.2 + col * 0.057, y: 0.2 - row * 0.085, r: 0.024 });
+/** Instrument layout on the main panel (panel-local x, y; +y up, x to the PILOT's side = +X): per seat the flight
+ *  instruments in two rows of three, a row of small dials under them; in the centre the engine stack: 8 columns (one per
+ *  engine) x 4 rows. A clean grid: nothing overlaps (QA r2: "overlapping gauges"). */
+const GAUGES: { x: number; y: number; r: number; v: number }[] = (() => {
+  const out: { x: number; y: number; r: number; v: number }[] = [];
+  for (const cx of [0.5, -0.5]) {
+    for (const [row, y] of [[0, 0.12], [1, 0.0]] as const) for (let col = -1; col <= 1; col++) out.push({ x: cx + col * 0.125, y, r: 0.047, v: row * 3 + col + 1 });
+    for (let col = 0; col < 4; col++) out.push({ x: cx - 0.15 + col * 0.1, y: -0.12, r: 0.03, v: col });
+  }
+  for (let row = 0; row < 4; row++) for (let col = 0; col < 8; col++) out.push({ x: -0.19 + col * 0.054, y: 0.13 - row * 0.075, r: 0.022, v: row + col });
   return out;
 })();
 
@@ -1861,14 +1885,16 @@ const Anchor = React.forwardRef<THREE.Group, { pos: V3 }>(({ pos }, ref) => <gro
 Anchor.displayName = "B52CockpitAnchor";
 
 /** 1970s-style hard flight helmet (generic): shell open at the face, centre seam, visor housing over the brow, dark visor
- *  down, ear cups, chin strap; oxygen mask on bayonet straps with a corrugated hose down to the chest. Head-centred frame. */
-const buildHelmet = () => {
+ *  down, ear cups, chin strap; oxygen mask on bayonet straps with a corrugated hose down to the chest. Head-centred frame.
+ *  Matte shell (QA r2: glossy helmets clipped to "white lumps" under the shot's brightness lift). */
+const buildHelmet = (kc: KitColors = {}) => {
   const g = new THREE.Group();
-  const mH = new THREE.MeshStandardMaterial({ color: COCKPIT.helmet, roughness: 0.42, side: THREE.DoubleSide });
-  const mH2 = new THREE.MeshStandardMaterial({ color: shade(COCKPIT.helmet, 0.55).getStyle(), roughness: 0.5 });
-  const mV = new THREE.MeshStandardMaterial({ color: COCKPIT.visor, roughness: 0.05, metalness: 0.75, envMap: reflEnv(), envMapIntensity: 1.0 });
-  const mM = new THREE.MeshStandardMaterial({ color: COCKPIT.mask, roughness: 0.55 });
-  const mS = new THREE.MeshStandardMaterial({ color: "#2A2A26", roughness: 0.8 });
+  const HC = kc.helmet ?? COCKPIT.helmet;
+  const mH = new THREE.MeshStandardMaterial({ color: HC, roughness: 0.68, side: THREE.DoubleSide });
+  const mH2 = new THREE.MeshStandardMaterial({ color: shade(HC, kc.helmet ? 0.8 : 0.62).getStyle(), roughness: 0.7 });
+  const mV = new THREE.MeshStandardMaterial({ color: kc.visor ?? COCKPIT.visor, roughness: 0.28, metalness: 0.35, envMap: reflEnv(), envMapIntensity: 0.6 });
+  const mM = new THREE.MeshStandardMaterial({ color: COCKPIT.mask, roughness: 0.7 });
+  const mS = new THREE.MeshStandardMaterial({ color: "#2A2A26", roughness: 0.85 });
   const add = (geo: THREE.BufferGeometry, m: THREE.Material, p: V3 = [0, 0, 0], r: V3 = [0, 0, 0], sc: V3 = [1, 1, 1]) => {
     const o = new THREE.Mesh(geo, m);
     o.position.set(...p);
@@ -1881,24 +1907,20 @@ const buildHelmet = () => {
   const R = 0.138, S: V3 = [0.96, 1, 1.1];
   add(new THREE.SphereGeometry(R, 36, 14, 0, Math.PI * 2, 0, Math.PI * 0.4), mH, [0, 0, 0], [0, 0, 0], S); // dome
   add(new THREE.SphereGeometry(R, 36, 10, Math.PI / 2 + 0.95, Math.PI * 2 - 1.9, Math.PI * 0.4, Math.PI * 0.3), mH, [0, 0, 0], [0, 0, 0], S); // sides + back, face open
-  // centre seam over the top
   const seam = new THREE.TorusGeometry(R + 0.002, 0.004, 5, 40, Math.PI);
   seam.rotateY(Math.PI / 2);
   add(seam, mH2, [0, 0.0, 0], [0, 0, 0], S);
-  // visor housing: a raised band across the brow
+  // visor housing: a raised band across the brow, with its two side knobs
   const vh = new THREE.TorusGeometry(0.128, 0.02, 10, 32, 2.0);
   vh.rotateX(Math.PI / 2);
   vh.rotateY(1.0 - Math.PI / 2);
   add(vh, mH2, [0, 0.058, 0], [-0.1, 0, 0], [S[0], 0.8, S[2]]);
-  // dark visor down over the eyes
+  for (const sx of [1, -1]) add(new THREE.CylinderGeometry(0.012, 0.012, 0.012, 10), mH2, [sx * 0.118, 0.05, 0.06], [0, 0, Math.PI / 2]);
   add(new THREE.SphereGeometry(R + 0.006, 32, 10, Math.PI / 2 - 0.9, 1.8, Math.PI * 0.36, Math.PI * 0.24), mV, [0, 0, 0], [0, 0, 0], S);
-  // ear cups
   for (const sx of [1, -1]) add(new THREE.CylinderGeometry(0.048, 0.05, 0.028, 18), mH2, [sx * 0.128, -0.03, -0.005], [0, 0, Math.PI / 2]);
-  // chin strap under the jaw
   const cs = new THREE.TorusGeometry(0.11, 0.006, 6, 24, Math.PI);
   cs.rotateZ(Math.PI);
   add(cs, mS, [0, -0.035, 0.02], [-0.45, 0, 0]);
-  // oxygen mask (cup along +Z), bayonet straps to the helmet sides, hose down to the chest
   const prof: [number, number][] = [[0.05, 0], [0.053, 0.018], [0.047, 0.045], [0.032, 0.068], [0.013, 0.078], [0, 0.079]];
   const cup = new THREE.LatheGeometry(prof.map(([r, z]) => new THREE.Vector2(r, z)), 24);
   cup.rotateX(Math.PI / 2);
@@ -1907,336 +1929,343 @@ const buildHelmet = () => {
     const st = add(new THREE.BoxGeometry(0.012, 0.012, 0.11), mS, [sx * 0.075, -0.05, 0.06], [0, -sx * 0.75, 0]);
     st.castShadow = false;
   }
-  const hose = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(0, -0.12, 0.11), new THREE.Vector3(0.02, -0.19, 0.13), new THREE.Vector3(0.05, -0.28, 0.12), new THREE.Vector3(0.07, -0.38, 0.1)]), 24, 0.013, 8, false);
-  add(hose, mM);
+  // corrugated hose: rings along the curve
+  const hc = new THREE.CatmullRomCurve3([new THREE.Vector3(0, -0.12, 0.11), new THREE.Vector3(0.02, -0.19, 0.13), new THREE.Vector3(0.05, -0.28, 0.12), new THREE.Vector3(0.07, -0.38, 0.1)]);
+  add(new THREE.TubeGeometry(hc, 24, 0.011, 8, false), mM);
+  for (let i = 1; i < 14; i++) {
+    const p = hc.getPointAt(i / 14), tg = hc.getTangentAt(i / 14);
+    const ring = add(new THREE.TorusGeometry(0.0125, 0.0028, 4, 12), mM, [p.x, p.y, p.z]);
+    ring.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), tg);
+    ring.castShadow = false;
+  }
   return g;
 };
 
-/** Dress the seated Trooper as aircrew once it exists and has been painted: gloves, boots, helmet, collar; the field gear
- *  hung on the body is recoloured as a parachute harness (straps) or hidden (belt pouches). */
-const kitPilot = (root: THREE.Object3D) => {
-  if (root.userData.b52Kit) return true;
-  const head = root.getObjectByName("Head");
-  const skinned: THREE.SkinnedMesh[] = [];
-  root.traverse((o) => {
-    if ((o as THREE.SkinnedMesh).isSkinnedMesh) skinned.push(o as THREE.SkinnedMesh);
-  });
-  // wait until troops.tsx `dress` has painted the body (it clones the geometry and adds a "camo" attribute)
-  if (!head || !skinned.length || !skinned.some((m) => m.geometry.attributes.camo)) return false;
-  root.userData.b52Kit = true;
-  for (const sm of skinned) {
-    const col = sm.geometry.attributes.color as THREE.BufferAttribute | undefined;
-    const si = sm.geometry.attributes.skinIndex as THREE.BufferAttribute | undefined, sw = sm.geometry.attributes.skinWeight as THREE.BufferAttribute | undefined;
-    if (!col || !si || !sw) continue;
-    const gc = new THREE.Color(COCKPIT.glove), bc = new THREE.Color(COCKPIT.boots), uc = new THREE.Color(COCKPIT.suit);
-    const names = sm.skeleton.bones.map((b) => b.name);
-    for (let i = 0; i < col.count; i++) {
-      let best = 0, bw = -1, fore = 0;
-      for (let k = 0; k < 4; k++) {
-        const w = sw.getComponent(i, k);
-        if (/^lowerarm/.test(names[si.getComponent(i, k)] ?? "")) fore += w;
-        if (w > bw) {
-          bw = w;
-          best = si.getComponent(i, k);
-        }
-      }
-      const nm = names[best] ?? "";
-      // long flight-suit sleeves down to the wrist (cuff over the glove), gloves on the hands (R2)
-      if (/^(upperarm|lowerarm|clavicle|spine|pelvis|thigh|calf)/.test(nm) || (/^hand_/.test(nm) && fore > 0.15)) col.setXYZ(i, uc.r, uc.g, uc.b);
-      else if (/^(hand|index|middle|pinky|ring|thumb)_/.test(nm)) col.setXYZ(i, gc.r, gc.g, gc.b);
-      else if (/^(foot|ball)_/.test(nm)) col.setXYZ(i, bc.r, bc.g, bc.b);
-    }
-    col.needsUpdate = true;
+/** optional sourced crew colours (Part 3 R18: HGU-2A/P white shell, grey-green visor, sage suit); default = olive kit */
+export type KitColors = { suit?: string; helmet?: string; visor?: string };
+
+/** a flat strap laid on the cloth front through `pts` (bind pose), one piece per spine bone at its height */
+const harnessStrap = (o: THREE.Object3D, pts: THREE.Vector3[], w: number, color: string) => {
+  const boneAt = (y: number) => (y < 1.0 ? "pelvis" : y < 1.12 ? "spine_01" : y < 1.25 ? "spine_02" : "spine_03");
+  for (let i = 0; i + 1 < pts.length; i++) {
+    const a = pts[i], b = pts[i + 1], len = a.distanceTo(b);
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, len + 0.004, 0.008), new THREE.MeshStandardMaterial({ color, roughness: 0.85 }));
+    m.castShadow = true;
+    const Y = b.clone().sub(a).normalize(), Z = new THREE.Vector3(0, 0, 1).addScaledVector(Y, -Y.z).normalize(), X = new THREE.Vector3().crossVectors(Y, Z);
+    m.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, Y, Z));
+    m.position.copy(a).add(b).multiplyScalar(0.5);
+    attachWorld(o, boneAt((a.y + b.y) / 2), m);
   }
-  // field gear on the body bones -> harness straps (spine) / hidden (belt, pouches, boots kit)
-  const harness = new THREE.MeshStandardMaterial({ color: COCKPIT.harness, roughness: 0.85 });
-  root.traverse((m) => {
-    const mesh = m as THREE.Mesh;
-    if (!mesh.isMesh || (m as THREE.SkinnedMesh).isSkinnedMesh) return;
-    let p: THREE.Object3D | null = mesh.parent, bone = "";
-    while (p && p !== root) {
-      if (/^(spine|pelvis|foot|ball|calf|thigh|clavicle)/.test(p.name)) {
-        bone = p.name;
-        break;
+};
+/** the crew's dress (shared aircrew garment kit, civilians.tsx): one-piece flying suit with sleeves to the wrist, flying
+ *  gloves, boots; then helmet + mask + hose and a parachute harness laid on the suit. Never a bone repaint (QA r2). */
+const crewDress = (seed: number, kc: KitColors): DressOpts => {
+  const L = { ...civLook("aircrew", seed, "bare"), gloves: COCKPIT.glove };
+  if (kc.suit) (L.jacket = kc.suit), (L.trousers = kc.suit);
+  else (L.jacket = shade(COCKPIT.suit, 0.95 + (seed % 3) * 0.04).getStyle()), (L.trousers = L.jacket);
+  return civDress(L, seed, (o) => {
+    hang(o, "Head", buildHelmet(kc), [0, 0.115, 0.012]);
+    const lift = 0.005;
+    const strapPts = (x0: number, x1: number) => {
+      const pts: THREE.Vector3[] = [];
+      for (let k = 0; k <= 8; k++) {
+        const y = 1.46 - k * 0.055, x = x0 + (x1 - x0) * (k / 8);
+        pts.push(new THREE.Vector3(x, y, (clothFront(o, x, y) ?? 0.12) + lift));
       }
-      p = p.parent;
-    }
-    if (!bone) return;
-    if (/^spine/.test(bone)) {
-      const bb = new THREE.Box3().setFromObject(mesh), sz = bb.getSize(new THREE.Vector3());
-      // long thin pieces are straps; boxes are pouches
-      if (Math.max(sz.x, sz.y, sz.z) > 0.12 && Math.min(sz.x, sz.y, sz.z) < 0.03) mesh.material = harness;
-      else mesh.visible = false;
-    } else mesh.visible = false;
-  });
-  // helmet: ~12 cm above the Head bone, upright in the character's frame
-  root.updateMatrixWorld(true);
-  const hp = head.getWorldPosition(new THREE.Vector3());
-  const rq = root.getWorldQuaternion(new THREE.Quaternion()), hq = head.getWorldQuaternion(new THREE.Quaternion());
-  const helmet = buildHelmet();
-  head.add(helmet);
-  helmet.position.copy(head.worldToLocal(hp.clone().add(new THREE.Vector3(0, 0.115, 0.012).applyQuaternion(rq))));
-  helmet.quaternion.copy(hq.clone().invert().multiply(rq));
-  // parachute harness: two shoulder straps down the chest and a chest strap, laid on the torso front (spine_03 frame)
-  const sp3 = root.getObjectByName("spine_03"), sp1 = root.getObjectByName("spine_01");
-  const clL = root.getObjectByName("clavicle_l"), clR = root.getObjectByName("clavicle_r");
-  if (sp3 && sp1 && clL && clR) {
-    const fwd = new THREE.Vector3(0, 0, 1).applyQuaternion(rq), upv = new THREE.Vector3(0, 1, 0).applyQuaternion(rq);
-    const strap = (a: THREE.Vector3, b: THREE.Vector3, w = 0.045) => {
-      const len = a.distanceTo(b);
-      const m = new THREE.Mesh(new THREE.BoxGeometry(w, len, 0.012), harness);
-      m.castShadow = true;
-      const mid = a.clone().add(b).multiplyScalar(0.5);
-      const Y = b.clone().sub(a).normalize(), Z = fwd.clone().addScaledVector(Y, -fwd.dot(Y)).normalize(), X = new THREE.Vector3().crossVectors(Y, Z);
-      const q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, Y, Z));
-      sp3.add(m);
-      m.position.copy(sp3.worldToLocal(mid));
-      m.quaternion.copy(sp3.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(q));
+      return pts;
     };
-    const pL = clL.getWorldPosition(new THREE.Vector3()), pR = clR.getWorldPosition(new THREE.Vector3()), p1 = sp1.getWorldPosition(new THREE.Vector3());
-    const side = pL.clone().sub(pR).normalize();
-    const topL = pL.clone().addScaledVector(side, 0.03).addScaledVector(upv, 0.05).addScaledVector(fwd, 0.08);
-    const topR = pR.clone().addScaledVector(side, -0.03).addScaledVector(upv, 0.05).addScaledVector(fwd, 0.08);
-    const botL = p1.clone().addScaledVector(side, 0.09).addScaledVector(fwd, 0.13), botR = p1.clone().addScaledVector(side, -0.09).addScaledVector(fwd, 0.13);
-    strap(topL, botL);
-    strap(topR, botR);
-    const chestL = topL.clone().lerp(botL, 0.42), chestR = topR.clone().lerp(botR, 0.42);
-    strap(chestL.clone().addScaledVector(side, 0.03), chestR.clone().addScaledVector(side, -0.03), 0.035);
-  }
-  // flight-suit collar round the neck
-  const neck = root.getObjectByName("neck_01");
-  if (neck) {
-    const np = neck.getWorldPosition(new THREE.Vector3()), nq = neck.getWorldQuaternion(new THREE.Quaternion());
-    const collar = new THREE.Mesh(new THREE.TorusGeometry(0.068, 0.016, 8, 28), new THREE.MeshStandardMaterial({ color: COCKPIT.suit, roughness: 0.9 }));
-    collar.rotation.x = Math.PI / 2;
-    const cg = new THREE.Group();
-    cg.add(collar);
-    neck.add(cg);
-    cg.position.copy(neck.worldToLocal(np.clone().add(new THREE.Vector3(0, 0.0, 0.0))));
-    cg.quaternion.copy(nq.clone().invert().multiply(rq));
-  }
-  return true;
-};
-
-type CurlEntry = { bone: THREE.Object3D; axis: THREE.Vector3; k: number; finger: string; bind: THREE.Quaternion; last: THREE.Quaternion };
-/** Kit every model under the group once (Model may re-clone), and wrap the fingers round the grips every frame AFTER the
- *  Trooper pose has put the palms on the anchors (same approach as the SAM radar crew, R1). */
-const PilotKit: React.FC<{ groupRef: React.RefObject<THREE.Group | null>; wrap?: number }> = ({ groupRef, wrap = 1 }) => {
-  useFrame(() => {
-    const g = groupRef.current;
-    if (!g) return;
-    const heads: THREE.Object3D[] = [];
-    g.traverse((o) => {
-      if (o.name === "Head") heads.push(o);
-    });
-    for (const h of heads) {
-      let root: THREE.Object3D = h;
-      while (root.parent && root.parent.parent && root.parent.parent !== g) root = root.parent;
-      kitPilot(root);
+    harnessStrap(o, strapPts(0.1, 0.075), 0.04, COCKPIT.harness);
+    harnessStrap(o, strapPts(-0.1, -0.075), 0.04, COCKPIT.harness);
+    const cy = 1.27, cpts: THREE.Vector3[] = [];
+    for (let k = 0; k <= 6; k++) {
+      const x = -0.1 + (k / 6) * 0.2;
+      cpts.push(new THREE.Vector3(x, cy, (clothFront(o, x, cy) ?? 0.12) + lift + 0.004));
     }
-  }, -3);
-  useFrame(() => {
-    const g = groupRef.current;
-    if (!g) return;
-    g.traverse((o) => {
-      const w = o.userData.work as { curl?: CurlEntry[] } | undefined;
-      if (!w?.curl) return;
-      for (const c of w.curl) {
-        const a = (c.finger === "thumb" ? 0.55 : 0.95) * c.k * 1.9 * wrap;
-        c.bone.quaternion.copy(c.bind).multiply(new THREE.Quaternion().setFromAxisAngle(c.axis, a));
-        c.last.copy(c.bone.quaternion);
-      }
-    });
-  }, 0);
-  return null;
+    harnessStrap(o, cpts, 0.035, shade(COCKPIT.harness, 0.9).getStyle());
+  });
 };
 
-/** Windscreen + eyebrow + side windows: thin frames, panes on a curved band (positions in the deck frame). */
-type WinPane = { c: THREE.Vector3; yaw: number; pitch: number; w: number; h: number };
-const WINDOWS: WinPane[] = (() => {
-  const out: WinPane[] = [];
-  const R = 1.0, cz = 0.12;
-  // main band: 8 panes across the front
-  for (let k = 0; k < 6; k++) {
-    const a = -0.8 + (k + 0.5) * (1.6 / 6);
-    out.push({ c: new THREE.Vector3(Math.sin(a) * R, 1.34, cz + Math.cos(a) * R), yaw: a, pitch: -0.5, w: 0.27, h: 0.34 });
-  }
-  // eyebrow row above (smaller, steeper)
-  for (let k = 0; k < 6; k++) {
-    const a = -0.6 + (k + 0.5) * (1.2 / 6);
-    out.push({ c: new THREE.Vector3(Math.sin(a) * (R - 0.12), 1.58, cz - 0.12 + Math.cos(a) * (R - 0.12)), yaw: a, pitch: -0.95, w: 0.16, h: 0.13 });
-  }
-  return out;
-})();
+/** fist round a grip: shaft direction D, palm facing P, fingers along F (all character-space unit vectors); the IK puts
+ *  the wrist behind the fist so the closed fingers wrap the shaft (R1: hands ON the controls, never holding air) */
+const gripAt = (o: THREE.Object3D, s: "l" | "r", H: THREE.Vector3, D: THREE.Vector3, P: THREE.Vector3, pole: THREE.Vector3) => {
+  const Pp = P.clone().addScaledVector(D, -P.dot(D)).normalize();
+  const F = new THREE.Vector3().crossVectors(D, Pp).normalize();
+  if (F.z < 0) F.negate(); // fingers forward round the grip
+  const wrist = H.clone().addScaledVector(F, -0.07).addScaledVector(Pp, -0.03);
+  ikArm(o, s, wrist.toArray() as V3, pole.toArray() as V3, 0);
+  orientHand(o, s, F, Pp);
+  curlFingers(o, s, 0.95);
+};
 
-const ROUND = (w: number, h: number, d: number, r: number) => new RoundedBoxGeometry(w, h, d, 3, r);
+// ---------- the shell: one continuous surface with the panes cut out (frames flush with the glass) ----------
+/** cross-section of the cabin: half-width scale s(y) (1 = full width at the sill); the front is an ellipse of half-axes
+ *  DECK.W·s across and DECK.B·s forward round (0, DECK.cz); aft of cz the sides run straight back to DECK.back */
+const DECK = { W: 1.12, B: 1.0, cz: 0.12, back: -1.4, roof: 1.86 };
+const PROF: [number, number][] = [[0, 1], [1.12, 1], [1.18, 0.97], [1.5, 0.8], [1.56, 0.76], [1.7, 0.62], [1.86, 0.42]];
+const sAt = (y: number) => {
+  for (let i = 0; i + 1 < PROF.length; i++) if (y <= PROF[i + 1][0]) return PROF[i][1] + ((PROF[i + 1][1] - PROF[i][1]) * (y - PROF[i][0])) / (PROF[i + 1][0] - PROF[i][0]);
+  return PROF[PROF.length - 1][1];
+};
+type Hole = { u0: number; u1: number; y0: number; y1: number };
+/** panes: front u = angle (rad, + = pilot's side); sides u = z (m). Mullions are the gaps between holes. */
+const FRONT_HOLES: Hole[] = [
+  ...Array.from({ length: 6 }, (_, k) => ({ u0: -0.84 + k * 0.28 + 0.022, u1: -0.84 + (k + 1) * 0.28 - 0.022, y0: 1.19, y1: 1.48 })),
+  ...Array.from({ length: 4 }, (_, k) => ({ u0: -0.56 + k * 0.28 + 0.03, u1: -0.56 + (k + 1) * 0.28 - 0.03, y0: 1.58, y1: 1.68 })),
+  { u0: 0.92, u1: 1.36, y0: 1.2, y1: 1.46 },
+  { u0: -1.36, u1: -0.92, y0: 1.2, y1: 1.46 },
+];
+const SIDE_HOLES: Hole[] = [{ u0: -0.42, u1: -0.06, y0: 1.2, y1: 1.44 }];
+const inHole = (hs: Hole[], u: number, y: number, m = 0) => hs.some((h) => u > h.u0 - m && u < h.u1 + m && y > h.y0 - m && y < h.y1 + m);
+/** builds shell / frame-rim / glass geometries from a (u, y) grid; quads in holes -> glass, a 2 cm rim round each hole
+ *  -> frame colour (still the same surface: flush), the rest -> shell. Normals face the cabin. */
+const buildShell = (cutaway: boolean) => {
+  const P = (part: "front" | "side", sg: number, u: number, y: number) => {
+    const s = sAt(y);
+    if (part === "front") return new THREE.Vector3(DECK.W * s * Math.sin(u), y, DECK.cz + DECK.B * s * Math.cos(u));
+    return new THREE.Vector3(sg * DECK.W * s, y, u);
+  };
+  const acc = { shell: [] as number[], frame: [] as number[], glass: [] as number[] };
+  const quad = (key: "shell" | "frame" | "glass", a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3, d: THREE.Vector3, flip: boolean) => {
+    const tri = flip ? [a, c, b, a, d, c] : [a, b, c, a, c, d];
+    for (const v of tri) acc[key].push(v.x, v.y, v.z);
+  };
+  const dy = 0.01, NY = Math.round(DECK.roof / dy);
+  // front arc
+  const NU = 140, U0 = -Math.PI / 2, U1 = Math.PI / 2;
+  for (let i = 0; i < NU; i++) {
+    const ua = U0 + ((U1 - U0) * i) / NU, ub = U0 + ((U1 - U0) * (i + 1)) / NU, um = (ua + ub) / 2;
+    if (cutaway && um > 0.75) continue;
+    for (let j = 0; j < NY; j++) {
+      const ya = j * dy, yb = ya + dy, ym = ya + dy / 2;
+      const key = inHole(FRONT_HOLES, um, ym) ? "glass" : inHole(FRONT_HOLES, um, ym, 0.022) ? "frame" : "shell";
+      quad(key, P("front", 1, ua, ya), P("front", 1, ub, ya), P("front", 1, ub, yb), P("front", 1, ua, yb), true);
+    }
+  }
+  // straight sides
+  for (const sg of cutaway ? [-1] : [1, -1]) {
+    const NZ = 80;
+    for (let i = 0; i < NZ; i++) {
+      const za = DECK.back + ((DECK.cz - DECK.back) * i) / NZ, zb = DECK.back + ((DECK.cz - DECK.back) * (i + 1)) / NZ, zm = (za + zb) / 2;
+      for (let j = 0; j < NY; j++) {
+        const ya = j * dy, yb = ya + dy, ym = ya + dy / 2;
+        const key = inHole(SIDE_HOLES, zm, ym) ? "glass" : inHole(SIDE_HOLES, zm, ym, 0.02) ? "frame" : "shell";
+        quad(key, P("side", sg, za, ya), P("side", sg, zb, ya), P("side", sg, zb, yb), P("side", sg, za, yb), sg > 0);
+      }
+    }
+  }
+  const geo = (a: number[]) => {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(a, 3));
+    g.computeVertexNormals();
+    return g;
+  };
+  return { shell: geo(acc.shell), frame: geo(acc.frame), glass: geo(acc.glass) };
+};
 
-/** The flight deck with two generic pilots (troops.tsx Trooper, seated, gloved hands wrapped on yokes / throttles). */
-export const B52Cockpit: React.FC<{ t: number; crew?: boolean; shake?: number; glow?: number; cutaway?: boolean }> = ({ t, crew = true, shake = 1, glow = 1, cutaway = false }) => {
+/** B-52 control wheel ("ram's horn" yoke) on a column rising from the floor. Local frame = hub; horns up at x = ±horn. */
+const Yoke: React.FC<{ m: { col: THREE.Material; yoke: THREE.Material; grip: THREE.Material; plate: THREE.Material }; sh: object }> = ({ m, sh }) => {
+  const H = COCKPIT.yoke.horn;
+  const geo = useMemo(() => {
+    const horn = (sx: number) =>
+      new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(0, -0.01, 0), new THREE.Vector3(sx * (H - 0.04), -0.02, 0.005), new THREE.Vector3(sx * H, 0.02, 0.0), new THREE.Vector3(sx * (H + 0.008), 0.09, -0.012), new THREE.Vector3(sx * (H - 0.005), 0.15, -0.02)]), 32, 0.014, 10, false);
+    const grip = (sx: number) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(sx * (H + 0.004), 0.045, -0.006), new THREE.Vector3(sx * (H + 0.008), 0.09, -0.012), new THREE.Vector3(sx * (H - 0.003), 0.14, -0.019)]), 16, 0.02, 12, false);
+    return { hl: horn(1), hr: horn(-1), gl: grip(1), gr: grip(-1) };
+  }, [H]);
+  return (
+    <group>
+      {/* column: from the hub forward-down to the floor */}
+      <mesh position={[0, -0.36, 0.1]} rotation={[-0.27, 0, 0]} material={m.col} {...sh}>
+        <cylinderGeometry args={[0.024, 0.03, 0.76, 14]} />
+      </mesh>
+      <mesh position={[0, -0.72, 0.2]} material={m.col} {...sh}>
+        <boxGeometry args={[0.14, 0.05, 0.16]} />
+      </mesh>
+      <mesh material={m.yoke} {...sh}>
+        <boxGeometry args={[0.07, 0.07, 0.08]} />
+      </mesh>
+      <mesh geometry={geo.hl} material={m.yoke} {...sh} />
+      <mesh geometry={geo.hr} material={m.yoke} {...sh} />
+      <mesh geometry={geo.gl} material={m.grip} {...sh} />
+      <mesh geometry={geo.gr} material={m.grip} {...sh} />
+      {/* centre plate (no markings) */}
+      <mesh position={[0, 0.012, -0.041]} material={m.plate} {...sh}>
+        <boxGeometry args={[0.09, 0.05, 0.006]} />
+      </mesh>
+    </group>
+  );
+};
+/** grip centre on a horn (hub frame), sx = +1 pilot-side horn */
+const hornGrip = (sx: number): V3 => [sx * (COCKPIT.yoke.horn + 0.006), 0.092, -0.012];
+
+/** The flight deck with two generic pilots (aircrew garment kit, gloved fists IK'd round the yoke horns / throttles). */
+export const B52Cockpit: React.FC<{ t: number; crew?: boolean; shake?: number; glow?: number; cutaway?: boolean; anchors?: Partial<Record<"pL" | "pR" | "cL" | "cR", V3>>; look?: { p?: V3; c?: V3 }; kitColors?: KitColors; children?: React.ReactNode }> = ({ t, crew = true, shake = 1, glow = 1, cutaway = false, anchors = {}, look, kitColors, children }) => {
   const C = COCKPIT;
   const s = cockpitShake(t, shake);
   const mats = useMemo(() => {
     const m = (c: string, r = 0.8, mt = 0.1) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: mt });
+    const shell = m(C.shell, 0.92, 0);
+    shell.side = THREE.DoubleSide;
+    const frame = m("#1B1C1E", 0.8, 0);
+    frame.side = THREE.DoubleSide;
     return {
-      shell: m(C.shell, 0.9),
-      panel: m(C.panel, 0.7),
-      frame: m("#17181A", 0.6, 0.2),
+      shell,
+      frame,
+      panel: m(C.panel, 0.75),
+      shield: m("#151617", 0.95, 0),
       seat: m("#2B2C28", 0.8),
       cush: m("#3C3D33", 0.95),
-      strap: m(C.harness, 0.9),
       metal: m("#3A3C3E", 0.5, 0.5),
-      knob: m("#0C0C0C", 1.0, 0),
-      glass: new THREE.MeshStandardMaterial({ color: "#0A0E14", roughness: 0.04, metalness: 0.6, transparent: true, opacity: 0.1, depthWrite: false, envMap: reflEnv(), envMapIntensity: 0.5 }),
-      gauge: new THREE.MeshStandardMaterial({ color: "#0B0B0B", roughness: 0.3, emissive: new THREE.Color(C.glow), emissiveMap: gaugeTex(), emissiveIntensity: C.glowK * glow }),
-      bezel: m("#202020", 0.4, 0.5),
+      col: m("#2E3032", 0.55, 0.4),
+      yoke: m("#141414", 0.55, 0.1),
+      grip: m("#1E1C1A", 0.95, 0),
+      plate: m("#2A2B2C", 0.6, 0.2),
+      knob: m("#0C0C0C", 0.9, 0),
+      glass: new THREE.MeshStandardMaterial({ color: "#0A0E14", roughness: 0.04, metalness: 0.6, transparent: true, opacity: 0.1, depthWrite: false, side: THREE.DoubleSide, envMap: reflEnv(), envMapIntensity: 0.5 }),
+      gauges: [0, 1, 2, 3].map((v) => new THREE.MeshStandardMaterial({ color: "#0B0B0B", roughness: 0.3, emissive: new THREE.Color(C.glow), emissiveMap: gaugeTex(v), emissiveIntensity: C.glowK * glow })),
+      bezel: m("#202020", 0.45, 0.5),
+      switch: m("#5A5C5E", 0.5, 0.6),
     };
   }, [C, glow]);
+  const shellGeo = useMemo(() => buildShell(cutaway), [cutaway]);
   const geo = useMemo(
     () => ({
       gauge: new THREE.CircleGeometry(1, 28),
-      bezel: new THREE.TorusGeometry(1, 0.12, 6, 28),
+      bezel: new THREE.TorusGeometry(1, 0.14, 6, 28),
       seatBack: ROUND(0.5, 0.78, 0.12, 0.04),
       seatPan: ROUND(0.48, 0.1, 0.46, 0.04),
       seatSide: ROUND(0.05, 0.3, 0.46, 0.02),
       head: ROUND(0.3, 0.24, 0.12, 0.05),
       bucket: ROUND(0.44, 0.34, 0.42, 0.03),
+      lever: ROUND(0.014, 0.16, 0.02, 0.005),
     }),
     [],
   );
   const { yoke, throttle } = C;
-  // anchors on the controls: pilot both hands on the yoke horns; co-pilot left hand on the throttles, right on his yoke
   const pL = React.useRef<THREE.Group>(null), pR = React.useRef<THREE.Group>(null), cL = React.useRef<THREE.Group>(null), cR = React.useRef<THREE.Group>(null);
-  const pg = React.useRef<THREE.Group>(null), cg = React.useRef<THREE.Group>(null);
-  const reachP = useMemo(() => ({ l: pL, r: pR }), []);
-  const reachC = useMemo(() => ({ l: cL, r: cR }), []);
-  const PANEL_Z = 0.8, PANEL_Y = 0.85, tilt = -0.2, W = 1.12;
-  const levers = Array.from({ length: 8 }).map((_, i) => ({ x: -0.14 + i * 0.04, a: -0.25 + 0.02 * Math.sin(i * 1.7) }));
+  const lookP = React.useRef<THREE.Group>(null), lookC = React.useRef<THREE.Group>(null);
+  const PANEL_Z = 0.8, PANEL_Y = 0.84, tilt = -0.22, PW = 1.9;
+  // throttle quadrant: 8 levers in slots on the pedestal top; the co-pilot's left hand on the T-handles of 5-8
+  const levers = Array.from({ length: 8 }).map((_, i) => ({ x: -0.125 + i * 0.0357, a: -0.32 + 0.025 * Math.sin(i * 1.7) }));
   const sh = { castShadow: true, receiveShadow: true };
+  // default grips: pilot both fists on his horns, co-pilot left on the throttle handles, right on his own right horn
+  const hub = (sg: number): V3 => [sg * C.seatX, yoke.y, yoke.z];
+  const add = (a: V3, b: V3): V3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+  const knobY = throttle.y + 0.12;
+  const A = {
+    pL: anchors.pL ?? add(hub(1), hornGrip(1)),
+    pR: anchors.pR ?? add(hub(1), hornGrip(-1)),
+    cL: anchors.cL ?? ([-0.0, knobY + 0.012, throttle.z - 0.04] as V3),
+    cR: anchors.cR ?? add(hub(-1), hornGrip(-1)),
+  };
+  // which grip type each anchor is (a custom anchor from a shot = a fist round a horizontal handle, like the throttles)
+  const vertical = { pL: !anchors.pL, pR: !anchors.pR, cL: false, cR: !anchors.cR };
+  const posePilot = (refs: { l: React.RefObject<THREE.Group | null>; r: React.RefObject<THREE.Group | null> }, kinds: { l: boolean; r: boolean }, lookRef: React.RefObject<THREE.Group | null>, hasLook: boolean) => (o: THREE.Object3D) => {
+    o.updateWorldMatrix(true, true);
+    for (const sd of ["l", "r"] as const) {
+      const a = refs[sd].current;
+      if (!a) continue;
+      const H = o.worldToLocal(a.getWorldPosition(new THREE.Vector3()));
+      const sx = sd === "l" ? 1 : -1;
+      const sho = boneLocal(o, `upperarm_${sd}`);
+      const pole = sho.clone().add(new THREE.Vector3(sx * 0.35, -0.45, -0.15));
+      if (kinds[sd]) gripAt(o, sd, H, new THREE.Vector3(0.0, 1, -0.12).normalize(), new THREE.Vector3(-sx, 0, 0), pole); // vertical horn, palm inward
+      else gripAt(o, sd, H, new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, -1, 0.15).normalize(), pole); // T-handle from above
+      o.updateWorldMatrix(true, true);
+    }
+    if (hasLook && lookRef.current) turnHead(o, lookRef.current.getWorldPosition(new THREE.Vector3()).toArray() as V3, 0.6);
+  };
+  const poseP = useCallback(posePilot({ l: pL, r: pR }, { l: vertical.pL, r: vertical.pR }, lookP, !!look?.p), [vertical.pL, vertical.pR, look?.p]); // eslint-disable-line react-hooks/exhaustive-deps
+  const poseC = useCallback(posePilot({ l: cL, r: cR }, { l: vertical.cL, r: vertical.cR }, lookC, !!look?.c), [vertical.cR, look?.c]); // eslint-disable-line react-hooks/exhaustive-deps
+  const kcKey = JSON.stringify(kitColors ?? {});
+  const dressP = useMemo(() => crewDress(4, kitColors ?? {}), [kcKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  const dressC = useMemo(() => crewDress(9, kitColors ?? {}), [kcKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  const shieldDepth = DECK.cz + DECK.B * sAt(1.12) - (PANEL_Z - 0.06);
   return (
     <group position={[0, s.dy, 0]} quaternion={s.quat}>
-      {/* deck shell (casts shadows, so moonlight only enters through the panes) */}
-      <mesh position={[0, -0.03, 0.1]} material={mats.shell} {...sh}>
-        <boxGeometry args={[W * 2, 0.06, 3.0]} />
+      {/* shell: floor, roof, back wall; the windowed walls are ONE surface with the panes cut out (flush frames) */}
+      <mesh position={[0, -0.03, (DECK.back + DECK.cz + DECK.B) / 2]} material={mats.shell} {...sh}>
+        <boxGeometry args={[DECK.W * 2, 0.06, DECK.cz + DECK.B - DECK.back]} />
       </mesh>
-      <mesh position={[0, 1.86, -0.2]} material={mats.shell} {...sh}>
-        <boxGeometry args={[W * 2, 0.08, 2.2]} />
+      <mesh position={[0, DECK.roof + 0.02, (DECK.back + DECK.cz) / 2]} material={mats.shell} {...sh}>
+        <boxGeometry args={[DECK.W * 2 * sAt(DECK.roof) + 0.02, 0.04, DECK.cz - DECK.back]} />
       </mesh>
+      <mesh position={[0, DECK.roof + 0.02, DECK.cz]} scale={[DECK.W * sAt(DECK.roof) + 0.01, 1, DECK.B * sAt(DECK.roof) + 0.01]} material={mats.shell} {...sh}>
+        <cylinderGeometry args={[1, 1, 0.04, 40]} />
+      </mesh>
+      <mesh position={[0, DECK.roof / 2, DECK.back]} material={mats.shell} {...sh}>
+        <boxGeometry args={[DECK.W * 2, DECK.roof, 0.06]} />
+      </mesh>
+      <mesh geometry={shellGeo.shell} material={mats.shell} {...sh} />
+      <mesh geometry={shellGeo.frame} material={mats.frame} {...sh} />
+      <mesh geometry={shellGeo.glass} material={mats.glass} />
+      {/* side consoles along the walls */}
       {(cutaway ? [-1] : [1, -1]).map((sg) => (
-        <group key={sg}>
-          <mesh position={[sg * W, 0.58, -0.1]} material={mats.shell} {...sh}>
-            <boxGeometry args={[0.06, 1.16, 2.6]} />
-          </mesh>
-          <mesh position={[sg * W, 1.72, -0.4]} material={mats.shell} {...sh}>
-            <boxGeometry args={[0.06, 0.32, 2.0]} />
-          </mesh>
-          <mesh position={[sg * (W - 0.16), 0.66, 0.15]} material={mats.panel} {...sh}>
-            <boxGeometry args={[0.28, 0.1, 1.0]} />
-          </mesh>
-          {/* side window: two panes with thin frames */}
-          {[0.75, 0.42].map((z, i) => (
-            <group key={i} position={[sg * (W - 0.03), 1.4, z]}>
-              {[[0, 0.17, 0.32, 0.022], [0, -0.17, 0.32, 0.022]].map(([x, y, l, w], j) => (
-                <mesh key={j} position={[x, y, 0]} material={mats.frame} {...sh}>
-                  <boxGeometry args={[0.04, w, l]} />
-                </mesh>
-              ))}
-              <mesh position={[0, 0, -0.16]} material={mats.frame} {...sh}>
-                <boxGeometry args={[0.04, 0.36, 0.022]} />
-              </mesh>
-            </group>
-          ))}
-          <mesh position={[sg * W, 1.4, 1.0]} material={mats.shell} {...sh}>
-            <boxGeometry args={[0.06, 0.36, 0.38]} />
-          </mesh>
-          <mesh position={[sg * W, 1.4, 0.0]} material={mats.shell} {...sh}>
-            <boxGeometry args={[0.06, 0.36, 0.56]} />
-          </mesh>
-        </group>
+        <mesh key={sg} position={[sg * (DECK.W - 0.17), 0.64, -0.2]} material={mats.panel} {...sh}>
+          <boxGeometry args={[0.26, 0.08, 1.2]} />
+        </mesh>
       ))}
-      <mesh position={[0, 0.95, -1.35]} material={mats.shell} {...sh}>
-        <boxGeometry args={[W * 2, 1.9, 0.06]} />
+      {/* glare shield: a hood from the panel top forward to the windscreen sill, padded lip at the crew side */}
+      <mesh position={[0, PANEL_Y + 0.25, PANEL_Z - 0.06 + shieldDepth / 2]} material={mats.shield} {...sh}>
+        <boxGeometry args={[PW, 0.04, shieldDepth]} />
       </mesh>
-      {/* nose under the windscreen and the roof between the window rows */}
-      <mesh position={[0, 0.56, 1.18]} material={mats.shell} {...sh}>
-        <boxGeometry args={[W * 2, 1.14, 0.06]} />
+      <mesh position={[0, PANEL_Y + 0.235, PANEL_Z - 0.07]} rotation={[0, 0, Math.PI / 2]} material={mats.cush} {...sh}>
+        <cylinderGeometry args={[0.03, 0.03, PW, 14]} />
       </mesh>
-      <mesh position={[0, 1.13, 1.0]} material={mats.shell} {...sh}>
-        <boxGeometry args={[W * 2, 0.05, 0.4]} />
-      </mesh>
-      <mesh position={[0, 1.74, 0.55]} rotation={[0.5, 0, 0]} material={mats.shell} {...sh}>
-        <boxGeometry args={[W * 2, 0.05, 0.5]} />
-      </mesh>
-      <mesh position={[0, 1.83, 0.2]} material={mats.panel} {...sh}>
-        <boxGeometry args={[0.6, 0.06, 0.6]} />
-      </mesh>
-      {/* windows: glass + thin frames (each pane framed on four sides) */}
-      {WINDOWS.map((p, i) => (
-        <group key={i} position={p.c} rotation={[0, p.yaw, 0]}>
-          <group rotation={[p.pitch, 0, 0]}>
-            <mesh material={mats.glass}>
-              <planeGeometry args={[p.w, p.h]} />
-            </mesh>
-            {[[p.w / 2 + 0.006, 0, 0.012, p.h + 0.024], [-p.w / 2 - 0.006, 0, 0.012, p.h + 0.024], [0, p.h / 2 + 0.006, p.w + 0.024, 0.012], [0, -p.h / 2 - 0.006, p.w + 0.024, 0.012]].map(([x, y, w, h], j) => (
-              <mesh key={j} position={[x, y, -0.006]} material={mats.frame} {...sh}>
-                <boxGeometry args={[w, h, 0.02]} />
-              </mesh>
-            ))}
-          </group>
-        </group>
-      ))}
-      {/* glare shield over the panel, with a padded lip */}
-      <mesh position={[0, 1.1, PANEL_Z - 0.12]} material={mats.panel} {...sh}>
-        <boxGeometry args={[W * 1.9, 0.05, 0.42]} />
-      </mesh>
-      <mesh position={[0, 1.075, PANEL_Z - 0.33]} rotation={[0, 0, Math.PI / 2]} material={mats.cush} {...sh}>
-        <cylinderGeometry args={[0.028, 0.028, W * 1.9, 12]} />
-      </mesh>
-      {/* main instrument panel with gauges */}
+      {/* main instrument panel: recessed dials in bezels, toggles under the engine stack */}
       <group position={[0, PANEL_Y, PANEL_Z]} rotation={[tilt, Math.PI, 0]}>
-        <mesh material={mats.panel} position={[0, 0, 0.022]} {...sh}>
-          <boxGeometry args={[W * 1.9, 0.52, 0.04]} />
+        <mesh material={mats.panel} position={[0, 0.02, 0.022]} {...sh}>
+          <boxGeometry args={[PW, 0.46, 0.04]} />
         </mesh>
         {GAUGES.map((gg, i) => (
-          <group key={i} position={[gg.x, gg.y - 0.03, 0.046]} rotation={[0, 0, (i * 1.37) % 6.28]}>
-            <mesh geometry={geo.gauge} material={mats.gauge} scale={[gg.r, gg.r, 1]} />
-            <mesh geometry={geo.bezel} material={mats.bezel} scale={[gg.r, gg.r, gg.r]} />
+          <group key={i} position={[gg.x, gg.y, 0.043]}>
+            <mesh geometry={geo.gauge} material={mats.gauges[gg.v % 4]} scale={[gg.r, gg.r, 1]} rotation={[0, 0, (i * 1.37) % 6.28]} />
+            <mesh geometry={geo.bezel} material={mats.bezel} scale={[gg.r * 1.06, gg.r * 1.06, gg.r * 0.8]} position={[0, 0, 0.003]} />
           </group>
         ))}
+        {Array.from({ length: 10 }).map((_, i) => (
+          <mesh key={i} position={[-0.2 + i * 0.044, -0.18, 0.055]} rotation={[0.5, 0, 0]} material={mats.switch}>
+            <cylinderGeometry args={[0.004, 0.004, 0.03, 6]} />
+          </mesh>
+        ))}
       </group>
-      {/* centre pedestal with the 8 throttles */}
+      {/* pedestal between the seats and the throttle quadrant (8 engines: 8 levers in slots, T-handles) */}
       <mesh position={[0, 0.36, 0.42]} material={mats.panel} {...sh}>
         <boxGeometry args={[0.36, 0.72, 0.66]} />
       </mesh>
-      <mesh position={[0, throttle.y - 0.03, 0.36]} rotation={[0.2, 0, 0]} material={mats.panel} {...sh}>
-        <boxGeometry args={[0.36, 0.05, 0.5]} />
+      <mesh position={[0, throttle.y - 0.035, throttle.z]} rotation={[0.18, 0, 0]} material={mats.panel} {...sh}>
+        <boxGeometry args={[0.34, 0.04, 0.36]} />
       </mesh>
       {levers.map((l, i) => (
-        <group key={i} position={[l.x, throttle.y, throttle.z]} rotation={[l.a, 0, 0]}>
-          <mesh position={[0, 0.07, 0]} material={mats.metal} {...sh}>
-            <boxGeometry args={[0.012, 0.14, 0.018]} />
+        <group key={i} position={[l.x, throttle.y, throttle.z]}>
+          <mesh position={[0, -0.012, 0]} rotation={[0.18, 0, 0]} material={mats.knob}>
+            <boxGeometry args={[0.012, 0.006, 0.22]} />
           </mesh>
-          <mesh position={[0, 0.145, 0]} rotation={[0, 0, Math.PI / 2]} material={mats.knob} {...sh}>
-            <cylinderGeometry args={[0.016, 0.016, 0.036, 12]} />
-          </mesh>
+          <group rotation={[l.a, 0, 0]}>
+            <mesh geometry={geo.lever} position={[0, 0.07, 0]} material={mats.metal} {...sh} />
+            <mesh position={[0, 0.15, 0]} rotation={[0, 0, Math.PI / 2]} material={mats.knob} {...sh}>
+              <cylinderGeometry args={[0.012, 0.012, 0.034, 12]} />
+            </mesh>
+          </group>
         </group>
       ))}
-      {/* yokes: column to the panel, wheel bar, two horns */}
+      {/* yokes on floor columns, rudder pedals */}
       {[1, -1].map((sg) => (
-        <group key={sg} position={[sg * C.seatX, yoke.y, yoke.z]}>
-          <mesh position={[0, -0.04, 0.25]} rotation={[Math.PI / 2 - 0.2, 0, 0]} material={mats.knob} {...sh}>
-            <cylinderGeometry args={[0.022, 0.026, 0.5, 12]} />
-          </mesh>
-          <mesh material={mats.knob} {...sh}>
-            <boxGeometry args={[yoke.horn * 2, 0.035, 0.035]} />
-          </mesh>
+        <group key={sg}>
+          <group position={hub(sg)}>
+            <Yoke m={mats} sh={sh} />
+          </group>
           {[1, -1].map((h) => (
-            <mesh key={h} position={[h * yoke.horn, 0.05, 0]} rotation={[0, 0, h * 0.12]} material={mats.knob} {...sh}>
-              <capsuleGeometry args={[0.019, 0.09, 4, 10]} />
+            <mesh key={h} position={[sg * C.seatX + h * 0.11, 0.1, 0.66]} rotation={[-0.5, 0, 0]} material={mats.metal} {...sh}>
+              <boxGeometry args={[0.08, 0.2, 0.03]} />
             </mesh>
           ))}
         </group>
       ))}
-      {/* ejection seats: rounded bucket, pan, back, headrest, side panels, harness on the seat */}
+      {/* overhead panel */}
+      <mesh position={[0, DECK.roof - 0.05, 0.25]} material={mats.panel} {...sh}>
+        <boxGeometry args={[0.6, 0.06, 0.6]} />
+      </mesh>
+      {/* ejection seats */}
       {[1, -1].map((sg) => (
         <group key={sg} position={[sg * C.seatX, 0, C.seatZ]}>
           <mesh geometry={geo.bucket} position={[0, 0.2, 0.04]} material={mats.seat} {...sh} />
@@ -2253,27 +2282,24 @@ export const B52Cockpit: React.FC<{ t: number; crew?: boolean; shake?: number; g
           ))}
         </group>
       ))}
-      <Anchor ref={pL} pos={[C.seatX + yoke.horn, yoke.y + 0.1, yoke.z]} />
-      <Anchor ref={pR} pos={[C.seatX - yoke.horn, yoke.y + 0.1, yoke.z]} />
-      <Anchor ref={cL} pos={[-0.05, throttle.y + 0.15, throttle.z - 0.03]} />
-      <Anchor ref={cR} pos={[-C.seatX - yoke.horn, yoke.y + 0.1, yoke.z]} />
+      <Anchor ref={pL} pos={A.pL} />
+      <Anchor ref={pR} pos={A.pR} />
+      <Anchor ref={cL} pos={A.cL} />
+      <Anchor ref={cR} pos={A.cR} />
+      {look?.p ? <Anchor ref={lookP} pos={look.p} /> : null}
+      {look?.c ? <Anchor ref={lookC} pos={look.c} /> : null}
+      {children}
       {crew ? (
         <>
-          <group ref={pg}>
-            <Trooper side="french" seed={4} pos={[C.seatX, 0, C.seatZ + 0.13]} rotY={0} clip="Sitting_Idle_Loop" t={t * 0.6} hat={false} kit={true} pose="table" reach={reachP} dressOpts={SUIT} />
-          </group>
-          <PilotKit groupRef={pg} />
-          <group ref={cg}>
-            <Trooper side="french" seed={9} pos={[-C.seatX, 0, C.seatZ + 0.13]} rotY={0} clip="Sitting_Idle_Loop" t={t * 0.6 + 1.3} hat={false} kit={true} pose="table" reach={reachC} dressOpts={SUIT} />
-          </group>
-          <PilotKit groupRef={cg} />
+          <Trooper side="pavn" seed={4} pos={[C.seatX, 0, C.seatZ + 0.13]} rotY={0} clip="Sitting_Idle_Loop" t={t * 0.6} hat={false} kit={false} dressOpts={dressP} customPose={poseP} />
+          <Trooper side="pavn" seed={9} pos={[-C.seatX, 0, C.seatZ + 0.13]} rotY={0} clip="Sitting_Idle_Loop" t={t * 0.6 + 1.3} hat={false} kit={false} dressOpts={dressC} customPose={poseC} />
         </>
       ) : null}
       {/* dim instrument flood under the glare shield (no red: R4) */}
       {[1, -1].map((sg) => (
-        <pointLight key={sg} position={[sg * 0.5, 1.05, 0.56]} intensity={0.9 * glow} distance={1.6} decay={2} color={C.glow} />
+        <pointLight key={sg} position={[sg * 0.5, 1.02, 0.6]} intensity={0.9 * glow} distance={1.6} decay={2} color={C.glow} />
       ))}
     </group>
   );
 };
-const SUIT = { jacket: COCKPIT.suit, trousers: COCKPIT.suit, collar: true };
+const ROUND = (w: number, h: number, d: number, r: number) => new RoundedBoxGeometry(w, h, d, 3, r);

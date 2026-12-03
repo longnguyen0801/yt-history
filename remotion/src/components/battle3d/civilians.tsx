@@ -961,3 +961,7 @@ export const CivBike: React.FC<{ preset?: CivPreset; seed?: number; pos: V3; rot
     </group>
   );
 };
+
+/** (3/12/2026) front of a dressed figure's outer cloth at (x, y), bind pose (call inside a garment `extras`/`more` hook,
+ *  after the garment): for straps/harnesses laid ON the cloth (b52.tsx flight-deck crew). null if no cloth there. */
+export const clothFront = (o: THREE.Object3D, x: number, y: number) => surfFront(clothSurf(o), /^(spine|clavicle|upperarm)/, x, y);
