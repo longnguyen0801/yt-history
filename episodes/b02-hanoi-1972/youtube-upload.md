@@ -26,7 +26,12 @@ render lại: `remotion/out/thumb-render.sh`). Toàn bộ là 3D của kênh, kh
 **Tag** (19 tag, 315/500 ký tự):
 Linebacker II, Christmas bombing, Operation Linebacker II, B-52, Hanoi 1972, Dien Bien Phu in the air, Eleven Days of Christmas, 12 days and nights, Paris peace talks, Paris Peace Accords, Vietnam War, Vietnam history, SA-2, Kissinger, Le Duc Tho, Nixon, air war history, 3D history documentary, history documentary
 
-## Lịch đăng đề xuất
+## Lịch đăng (chủ kênh chốt 3/12/2026 15:53)
+
+- **Hôm nay 3/12/2026, 20:00 (GMT+7)** = 08:00 ET, 13:00 London. Điều kiện: cả 4 phần qua kiểm tra độc lập và render `high` xong, ghép xong trước 19:00.
+- **Dự phòng (chủ kênh chọn):** nếu 19:00 chưa đủ thì dời sang **20:00 ngày 4/12/2026 (GMT+7)**; không đăng bản chưa qua kiểm tra.
+
+## Lịch đăng đề xuất trước đó (thay bằng mục trên)
 
 - **Thứ Bảy 19/12/2026, 00:00 (GMT+7)** = 12:00 trưa thứ Sáu 18/12 giờ ET (17:00 London, 04:00 19/12 Sydney).
   Đúng **ngày 18/12 ở Mỹ, Anh: tròn 54 năm ngày bắt đầu** (đêm 18/12/1972 giờ Hà Nội), lúc người xem tìm "Christmas bombing",
