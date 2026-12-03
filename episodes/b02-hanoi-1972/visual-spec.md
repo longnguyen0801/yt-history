@@ -357,3 +357,86 @@ rộng gốc**. Đuôi đứng gập được (folding fin) không cần dựng.
   Đêm 26/12 đợt đầu (~22h30) trăng **chưa mọc**: trời tối hơn, chỉ chớp nổ và lửa cháy rọi mây. Không vẽ trăng to quá cỡ thật
   (MOON_1972.scale mặc định 1.6 là cách điệu nhẹ; có thể đặt 1.0).
 - Mây/thời tiết từng đêm: chưa có nguồn từng đêm `[CHƯA KIỂM CHỨNG]`.
+
+## 8. Trang phục dân thường và tự vệ Hà Nội 12/1972 (thêm 3/12/2026, agent nghiên cứu; tra cứu 3/12/2026)
+
+Dùng cho người nền chung chung (R2). **Không dựng người thật nhận ra được**; ảnh dưới đây chỉ để tham chiếu hình khối, màu,
+không dựng lại khuôn mặt trong ảnh. Không tìm được ảnh mở nào chụp **đúng** Hà Nội tháng 12/1972: các ảnh mở gần nhất là
+ảnh quân đội Mỹ ở Hà Nội năm 1973 (đợt trao trả tù binh). Mọi chi tiết bên dưới là V (ảnh, hồi ức) hoặc N (bối cảnh).
+
+### 8.1 Nguồn ảnh mở đã xem (public domain, chính phủ Mỹ: SC, phía Mỹ chụp)
+| Mã | Ảnh | Ngày | Giấy phép | Thấy gì (người nhìn ảnh mô tả, 3/12/2026) |
+|---|---|---|---|---|
+| P1 | "A view of a downtown street in north Vietnam", USAF DF-ST-83-05463, https://commons.wikimedia.org/wiki/File:Vietnam1973.jpg (bản rộng hơn: https://commons.wikimedia.org/wiki/File:Vietnam1973.JPEG) | 1973, **không rõ tháng** | PD (USAF), có cảnh báo quyền nhân thân | Ảnh màu phố Hà Nội, đường ướt, trời xám, cây nửa trụi lá. Nam: áo sơ mi dài tay và quần **xanh ô liu kiểu quân phục** (nhiều người), áo **nâu đất**, áo **xanh đậm/tím than**; **mũ cối** màu ô liu và màu kaki nhạt, không lá ngụy trang, không thấy phù hiệu; một người đội **mũ nồi** xanh đậm. Nữ: **nón lá**, áo sơ mi xanh nhạt, hồng nhạt, áo kẻ ô nâu đỏ, **quần đen**. Chân: **dép quai** (dép nhựa/cao su) và đi chân đất. Xe đạp khung tối màu, **sọt tre to** buộc sau yên. Ụ đất (có thể là hầm, hố) ven đường. Không thấy áo bông dày → có thể ảnh chụp lúc không rét |
+| P2 | "U.S. POWs at Gia Lam Airport awaiting release", TSGT Eddie P. Boaz, NARA 6504309, https://commons.wikimedia.org/wiki/File:DD-ST-99-04423.jpg | 18/2/1973 | PD (chính phủ Mỹ) | Quân nhân Việt Nam: quân phục xanh ô liu, mũ cối ô liu có lỗ thông hơi, mũ mềm có lưỡi trai. Người Việt mặc thường phục ở sau: **áo khoác tối màu, mũ lưỡi trai xám, kính râm**. Có tù binh Mỹ: **không dựng cảnh này** (6.4) |
+| P3 | DD-ST-99-04424, Gia Lâm 1973, https://commons.wikimedia.org/wiki/File:DD-ST-99-04424.jpg | 1973 (cùng đợt) | PD (chính phủ Mỹ) | Đám đông sau rào: nam áo khoác xám, áo kaki, áo ô liu; vài mũ cối, mũ nồi, mũ lưỡi trai; nữ áo len cài khuy (hồng, xanh), áo khoác tối. Màu chung: xám, ô liu, xanh đậm, kaki |
+| P4 | DD-ST-99-04434, Gia Lâm 1973, https://commons.wikimedia.org/wiki/File:DD-ST-99-04434.jpg | 1973 | PD | Trong xe buýt có một người **áo choàng trắng, mũ trắng** (có thể là nhân viên y tế; không có chú thích xác nhận) |
+
+Ghi chú ảnh: P1 là ảnh thường phục tốt nhất tìm được nhưng **không rõ tháng**; P2–P4 là tháng 2–3/1973 (trời còn mát). Không gán
+"12/1972" lên các ảnh này nếu đưa lên màn hình (quy tắc không đặt nhãn sai thời điểm). Ảnh AP (Saigoneer, "Hanoi in 1973",
+https://www.saigoneer.com/hanoi-heritage/25192-photos-black-and-white-photos-depict-a-spirited-hanoi-in-1973 ) và ảnh TTXVN trên báo
+chỉ được **xem để tham khảo**, không đưa lên video.
+
+### 8.2 Thời tiết (để chọn độ dày quần áo)
+- "Ngày 18-12-1972 là 13-11 âm lịch, đã vào tiết đông chí, Hà Nội rét lắm." Anh Chi, "Một chút hồi ức Mười hai ngày đêm B52 Hà Nội",
+  *Nhân Dân* 25/12/2012, https://nhandan.vn/mot-chut-hoi-uc-muoi-hai-ngay-dem-b52-ha-noi-post385362.html (hồi ức, VNDCCH). V.
+- "thời tiết hanh khô, rét ngọt"; "Trời đêm se lạnh"; ngủ hầm dùng "vải mưa trải trên màn cho đỡ lạnh". Trần Văn Thịnh, *Tạp chí Công
+  Thương* 14/12/2022, https://tapchicongthuong.vn/ky-uc-ve-12-ngay-dem-thang-12-1972-101354.htm (như AD36). V.
+- Nhiệt độ chuẩn tháng 12 ở mục 6.1. Kết luận dựng: **đêm lạnh, khô**; người ngoài đường mặc nhiều lớp.
+
+### 8.3 Dân thường: đồ mặc mùa đông
+| Món | Mô tả dựng | Mức | Nguồn | Ghi chú |
+|---|---|---|---|---|
+| Ít quần áo | "nhà nào cũng chỉ có một chiếc chăn bông, mỗi người 2 bộ quần áo" | V | Trần Văn Thịnh, Tạp chí Công Thương 14/12/2022 (trên) | Quần áo cũ, bạc màu, vá; không ai ăn mặc mới, sặc sỡ |
+| Áo bông nam | **Áo bông** (áo trần bông) "màu xanh sĩ lâm to sụ", bạc ở hai vai sau một mùa | V | Đỗ Phấn (họa sĩ, nhà văn Hà Nội), "Sắc màu chớm đông", *Sài Gòn Giải Phóng* 6/12/2015, https://www.sggp.org.vn/sac-mau-chom-dong-139312.html (hồi ức, kể chung "thời chiến", không ghi riêng 1972) | "Xanh sĩ lâm": sắc độ chính xác chưa kiểm; dựng **xanh chàm đậm bạc màu**. Áo phồng, cổ đứng hoặc cổ bẻ, khuy giữa |
+| Áo đại cán cũ | "Rất nhiều đàn ông mặc chiếc áo đại cán của sĩ quan quân đội thải ra cũng bạc màu" | V | Đỗ Phấn, SGGP 2015 | Áo 4 túi kiểu cán bộ, ô liu/kaki bạc. **Không phù hiệu, không quân hàm** |
+| Áo len | "Áo len, sợi tự đan mặc trong áo sơ mi nhuộm xám"; áo trẻ em đan từ len cũ "lốm đốm" | V | Đỗ Phấn, SGGP 2015 | Len tự đan, mặc **bên trong** áo sơ mi hoặc áo khoác; màu xỉn, pha lẫn |
+| Áo khoác | "Áo khoác hầu như không có" | V | Đỗ Phấn, SGGP 2015 | Không dựng áo khoác dạ, áo phao. P2–P3 có vài áo khoác tối, nhưng ở Gia Lâm 1973 (đám đông có cả cán bộ, phóng viên) |
+| Khăn quàng | Khăn quàng cổ cũ (gấp chỗ rách vào trong) | V | Đỗ Phấn, SGGP 2015 | Len hoặc sợi, màu tối |
+| Khăn nữ | "Đàn bà đội chiếc khăn vuông bằng sợi dệt buộc nút dưới cằm" | V | Đỗ Phấn, SGGP 2015 | Dùng cho nữ ban đêm thay nón lá. Màu: nâu, đen, xanh đậm (màu là phương án an toàn, chưa có nguồn) |
+| Màu chung | "Tất cả áo quần một màu cỏ úa, xanh và đen" | V | Đỗ Phấn, SGGP 2015 | Khớp với P1, P3: ô liu, xanh đậm, đen, nâu, kaki, xám. Sơ mi nữ có màu nhạt (xanh nhạt, hồng nhạt, kẻ ô) theo P1 |
+| Quần | Nam: quần ô liu, kaki, xanh đậm; nữ: **quần đen** | V | P1, P3 | Quần ống rộng, dài chấm mắt cá |
+| Nón, mũ | **Mũ cối** (ô liu hoặc kaki nhạt, trơn), **nón lá** (nữ), **mũ nồi** tối màu, mũ lưỡi trai mềm | V | P1, P3 | Đêm lạnh: nữ dùng khăn vuông; nón lá nên dùng cho cảnh ban ngày |
+| Mũ rơm | Mũ rơm dày đan tay để che mảnh bom (học sinh đi học thời chiến) | V | Vũ Công Chiến, *Hà Nội trong tôi* (trích trên Znews 29/12/2023, https://znews.vn/nhip-song-ha-noi-thoi-tem-phieu-post1451629.html ): "hàng ngày mang mũ rơm đến lớp"; VnExpress International 28/12/2022, https://e.vnexpress.net/photo/news/how-hanoians-cope-with-christmas-bombings-of-1972-4553686.html : học sinh đi học "with straw hats" | Thường thấy ở nơi sơ tán, trẻ em; dùng ít trong nội thành |
+| Chân | **Dép quai** (dép nhựa, dép cao su), **chân đất** | V | P1; Trần Văn Thịnh: "chân đi đất dắt xe"; Tiền Phong 16/2/2013 (Dương Phương Vinh, liệt kê đồ bao cấp: "dép cao su, dép nhựa, mũ lá, mũ cối") https://tienphong.vn/van-nghe/611716/An-mac-choi-xem-nghe-doc-mot-thoi-tpp.html | Ít giày. Đêm rét vẫn dép, có thể đi tất (chưa có nguồn) |
+| Xe đạp | Mỗi nhà "1 đến 2 xe đạp"; xe khung tối màu, **sọt tre** sau yên chở đồ | V | Trần Văn Thịnh (trên); P1 | Đạp xe đi sơ tán, đi học, đi làm: khớp AD51 |
+| Khăn tang | Khăn trắng chít đầu (người có tang) | V | Anh Chi, Nhân Dân 2012 ("nhiều mái đầu mang khăn tang"); PLO/Tuổi Trẻ 22/12/2022 (nữ tự vệ "chít khăn tang") | **Nhạy cảm**: chỉ dùng xa, không làm trọng tâm, không đi kèm cảnh xác người |
+
+Mức "Đỗ Phấn": một người viết, hồi ức chung về thời chiến, không riêng tháng 12/1972. Đủ V cho dựng người nền; không đọc thành câu
+khẳng định trong lời bình.
+
+### 8.4 Tự vệ (dân quân tự vệ cơ quan, nhà máy)
+| Món | Mô tả dựng | Mức | Nguồn | Ghi chú |
+|---|---|---|---|---|
+| Ai là tự vệ | Công nhân, nhân viên vừa làm việc chuyên môn "vừa làm tự vệ"; tự vệ cơ quan, xí nghiệp tập bắn máy bay tầm thấp từ 4/1972 | V | Tuyết Lựu, Báo Quốc tế 23/12/2022 (AD47); Viết Thịnh, PLO 22/12/2022, nay ở https://tuoitre.vn/plo/chuyen-ke-nhung-nguoi-quyet-bao-ve-troi-xanh-ha-noi-post713237.html | Nghĩa là **mặc thường phục công nhân** + một vài đồ quân dụng, không phải quân phục đồng bộ |
+| Có cả nữ | Nữ tự vệ trong khẩu đội 14,5 ly ("súng trên vai, sao vuông đầu mũ") | V | PLO 22/12/2022 (lời ông Nguyễn Văn Hùng) | Nữ: áo bông/áo len + khăn hoặc mũ cối |
+| Mũ | **Mũ cối**; tự vệ đeo **sao vuông** trên mũ (khác "sao tròn" của bộ đội) | V (có sao), **hình dạng huy hiệu 1972: `[CHƯA KIỂM CHỨNG]`** | PLO 22/12/2022: "sao vuông đầu mũ", "bộ đội sao tròn" | **Mặc định an toàn: mũ cối trơn, không huy hiệu** (người nền nhìn xa, đỡ sai). Các file huy hiệu dân quân trên Commons là mẫu hiện nay, không dùng cho 1972 |
+| Lá ngụy trang trên mũ | Chưa tìm được nguồn cho tự vệ nội thành Hà Nội 12/1972; P1 không thấy | `[CHƯA KIỂM CHỨNG]` | (đã tìm: báo VN, Commons) | Mặc định: **không lá**, hoặc vòng lưới đơn giản cho khẩu đội ngoài trời. Không làm điểm nhấn |
+| Vũ khí tập thể | Súng máy cao xạ **14,5 ly** (khẩu đội nhà máy, cách nhau 50–70 m; trên nóc nhà C9 Bách khoa 2 khẩu cách nhau ~5 m), có nơi **12,7 ly** | V | PLO 22/12/2022 (AD48); Nguyễn Minh Châu, VOV 12/10/2026, https://vov.vn/quan-su-quoc-phong/viet-nam/trung-doi-phao-phong-khong-tren-noc-nha-c9-dai-hoc-bach-khoa-ha-noi-post1340630.vov ; AD34 (12,7 ly thay 14,5 ly) | Hình khối khẩu đội: xem mô hình súng phòng không riêng |
+| Súng cá nhân | "súng trường bộ binh" của tự vệ | V (có súng trường); **loại súng `[CHƯA KIỂM CHỨNG]`** | PLO 22/12/2022 | Không tìm được nguồn ghi K44, CKC (SKS) hay AK cho tự vệ Hà Nội 12/1972. Wikipedia SKS chỉ nói Trung Quốc làm Type 56 "for North Vietnam" (https://en.wikipedia.org/wiki/SKS ), không nói tự vệ. **Mặc định: súng trường báng gỗ, nòng dài, hình khối chung kiểu CKC, không chi tiết lưỡi lê, không AK**. Đặt dựng cạnh bàn (AD47) hoặc đeo vai |
+| Băng tay | Chưa tìm được nguồn băng tay tự vệ 1972 | `[CHƯA KIỂM CHỨNG]` | — | Mặc định **không băng tay** |
+| Dân phòng | Người dân phòng "giơ cao cờ hiệu" chặn xe | V | Trần Văn Thịnh (AD51) | Cờ hiệu: màu chưa có nguồn, không dùng đỏ (AD51) |
+
+### 8.5 Nhân viên y tế, thợ điện, thợ sửa chữa
+- **Y tế (Bạch Mai, AD49):** áo choàng trắng, mũ vải trắng. P4 có một người mặc vậy nhưng không có chú thích; nguồn chữ (Tiền Phong 2012,
+  bài BS Nguyễn Bá Kinh) **không tả trang phục**. Mức N (áo blouse trắng là trang phục bệnh viện phổ biến) `[CHƯA KIỂM CHỨNG]` cho 12/1972.
+  Dựng: áo trắng **đã bẩn bụi**, mặc ngoài áo bông/áo len (rét), có thể đội mũ cối. Không chữ thập đỏ (chưa có nguồn, và giữ đỏ).
+- **Thợ điện (AD50), thợ sửa đường dây (AD47):** nguồn chỉ kể việc, **không tả quần áo**. Mặc định: quần áo bảo hộ hoặc thường phục
+  màu xanh đậm/ô liu bạc, mũ cối, dây đai leo cột, túi đồ nghề. `[CHƯA KIỂM CHỨNG]` cho đồ bảo hộ cụ thể.
+- **"Đoàn quân áo xanh cùng xe máy"** (Trần Văn Thịnh) là bộ đội, không phải thợ: dùng quân phục ô liu nếu dựng.
+
+### 8.6 Mặc định an toàn cho người dựng (tóm tắt)
+1. Nhiều lớp, cũ, bạc màu: áo bông xanh chàm/ô liu hoặc áo len tự đan trong sơ mi; khăn quàng tối màu.
+2. Bảng màu quần áo: ô liu `#5B5E3C`, xanh chàm đậm `#2F3A4A`, nâu đất `#5A4632`, đen bạc `#2A2826`, kaki `#9A8F6E`, xám `#6E6E68`
+   (mã màu là **chọn để dựng**, không phải đo từ nguồn). Nữ có thể có một chi tiết nhạt (sơ mi xanh nhạt, hồng nhạt). **Không đỏ** trên quần áo.
+3. Mũ cối trơn (ô liu/kaki), mũ nồi, khăn vuông nữ buộc dưới cằm; nón lá chỉ ban ngày.
+4. Dép quai hoặc chân đất; xe đạp khung tối, sọt tre.
+5. Tự vệ: thường phục như trên + mũ cối trơn + súng trường báng gỗ chung; không huy hiệu, không băng tay, không quân hàm.
+6. Mặt người: không chi tiết nhận ra được, không dựng lại người trong ảnh P1–P4.
+
+### 8.7 Còn thiếu
+- Ảnh mở chụp đúng Hà Nội 12/1972: chưa tìm được (Commons "1972 in Hanoi" chỉ có ảnh cầu Long Biên và hồ Hữu Tiệp). Nên tra NARA
+  catalog (RG 330, RG 342) và ảnh CIA Reading Room; ảnh Bundesarchiv (CC BY-SA 3.0 DE) về Hà Nội 1972–73: tìm trên Commons chưa ra.
+- Nguồn phía Việt Nam về trang bị tự vệ: *Lịch sử dân quân tự vệ Hà Nội* hoặc *Lịch sử Bộ Tư lệnh Thủ đô* (loại súng, huy hiệu sao vuông
+  1972, lá ngụy trang); hiện vật Bảo tàng Chiến thắng B-52 (mũ rơm, áo tự vệ). Ảnh TTXVN chỉ xem để mô tả.
+- Tháng chụp của P1 (DF-ST-83-05463): tra bản ghi DVIDS/NARA.
