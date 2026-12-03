@@ -1809,9 +1809,9 @@ export const COCKPIT = {
   seatY: 0.43,
   suit: "#3E4535",
   boots: "#1C1B19",
-  glove: "#1E1D1A",
+  glove: "#141312", // near-black leather (3/12 aircrew QA: a warm dark grey read as skin under strong light)
   harness: "#4A4838",
-  helmet: "#4E5348", // olive-grey, matte
+  helmet: "#40483A", // olive / grey-green, matte (darker: the shell is the brightest surface on the deck)
   visor: "#0C0F14",
   mask: "#4E5248",
   shell: "#26282A",
@@ -1884,14 +1884,33 @@ const GAUGES: { x: number; y: number; r: number; v: number }[] = (() => {
 const Anchor = React.forwardRef<THREE.Group, { pos: V3 }>(({ pos }, ref) => <group ref={ref} position={pos} />);
 Anchor.displayName = "B52CockpitAnchor";
 
-/** 1970s-style hard flight helmet (generic): shell open at the face, centre seam, visor housing over the brow, dark visor
- *  down, ear cups, chin strap; oxygen mask on bayonet straps with a corrugated hose down to the chest. Head-centred frame.
- *  Matte shell (QA r2: glossy helmets clipped to "white lumps" under the shot's brightness lift). */
+/** lower edge of the helmet shell (polar angle from the crown) at azimuth phi (three.js sphere convention, front = +Z at
+ *  phi = PI/2): the brow line across the face opening, dropping down the cheeks to cover the ears, lowest at the back
+ *  where the shell comes down over the nape (HGU-2/P-type: back edge lower than the front) */
+const helmetEdge = (phi: number) => {
+  const d = Math.abs(Math.atan2(Math.sin(phi - Math.PI / 2), Math.cos(phi - Math.PI / 2))); // 0 front .. PI back
+  const sm = (a: number, b: number, x: number) => {
+    const u = Math.min(1, Math.max(0, (x - a) / (b - a)));
+    return u * u * (3 - 2 * u);
+  };
+  return Math.PI * (0.4 + 0.3 * sm(0.9, 1.3, d) + 0.12 * sm(1.7, 2.7, d));
+};
+/** the shell point at (phi, theta): sphere R scaled by S, flaring out below the equator so the skirt stands off the neck */
+const helmetPt = (R: number, S: V3, phi: number, th: number) => {
+  const r = R * (1 + 0.32 * Math.max(0, th - Math.PI * 0.5));
+  return new THREE.Vector3(-Math.cos(phi) * Math.sin(th) * r * S[0], Math.cos(th) * r * S[1], Math.sin(phi) * Math.sin(th) * r * S[2]);
+};
+/** 1970s-style hard flight helmet, HGU-2/P type (generic): one shell open at the face whose back comes down over the
+ *  nape, the whole edge with a rolled rubber trim, centre seam, visor housing over the brow, dark visor down, domed ear-cup
+ *  bulges, chin strap; oxygen mask on bayonet straps with a corrugated hose down to the chest. Head-centred frame.
+ *  Matte shell (QA r2: glossy helmets clipped to "white lumps" under the shot's brightness lift); (3/12 aircrew QA) not a
+ *  plain dome, and the shell rough enough to keep its olive under strong light. */
 const buildHelmet = (kc: KitColors = {}) => {
   const g = new THREE.Group();
   const HC = kc.helmet ?? COCKPIT.helmet;
-  const mH = new THREE.MeshStandardMaterial({ color: HC, roughness: 0.68, side: THREE.DoubleSide });
-  const mH2 = new THREE.MeshStandardMaterial({ color: shade(HC, kc.helmet ? 0.8 : 0.62).getStyle(), roughness: 0.7 });
+  const mH = new THREE.MeshStandardMaterial({ color: HC, roughness: 0.86, side: THREE.DoubleSide });
+  const mH2 = new THREE.MeshStandardMaterial({ color: shade(HC, kc.helmet ? 0.8 : 0.62).getStyle(), roughness: 0.88 });
+  const mT = new THREE.MeshStandardMaterial({ color: "#1C1D1B", roughness: 0.9 }); // rubber edge trim
   const mV = new THREE.MeshStandardMaterial({ color: kc.visor ?? COCKPIT.visor, roughness: 0.28, metalness: 0.35, envMap: reflEnv(), envMapIntensity: 0.6 });
   const mM = new THREE.MeshStandardMaterial({ color: COCKPIT.mask, roughness: 0.7 });
   const mS = new THREE.MeshStandardMaterial({ color: "#2A2A26", roughness: 0.85 });
@@ -1905,8 +1924,35 @@ const buildHelmet = (kc: KitColors = {}) => {
     return o;
   };
   const R = 0.138, S: V3 = [0.96, 1, 1.1];
-  add(new THREE.SphereGeometry(R, 36, 14, 0, Math.PI * 2, 0, Math.PI * 0.4), mH, [0, 0, 0], [0, 0, 0], S); // dome
-  add(new THREE.SphereGeometry(R, 36, 10, Math.PI / 2 + 0.95, Math.PI * 2 - 1.9, Math.PI * 0.4, Math.PI * 0.3), mH, [0, 0, 0], [0, 0, 0], S); // sides + back, face open
+  {
+    // shell: per azimuth column from the crown down to its own edge (no ragged steps), edge rolled with a rubber trim
+    const NU = 72, NV = 22, pos: number[] = [], idx: number[] = [], edge: THREE.Vector3[] = [];
+    for (let i = 0; i <= NU; i++) {
+      const phi = (i / NU) * Math.PI * 2, te = helmetEdge(phi);
+      for (let j = 0; j <= NV; j++) {
+        const p = helmetPt(R, S, phi, (j / NV) * te);
+        pos.push(p.x, p.y, p.z);
+        if (j === NV && i < NU) edge.push(p);
+      }
+    }
+    for (let i = 0; i < NU; i++) for (let j = 0; j < NV; j++) {
+      const a = i * (NV + 1) + j, b = a + NV + 1;
+      idx.push(a, a + 1, b, b, a + 1, b + 1);
+    }
+    const sg = new THREE.BufferGeometry();
+    sg.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    sg.setIndex(idx);
+    sg.computeVertexNormals();
+    add(sg, mH);
+    add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(edge, true), 144, 0.0075, 6, true), mT);
+    // nape: a padded liner band just inside the back of the shell (seen under the rolled edge from behind)
+    const ln: V3[] = [];
+    for (let k = 0; k <= 16; k++) {
+      const phi = -Math.PI / 2 + ((k - 8) / 8) * 1.3, p = helmetPt(R * 0.93, S, phi, helmetEdge(phi) - 0.06);
+      ln.push([p.x, p.y, p.z]);
+    }
+    add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ln.map((v) => new THREE.Vector3(...v))), 32, 0.012, 6, false), mT);
+  }
   const seam = new THREE.TorusGeometry(R + 0.002, 0.004, 5, 40, Math.PI);
   seam.rotateY(Math.PI / 2);
   add(seam, mH2, [0, 0.0, 0], [0, 0, 0], S);
@@ -1917,7 +1963,12 @@ const buildHelmet = (kc: KitColors = {}) => {
   add(vh, mH2, [0, 0.058, 0], [-0.1, 0, 0], [S[0], 0.8, S[2]]);
   for (const sx of [1, -1]) add(new THREE.CylinderGeometry(0.012, 0.012, 0.012, 10), mH2, [sx * 0.118, 0.05, 0.06], [0, 0, Math.PI / 2]);
   add(new THREE.SphereGeometry(R + 0.006, 32, 10, Math.PI / 2 - 0.9, 1.8, Math.PI * 0.36, Math.PI * 0.24), mV, [0, 0, 0], [0, 0, 0], S);
-  for (const sx of [1, -1]) add(new THREE.CylinderGeometry(0.048, 0.05, 0.028, 18), mH2, [sx * 0.128, -0.03, -0.005], [0, 0, Math.PI / 2]);
+  // ear-cup bulges: domed covers standing out of the shell over each ear, with a seam ring
+  for (const sx of [1, -1]) {
+    const ex = helmetPt(R, S, sx > 0 ? Math.PI : 0, Math.PI * 0.62).x;
+    add(new THREE.SphereGeometry(0.05, 22, 12), mH, [ex + sx * 0.004, -0.04, -0.008], [0, 0, 0], [0.42, 1.05, 0.95]);
+    add(new THREE.TorusGeometry(0.049, 0.0045, 6, 26), mH2, [ex + sx * 0.006, -0.04, -0.008], [0, Math.PI / 2, 0], [1.05, 1, 0.95]);
+  }
   const cs = new THREE.TorusGeometry(0.11, 0.006, 6, 24, Math.PI);
   cs.rotateZ(Math.PI);
   add(cs, mS, [0, -0.035, 0.02], [-0.45, 0, 0]);

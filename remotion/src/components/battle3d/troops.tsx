@@ -33,6 +33,32 @@ export const hang = (root: THREE.Object3D, boneName: string, obj: THREE.Object3D
   bone.add(holder);
 };
 
+/** (3/12/2026, Part 3 QA: sage flight suits went white, black gloves went skin-tone under hemi 3–4 x lift 1.4) a matte
+ *  material that keeps its own hue under strong light: the lit colour is pulled towards the albedo's hue at the same
+ *  luminance (a blue sky fill or warm panel glow no longer re-tints it), and the light it reflects is rolled off softly
+ *  once it passes ~1.5x a normal key (at most ~3x its albedo), so dark cloth and leather never wash out to white or tan.
+ *  Scene-linear, before the Stage grade; under normal light (up to ~1.5x) nothing changes. */
+export const HUE_HOLD_GLSL = `{
+  vec3 hhW = vec3(0.2126, 0.7152, 0.0722);
+  float hhA = max(dot(diffuseColor.rgb, hhW), 1e-4);
+  float hhL = dot(outgoingLight, hhW);
+  outgoingLight = max(mix(outgoingLight, diffuseColor.rgb * (hhL / hhA), 0.7), 0.0);
+  float hhX = hhL / (hhA * 2.5);
+  float hhY = hhX < 0.5 ? hhX : 0.5 + 0.5 * (1.0 - exp(-(hhX - 0.5) / 0.5));
+  outgoingLight *= hhY / max(hhX, 1e-5);
+}
+#include <opaque_fragment>`;
+/** make a standard material hold its hue under strong light (see HUE_HOLD_GLSL); chains any existing onBeforeCompile */
+export const holdHue = <M extends THREE.Material>(m: M): M => {
+  const prev = m.onBeforeCompile, key = m.customProgramCacheKey.bind(m);
+  m.onBeforeCompile = (sh, r) => {
+    prev.call(m, sh, r);
+    sh.fragmentShader = sh.fragmentShader.replace("#include <opaque_fragment>", HUE_HOLD_GLSL);
+  };
+  m.customProgramCacheKey = () => key() + "|hold";
+  return m;
+};
+
 // ---------- uniforms: rigid cloth pieces fitted bone-to-bone in the bind pose, so they follow every animation ----------
 const matCache = new Map<string, THREE.MeshStandardMaterial>();
 export const cm = (c: string, rough = 0.95) => {
@@ -432,6 +458,11 @@ export type DressOpts = {
   boots?: string;
   /** (3/12/2026, crew kits) gloves of this colour painted on the hands (a garment cuff still covers the wrist) */
   gloves?: string;
+  /** (3/12/2026, aircrew QA) the neck painted this colour (a dark undershirt / neck layer under the collar), so no bare
+   *  nape shows between a helmet and a collar from any angle */
+  neck?: string;
+  /** (3/12/2026, aircrew QA) the cloth keeps its hue under strong light (HUE_HOLD_GLSL): no white suits, no tan gloves */
+  hold?: boolean;
 };
 export const dress = (o: THREE.Object3D, side: Side, seed: number, smoothBody = false, opts: DressOpts = {}) => {
   const r = rng(seed * 13 + 5);
@@ -447,8 +478,11 @@ export const dress = (o: THREE.Object3D, side: Side, seed: number, smoothBody = 
   const skin = new THREE.Color(SKIN[seed % SKIN.length]);
   const cJ = new THREE.Color(J), cT = new THREE.Color(T), cB = new THREE.Color(U.boots);
   const cG = opts.gloves ? new THREE.Color(opts.gloves) : null;
+  const cN = opts.neck ? new THREE.Color(opts.neck) : null;
+  const hd = cN ? wpos(o, "Head") : null;
   const regionColor = (bone: string): THREE.Color => {
     if (cG && /^(hand|index|middle|pinky|ring|thumb)_/.test(bone)) return cG;
+    if (cN && bone === "neck_01") return cN;
     if (bone === "Head" || bone === "neck_01" || /^(hand|index|middle|pinky|ring|thumb)_/.test(bone)) return skin;
     if (bone.startsWith("lowerarm")) return side === "porter" ? skin : cJ;
     if (bone.startsWith("upperarm") || bone.startsWith("clavicle") || bone.startsWith("spine")) return cJ;
@@ -459,6 +493,8 @@ export const dress = (o: THREE.Object3D, side: Side, seed: number, smoothBody = 
   // garment override by bind-pose position (identity when no garment: default figures unchanged)
   const regionAt = (bone: string, p: THREE.Vector3 | null): THREE.Color => {
     const c = regionColor(bone);
+    // the dark neck layer reaches up the nape and under the jaw (Head-weighted skin behind the chin, below the ears)
+    if (cN && p && hd && bone === "Head" && p.y < hd.y + 0.012 && p.z < hd.z + 0.045) return cN;
     if (!G?.region || !p) return c;
     const def: Region = c === cJ ? "jacket" : c === cT ? "trousers" : /^(foot|ball)/.test(bone) ? "feet" : "skin";
     const rg = G.region(bone, p, def);
@@ -584,7 +620,14 @@ export const dress = (o: THREE.Object3D, side: Side, seed: number, smoothBody = 
             camoOn ? "#include <color_fragment>\nif (vCamo > 0.5) { vec2 cu = vec2(vObj.y, vObj.x + vObj.z * 0.7) * camoScale; /* French TAP 47 lizard: strokes run vertically */ diffuseColor.rgb = texture2D(tCamo, cu).rgb; }" : "#include <color_fragment>",
           );
       };
-      mm.customProgramCacheKey = () => (camoOn ? "cloth-lizard" : quiltOn ? "cloth-quilt" : "cloth");
+      if (opts.hold) {
+        const cloth = mm.onBeforeCompile;
+        mm.onBeforeCompile = (sh, r) => {
+          cloth.call(mm, sh, r);
+          sh.fragmentShader = sh.fragmentShader.replace("#include <opaque_fragment>", HUE_HOLD_GLSL);
+        };
+      }
+      mm.customProgramCacheKey = () => (camoOn ? "cloth-lizard" : quiltOn ? "cloth-quilt" : "cloth") + (opts.hold ? "-hold" : "");
     }
     const mats = Array.isArray(sm.material) ? sm.material : [sm.material];
     for (const mm of mats) {

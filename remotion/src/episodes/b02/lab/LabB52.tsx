@@ -438,6 +438,38 @@ const CockpitShot: React.FC<{ dur: number; view: "ots" | "c01" | "side" | "front
   );
 };
 
+/** Aircrew kit check (shared garment kit + helmet): close views of the pilot round his head, neck and hands. light "soft" =
+ *  the lab cockpit look; "strong" = the old Part 3 r2 settings that washed the kit out (exposure 4.4, hemi 3.5, cool crew
+ *  flood, wrapper brightness 1.4). kit "p3" = Part 3's sourced colours. shot = crewkit-<view>-<light>[-p3]. */
+const P3_KIT = { suit: "#5C6650", helmet: "#ACABA4", visor: "#3C463E" };
+const CrewKit: React.FC<{ dur: number; view: string; light: string; p3: boolean }> = ({ dur, view, light, p3 }) => {
+  const H: V3 = [0.52, 1.32, -0.1];
+  const cams: Record<string, { pos: V3; look: V3; fov: number }> = {
+    back: { pos: [0.5, 1.78, -0.78], look: H, fov: 40 },
+    r34: { pos: [-0.02, 1.5, -0.88], look: H, fov: 40 },
+    side: { pos: [-0.3, 1.36, -0.12], look: H, fov: 42 },
+    front: { pos: [0.48, 1.36, 0.62], look: [0.52, 1.2, -0.1], fov: 46 },
+    hands: { pos: [0.2, 1.3, -0.15], look: [0.55, 0.85, 0.45], fov: 44 },
+  };
+  const c = cams[view] ?? cams.back;
+  const strong = light === "strong";
+  const at = () => ({ pos: new THREE.Vector3(...c.pos), look: new THREE.Vector3(...c.look) });
+  return (
+    <AbsoluteFill style={{ filter: strong ? "brightness(1.4) contrast(0.9)" : undefined }}>
+      <Stage
+        look={lookNight({ near: 0.03, far: 70000, focus: 0.9, aperture: 0.02, exposure: strong ? 4.4 : 2.7, hemi: { sky: "#5A6E96", ground: "#1A2030", intensity: strong ? 3.5 : 0.85 }, ink: 0.12, inkFade: [2, 30], ao: 0.3, bloom: 0.55 })}
+        cam={{ ...STATIC_CAM, fov: c.fov }}
+        dur={dur}
+      >
+        <FollowCam at={at} />
+        <MoonLights at={new THREE.Vector3(0, 1, 0.5)} dir={[-0.35, 0.75, 0.55]} keyI={1.8} rim={0.35} />
+        {strong ? <pointLight position={[0, 1.45, -0.6]} intensity={0.55} distance={2.4} decay={2} color="#AFC0DA" /> : null}
+        <B52Cockpit t={0} shake={0} kitColors={p3 ? P3_KIT : undefined} />
+      </Stage>
+    </AbsoluteFill>
+  );
+};
+
 /** Bank-sign check: a level left turn (towards +X = pilot's left), seen from straight behind. Expect the LEFT wing
  *  (screen left) down. */
 const BankCheck: React.FC<{ dur: number }> = ({ dur }) => {
@@ -471,6 +503,7 @@ export const LabB52: React.FC<{ shot?: string; quality?: "high" | "standard"; /*
   else if (shot === "cockpit-side") body = <CockpitShot dur={Math.min(dur, 150)} view="side" />;
   else if (shot === "cockpit-front") body = <CockpitShot dur={Math.min(dur, 150)} view="front" />;
   else if (shot === "cockpit-c01") body = <CockpitShot dur={Math.min(dur, 150)} view="c01" />;
+  else if (shot.startsWith("crewkit-")) body = <CrewKit dur={dur} view={shot.split("-")[1]} light={shot.split("-")[2] ?? "soft"} p3={shot.endsWith("-p3")} />;
   else if (shot === "tailgun") body = <TailGun dur={dur} />;
   else if (shot === "bankcheck") body = <BankCheck dur={dur} />;
   else body = <Studio az={null} el={14} variant="D" dur={dur} />;

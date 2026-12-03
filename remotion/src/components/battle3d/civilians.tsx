@@ -27,6 +27,8 @@ import {
   attachWorld,
   piece,
   cm,
+  wpos,
+  holdHue,
   torsoZ,
   tubeMesh,
   dullBright,
@@ -90,8 +92,10 @@ const CUTS: Record<"padded" | "paddedW" | "daican" | "sweater" | "coat" | "work"
   utility: { hem: 0.985, cuff: 0.69, padded: 0.38, wide: 1.15 },
 };
 /** USAF crew colours (Part 3 sources-pending-p3-dress D3/D4, chosen for building): sage-green one-piece flying suit,
- *  OG-107 olive-green utilities; black boots; dark flying gloves. No patches, name tags, badges or unit insignia. */
-export const CREW_COLORS = { suit: "#6F7559", utilShirt: "#4C5137", utilTrousers: "#4A4D36", boots: "#1C1A18", gloves: "#1E1D1A", zip: "#3A3C3A", belt: "#2A2A26", buckle: "#6E6A5E" };
+ *  OG-107 olive-green utilities; black boots; dark flying gloves. No patches, name tags, badges or unit insignia.
+ *  (3/12 aircrew QA) gloves near-black leather (a warm dark grey lifted by strong light read as skin); `neck` = the dark
+ *  undershirt layer painted on the aircrew neck under the collar (no bare nape between helmet and collar). */
+export const CREW_COLORS = { suit: "#6F7559", utilShirt: "#4C5137", utilTrousers: "#4A4D36", boots: "#1C1A18", gloves: "#141312", neck: "#24261F", zip: "#3A3C3A", belt: "#2A2A26", buckle: "#6E6A5E" };
 // cloth thickness (m): loose wide trousers; jacket thicker by `padded`, flaring a little towards the hem
 // (owner review 3/12: no "wetsuit") everything stands off the slimmed body: straight loose trousers, boxy jacket, wide sleeves
 const TROUSER_INF = (torso: number, wide = 1) => (0.026 + 0.008 * torso) * wide;
@@ -357,7 +361,8 @@ export const civLook = (preset: CivPreset, seed: number, headgear?: Headgear): C
       break;
     }
     case "aircrew":
-      L = { preset, female: false, jacket: shade(CREW_COLORS.suit, 0.92 + r() * 0.14).getStyle(), trousers: CREW_COLORS.suit, headgear: headgear ?? "bare", cut: CUTS.suit, neck: null };
+      // (3/12 aircrew QA) flying gloves by default (callers may still override `gloves`)
+      L = { preset, female: false, jacket: shade(CREW_COLORS.suit, 0.92 + r() * 0.14).getStyle(), trousers: CREW_COLORS.suit, headgear: headgear ?? "bare", cut: CUTS.suit, neck: null, gloves: CREW_COLORS.gloves };
       L.trousers = L.jacket;
       break;
     case "groundcrew":
@@ -397,6 +402,44 @@ const foldCollar = (o: THREE.Object3D, J: string) => {
   col.position.set(0, 1.47, -0.005);
   attachWorld(o, "spine_03", col);
   for (const sx of [-1, 1]) piece(o, "spine_03", new THREE.BoxGeometry(0.065, 0.055, 0.012), shade(J, 0.9).getStyle(), new THREE.Vector3(sx * 0.04, 1.44, 0.085), [0.35, 0, sx * 0.5]);
+};
+/** flying-suit collar worn up: a band that is low at the throat and high at the nape (open tube, cloth both sides), a
+ *  rolled top edge, and the two collar tips turned down over the chest. Measured from the figure's own neck bones. */
+const suitCollar = (o: THREE.Object3D, J: string) => {
+  const n0 = wpos(o, "neck_01"), hd = wpos(o, "Head");
+  const base = n0 ? n0.y - 0.035 : 1.46;
+  const top = hd ? Math.min(hd.y - 0.005, base + 0.11) : base + 0.09;
+  const cz = n0 ? n0.z - 0.012 : -0.02;
+  const C = shade(J, 0.9).getStyle();
+  // band: per angle a (0 = front), bottom ring r0 at `base`, top ring r1 at a height that rises from the throat to the nape
+  const NA = 40, rows = 5, pos: number[] = [], idx: number[] = [], rim: THREE.Vector3[] = [];
+  for (let i = 0; i <= NA; i++) {
+    const a = (i / NA) * Math.PI * 2, back = (1 - Math.cos(a)) / 2; // 0 front, 1 back
+    const hTop = base + 0.03 + (top - base - 0.03) * Math.pow(back, 0.8);
+    for (let j = 0; j <= rows; j++) {
+      const v = j / rows, y = base + (hTop - base) * v;
+      const r = 0.114 - 0.03 * v; // stands off the suit's neck opening, narrows towards the neck
+      pos.push(Math.sin(a) * r * 1.05, y, cz + Math.cos(a) * r);
+      if (j === rows) rim.push(new THREE.Vector3(Math.sin(a) * r * 1.05, y, cz + Math.cos(a) * r));
+    }
+  }
+  for (let i = 0; i < NA; i++) for (let j = 0; j < rows; j++) {
+    const a = i * (rows + 1) + j, b = a + rows + 1;
+    idx.push(a, b, a + 1, b, b + 1, a + 1);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  const mat = cm(C).clone();
+  mat.side = THREE.DoubleSide;
+  const band = new THREE.Mesh(g, mat);
+  band.castShadow = true;
+  attachWorld(o, "spine_03", band);
+  // rolled top edge (reads as folded cloth at any light) and the turned-down tips at the throat
+  rim.pop();
+  attachWorld(o, "spine_03", new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rim, true), 60, 0.006, 6, true), cm(shade(J, 0.82).getStyle())));
+  for (const sx of [-1, 1]) piece(o, "spine_03", new THREE.BoxGeometry(0.06, 0.05, 0.01), C, new THREE.Vector3(sx * 0.042, base - 0.012, cz + 0.098), [0.45, 0, sx * 0.5]);
 };
 /** wool scarf wound round the neck, one end hanging down the front */
 const neckScarf = (o: THREE.Object3D, c: string) => {
@@ -566,7 +609,9 @@ const zipLine = (o: THREE.Object3D, bone: string, a: THREE.Vector3, b: THREE.Vec
 /** one-piece flying suit: centre zip collar-to-crotch with a pull, turned-down collar, two slanted zip chest pockets,
  *  zip thigh pockets on both legs, pen pocket on the left upper arm. Loose cloth (suitGarment). No insignia. */
 const flyingSuit = (o: THREE.Object3D, surf: Surf, cut: Cut, J: string) => {
-  foldCollar(o, J);
+  // (3/12 aircrew QA: bare nape between helmet and suit) the collar worn turned UP: a stand band round the neck rising
+  // from the suit's neck opening, its tips turned down at the front, with the dark neck layer (DressOpts.neck) inside
+  suitCollar(o, J);
   // centre zip: the placket seam as a zip from the collar to the crotch, plus a pull tab at the top
   const pts: THREE.Vector3[] = [];
   for (let y = 1.45; y >= 0.92; y -= 0.025) pts.push(new THREE.Vector3(0.0, y, frontAt(surf, y, cut) + 0.002));
@@ -698,9 +743,21 @@ export const civDress = (L: CivLook, seed: number, more?: (o: THREE.Object3D, su
       hang(o, "spine_03", g, [0, -0.08, -0.2]);
     }
     more?.(o, surf);
+    // (3/12 aircrew QA) crew pieces (collar, pockets, zips, helmet, harness) keep their hue under strong light like the
+    // cloth itself: own copies of the materials (cm() materials are shared with every other figure)
+    if (crew)
+      o.traverse((m) => {
+        const me = m as THREE.Mesh;
+        if (!me.isMesh || (me as THREE.SkinnedMesh).isSkinnedMesh || me.userData.held) return;
+        const mt = me.material as THREE.Material;
+        if (Array.isArray(mt) || !(mt as THREE.MeshStandardMaterial).isMeshStandardMaterial) return;
+        me.material = holdHue(mt.clone());
+        me.userData.held = true;
+      });
   };
   // the work jacket gets the plain shirt collar + placket of DressOpts.collar
-  if (crew) return { kit, jacket: L.jacket, trousers: L.trousers, boots: CREW_COLORS.boots, gloves: L.gloves, garment: L.cut === CUTS.suit ? suitGarment(L.cut, extras) : garmentOf(L.cut, extras) };
+  // (3/12 aircrew QA) crew cloth holds its hue under strong light; aircrew necks get the dark undershirt layer
+  if (crew) return { kit, jacket: L.jacket, trousers: L.trousers, boots: CREW_COLORS.boots, gloves: L.gloves, neck: L.preset === "aircrew" ? CREW_COLORS.neck : undefined, hold: true, garment: L.cut === CUTS.suit ? suitGarment(L.cut, extras) : garmentOf(L.cut, extras) };
   return { kit, jacket: L.jacket, trousers: L.trousers, collar: L.preset === "worker", gloves: L.gloves, garment: garmentOf(L.cut, extras) };
 };
 
