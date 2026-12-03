@@ -586,6 +586,10 @@ export type CloudDeckProps = {
   density?: number;
   /** moon/sky light on the deck when the camera is BELOW it (night underside ~70 % darker); flashes are not scaled */
   belowK?: number;
+  /** OPTIONAL (Part 3 QA1 fix, 3/12): edge length (m) of the deck plane, default 180000 (old behaviour). Seen from ~10 km the
+   *  default plane ends ~5° below the horizon: a hard straight far edge with a dark band of below-horizon sky above it. Pass
+   *  ~1.2e6 in high views so the deck runs on into the horizon haze. */
+  extent?: number;
 };
 
 /** A broken / overcast deck at `base`..`base + thick`. Parallax-correct from above, below and at a slant. Objects above the
@@ -610,6 +614,7 @@ export const CloudDeck: React.FC<CloudDeckProps> = ({
   flashK = 1,
   density = 1.8,
   belowK = 0.12,
+  extent = 180000,
 }) => {
   const q = useQuality();
   const n = steps ?? (q.name === "high" ? 72 : 56);
@@ -636,12 +641,12 @@ export const CloudDeck: React.FC<CloudDeckProps> = ({
     });
     // square around the camera, finely subdivided: huge triangles interpolate the view ray imprecisely at grazing
     // angles and show their edges as straight seams in the clouds
-    const g = new THREE.PlaneGeometry(180000, 180000, 160, 160);
+    const g = new THREE.PlaneGeometry(extent, extent, 160, 160);
     const o = new THREE.Mesh(g, m);
     o.frustumCulled = false;
     o.renderOrder = 2;
     return fxLayer(o);
-  }, [n]);
+  }, [n, extent]);
   const u = (mesh.material as THREE.ShaderMaterial).uniforms;
   u.uBase.value = base;
   u.uThick.value = thick;
@@ -1010,12 +1015,12 @@ void main(){
 }`;
 const trailFrag = /* glsl */ `
 precision highp float;
-uniform sampler2D uNoise; uniform vec3 uCol, uMoonC, uMoonD, uAmb; uniform float uLife, uOnset, uOpacity, uSeed;
+uniform sampler2D uNoise; uniform vec3 uCol, uMoonC, uMoonD, uAmb; uniform float uLife, uOnset, uOpacity, uSeed, uGrain;
 varying float vSide; varying float vAge; varying float vDist; varying float vThin; varying vec3 vW;
 void main(){
   float across = exp(-vSide * vSide * 2.6);
-  float n = texture2D(uNoise, vec2(vDist / 260.0 + uSeed, vSide * 0.18 + vAge * 0.004)).r;
-  float n2 = texture2D(uNoise, vec2(vDist / 70.0 - uSeed, vSide * 0.4)).g;
+  float n = texture2D(uNoise, vec2(vDist / (260.0 * uGrain) + uSeed, vSide * 0.18 + vAge * 0.004)).r;
+  float n2 = texture2D(uNoise, vec2(vDist / (70.0 * uGrain) - uSeed, vSide * 0.4)).g;
   float puff = mix(0.8 + 0.4 * n2, 0.25 + 1.2 * n * (0.6 + 0.8 * n2), smoothstep(0.0, 6.0, vAge));
   float born = smoothstep(0.0, uOnset, vAge);
   float die = 1.0 - smoothstep(uLife * 0.45, uLife, vAge);
@@ -1051,6 +1056,11 @@ export type ContrailProps = {
   color?: string;
   moon?: MoonOpts;
   seed?: number;
+  /** length scale of the puff noise along the trail (default 1). Seen from the ground at 10+ km the 70 m noise reads as a
+   *  checker/rope pattern: use ~8–12 there */
+  grain?: number;
+  /** render order (default 5 = over a CloudDeck). Below a deck seen from the ground use 1 so the deck covers the trail */
+  order?: number;
 };
 
 /** Persistent contrail ribbons (one per offset) as camera-facing strips. Pure function of t. */
@@ -1070,6 +1080,8 @@ export const Contrail: React.FC<ContrailProps> = ({
   color = "#E6EAF2",
   moon = MOON_1972,
   seed = 1,
+  grain = 1,
+  order = 5,
 }) => {
   const H = useRenderH();
   const maxS = Math.ceil(life / dt) + 2;
@@ -1096,7 +1108,7 @@ export const Contrail: React.FC<ContrailProps> = ({
       uniforms: {
         uH: { value: H }, uNoise: { value: noiseTex() }, uCol: { value: new THREE.Color() }, uMoonC: { value: new THREE.Color() },
         uMoonD: { value: new THREE.Vector3() }, uAmb: { value: new THREE.Color() }, uLife: { value: 60 }, uOnset: { value: 0.5 },
-        uOpacity: { value: 0.5 }, uSeed: { value: 0 },
+        uOpacity: { value: 0.5 }, uSeed: { value: 0 }, uGrain: { value: 1 },
       },
     });
     const o = new THREE.Mesh(g, m);
@@ -1113,6 +1125,8 @@ export const Contrail: React.FC<ContrailProps> = ({
   u.uOnset.value = onset;
   u.uOpacity.value = opacity;
   u.uSeed.value = seed * 0.137;
+  u.uGrain.value = grain;
+  obj.renderOrder = order;
   // build samples: emission times from newest (t) back to t - life, aligned to a fixed grid so the trail does not crawl
   const g = obj.geometry;
   const P = g.attributes.position as THREE.BufferAttribute, T = g.attributes.aTan as THREE.BufferAttribute;

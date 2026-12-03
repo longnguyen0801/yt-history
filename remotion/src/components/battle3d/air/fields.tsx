@@ -321,22 +321,37 @@ export type PhuLoFieldsProps = {
   seed?: number;
   /** moonlight on the fields (0 = overcast-dark); 18 Dec 1972 moon ~95 % (visual-spec "Trăng tháng 12/1972") */
   moon?: number;
+  /** draw the field floor (tiled paddy ground, near bunds, water strips). false = the shot brings its own floor (default true) */
+  floor?: boolean;
+  /** December foliage: when set, every tree uses broadleaf model A with this tint (model B's leaves are orange = autumn).
+   *  Default undefined keeps the old A/B mix. */
+  leaf?: string;
+  /** OPTIONAL (Part 3 QA1 fix, 3/12): cap on the bamboo culm scale. The clumps reach ~2.1× and read as walls of cylinders
+   *  at eye level (INBOX 2/12 23:59: keep ≤ 1.2). Default undefined = old behaviour (no cap). */
+  bambooMax?: number;
+  /** OPTIONAL (Part 3 QA1 fix, 3/12): [x, z, r] — bamboo clumps (culms, plumes, undergrowth) whose root is within r of (x, z)
+   *  are left out (a near clump at eye level reads as cylinders whatever its scale). Default undefined = old behaviour. */
+  bambooClear?: [number, number, number];
 };
 
 /** The field set (ground, dike, bunds, village line, horizon glow and smoke, walkers). Put a CloudDeck + NightSkyAir with it. */
-export const PhuLoFields: React.FC<PhuLoFieldsProps> = ({ t, people = false, walkers = PHULO_WALKERS, torches = false, glow = 1, seed = 4, moon = 1 }) => {
+export const PhuLoFields: React.FC<PhuLoFieldsProps> = ({ t, people = false, walkers = PHULO_WALKERS, torches = false, glow = 1, seed = 4, moon = 1, floor = true, leaf, bambooMax, bambooClear }) => {
   const set = useMemo(() => {
     const r = rng(seed * 97 + 1);
     // village lines: bamboo clumps + broadleaf trees + low roofs, at 250–700 m either side and far ahead
     type P = { x: number; y: number; z: number; s: number; ry: number; rx?: number; rz?: number };
-    const bamboo: P[] = [], trees: P[] = [], bananas: P[] = [], bushes: P[] = [], plumes: (P & { sv: [number, number, number] })[] = [];
+    const bambooAll: P[] = [], trees: P[] = [], bananas: P[] = [], bushesAll: P[] = [], plumesAll: (P & { sv: [number, number, number] })[] = [];
     const roofs: [number, number, number, number][] = [];
     // a bamboo clump (lũy tre): 7–12 culms from one root, leaning outwards, with undergrowth at the foot
     const clump = (cx: number, cz: number, k = 1) => {
+      // the random sequence is consumed the same way when a clump is cleared, so nothing else moves
+      const cut = bambooClear !== undefined && Math.hypot(cx - bambooClear[0], cz - bambooClear[1]) < bambooClear[2];
+      const bamboo: P[] = cut ? [] : bambooAll, bushes: P[] = cut ? [] : bushesAll, plumes: (P & { sv: [number, number, number] })[] = cut ? [] : plumesAll;
       const n = 7 + Math.floor(r() * 6);
       for (let i = 0; i < n; i++) {
         const a = r() * Math.PI * 2, d = r() * 1.8 * k, lean = 0.08 + r() * 0.22;
-        bamboo.push({ x: cx + Math.cos(a) * d, y: 0, z: cz + Math.sin(a) * d, s: (0.9 + r() * 0.75) * k, ry: r() * 6, rx: Math.sin(a) * lean, rz: -Math.cos(a) * lean });
+        const sb = (0.9 + r() * 0.75) * k;
+        bamboo.push({ x: cx + Math.cos(a) * d, y: 0, z: cz + Math.sin(a) * d, s: bambooMax === undefined ? sb : Math.min(bambooMax, sb), ry: r() * 6, rx: Math.sin(a) * lean, rz: -Math.cos(a) * lean });
       }
       for (let i = 0; i < 2; i++) bushes.push({ x: cx + (r() - 0.5) * 3, y: 0, z: cz + (r() - 0.5) * 3, s: 1.2 + r() * 1.3, ry: r() * 6 });
       // the culm model has almost no foliage: feathery leaf plumes (leaf-card bush model stretched tall and thin) hang along
@@ -386,8 +401,8 @@ export const PhuLoFields: React.FC<PhuLoFieldsProps> = ({ t, people = false, wal
       const z = -25 - r() * 700, side = r() < 0.5 ? -1 : 1;
       water.push([dikeX(z) + side * (12 + r() * 160), z, 10 + r() * 34, 4 + r() * 12, r() * 0.3]);
     }
-    return { bamboo, trees, bananas, bushes, plumes, roofs, bundPts, water };
-  }, [seed]);
+    return { bamboo: bambooAll, trees, bananas, bushes: bushesAll, plumes: plumesAll, roofs, bundPts, water };
+  }, [seed, bambooMax, bambooClear]);
 
   const groundMat = useMemo(() => {
     const tx = paddyTex().clone();
@@ -448,13 +463,15 @@ export const PhuLoFields: React.FC<PhuLoFieldsProps> = ({ t, people = false, wal
   }
   return (
     <>
-      <mesh rotation-x={-Math.PI / 2} position={[0, -0.02, -1200]} material={groundMat}>
-        <planeGeometry args={[4000, 4000]} />
-      </mesh>
+      {floor ? (
+        <mesh rotation-x={-Math.PI / 2} position={[0, -0.02, -1200]} material={groundMat}>
+          <planeGeometry args={[4000, 4000]} />
+        </mesh>
+      ) : null}
       <primitive object={dike} />
-      <primitive object={bunds} />
+      {floor ? <primitive object={bunds} /> : null}
       <primitive object={roofs} />
-      {moon > 0 &&
+      {floor && moon > 0 &&
         set.water.map(([x, z, w, d, ry], i) => (
           <mesh key={"w" + i} rotation={[-Math.PI / 2, 0, ry]} position={[x, 0.03, z]}>
             <planeGeometry args={[w, d]} />
@@ -465,8 +482,14 @@ export const PhuLoFields: React.FC<PhuLoFieldsProps> = ({ t, people = false, wal
       <Glb file="battle3d/models/banana.glb" points={set.bananas} tint="#5E6A50" />
       <Glb file="battle3d/models/bush.glb" points={set.bushes} tint="#5A6650" />
       <Glb file="battle3d/models/bush.glb" points={set.plumes} tint="#64724F" />
-      <Glb file="battle3d/models/tree_broadleaf_a.glb" points={set.trees.filter((_, i) => i % 2 === 0)} />
-      <Glb file="battle3d/models/tree_broadleaf_b.glb" points={set.trees.filter((_, i) => i % 2 === 1)} />
+      {leaf ? (
+        <Glb file="battle3d/models/tree_broadleaf_a.glb" points={set.trees} tint={leaf} />
+      ) : (
+        <>
+          <Glb file="battle3d/models/tree_broadleaf_a.glb" points={set.trees.filter((_, i) => i % 2 === 0)} />
+          <Glb file="battle3d/models/tree_broadleaf_b.glb" points={set.trees.filter((_, i) => i % 2 === 1)} />
+        </>
+      )}
       {people && walkers.map((w, i) => (
         <DimFigure key={i} w={{ ...w, torch: torches && w.torch }} t={t} dressOpts={dressOpts} />
       ))}
