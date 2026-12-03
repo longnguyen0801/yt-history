@@ -32,7 +32,7 @@ Jamming aircraft flood the radar bands with noise.
 Wild Weasels hunt for the missile radars below.
 
 > dòng 10
-On the ground, the screens fill with that noise. At 6:50 p.m., according to Vietnam's official military history, published in Hanoi, the air-defence command went to its highest alert. At 7:10, a radar company picked out the jamming of B-52s.
+On the ground, the screens fill with that noise. At 6:50 p.m., according to Hanoi's air-defence records, as published by the Party newspaper Nhân Dân, the air-defence command went to its highest alert. At 7:10, a radar company picked out the jamming of B-52s.
 
 > dòng 11
 A radar station chief, Nghiêm Đình Tích, told VnExpress in 2012 how his crew filtered the jamming until three tiny points of light showed through.

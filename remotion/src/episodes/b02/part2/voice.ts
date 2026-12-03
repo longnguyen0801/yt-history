@@ -38,8 +38,8 @@ export const VOICE_JSON = {
    "dur": 3.437
   },
   "10": {
-   "file": "010-05b6a4e739a5.mp3",
-   "dur": 20.016
+   "file": "010-06d066fab38e.mp3",
+   "dur": 20.852
   },
   "11": {
    "file": "011-406bdeb88dae.mp3",

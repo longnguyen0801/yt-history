@@ -12,7 +12,7 @@ export const LINES: Line[] = [
   {"n": 7, "shots": [["chaff-corridor", 3.0]], "text": "F-4s lay corridors of chaff, strips of foil meant to blind radar."},
   {"n": 8, "shots": [["eb66-jam", 3.0]], "text": "Jamming aircraft flood the radar bands with noise."},
   {"n": 9, "shots": [["weasel", 3.0]], "text": "Wild Weasels hunt for the missile radars below."},
-  {"n": 10, "shots": [["scope", 7.0]], "text": "On the ground, the screens fill with that noise. At 6:50 p.m., according to Vietnam's official military history, published in Hanoi, the air-defence command went to its highest alert. At 7:10, a radar company picked out the jamming of B-52s."},
+  {"n": 10, "shots": [["scope", 7.0]], "text": "On the ground, the screens fill with that noise. At 6:50 p.m., according to Hanoi's air-defence records, as published by the Party newspaper Nhân Dân, the air-defence command went to its highest alert. At 7:10, a radar company picked out the jamming of B-52s."},
   {"n": 11, "shots": [["scope2", 5.0]], "text": "A radar station chief, Nghiêm Đình Tích (Nghee-em Ding Tick), told VnExpress in 2012 how his crew filtered the jamming until three tiny points of light showed through."},
   {"n": 12, "shots": [["bellyMoon", 3.0]], "text": "Above the cloud, the moon is nearly full."},
   {"n": 13, "shots": [["roofSiren", 4.0]], "text": "Below it, Hanoi's loudspeakers call people to the shelters.", "sub": "Compatriots, attention! Enemy aircraft thirty kilometres from Hanoi. · typical air-raid announcement, as recalled by Nhân Dân (2022) · our translation"},
