@@ -47,8 +47,8 @@ Linebacker II, Christmas bombing, Operation Linebacker II, B-52, Hanoi 1972, Die
 2. [ ] **Kiểm chứng xong mọi câu** của Phần 1, 3, 4 (fact-checker, balance-reviewer); không còn `[CHƯA KIỂM CHỨNG]` trong bản thu.
 3. [ ] **Chapter:** điền giờ thật sau khi ghép (mục "Mô tả"), chạy skill `yt-chapters` để soát quy tắc YouTube (0:00 đầu tiên, ≥ 3 mục, mỗi mục ≥ 10 s).
 4. [ ] **Phụ đề .en.srt** (mục "Phụ đề"), mở thử bằng trình xem để soát giờ.
-5. [ ] **Ghi công:** cập nhật `assets.csv` cho mọi ảnh tư liệu, nhạc, mô hình 3D của Phần 1, 3, 4; viết lại khối IMAGE CREDITS; lưu `credits-full.md`.
-   Bỏ dòng Poly by Google nếu bản cuối không có cây chuối (mô hình `banana.glb` dùng ở trận địa SA-2).
+5. [x] **Ghi công (3/12/2026):** khối CREDITS đã viết lại từ `assets.csv` và code của cả 4 phần; danh sách đầy đủ ở `credits-full.md`.
+   Còn lại: bổ sung vào `assets.csv` các dòng còn thiếu (xem mục "Việc còn lại" trong `credits-full.md`). Giữ dòng Poly by Google: `banana.glb` nằm trong code trận địa SA-2, ruộng, mục tiêu dùng chung của các phần.
 6. [ ] **Chủ kênh xem lại 3 thumbnail** (và quyết C: "WHO BLINKED?" hay "NIGHT ONE"); thay nền bằng cảnh của phần mới nếu đẹp hơn.
 7. [ ] **Bình luận:** chủ đề nhạy cảm (ném bom, số tổn thất hai bên lệch nhau, Khâm Thiên, Bạch Mai, VNCH). Kiểm duyệt bình luận "Nghiêm ngặt"
    (đã bật từ tập 01); thêm từ khóa chặn cho tập này (vd. từ miệt thị hai phía, "baby killer", "fake numbers", tên lóng chửi người Việt/Mỹ);
@@ -115,12 +115,12 @@ ABOUT THE 3D SCENES
 The 3D scenes are reconstructions, not archive footage: figures are generic and represent no real person; routes are approximate and scale is compressed where marked "not to scale".
 
 CREDITS
-• Map data © OpenStreetMap contributors (ODbL).
-• Relief maps produced using Copernicus WorldDEM-90 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.
+• Photo: Gif-sur-Yvette, southwest of Paris, photographed 2005 ("Gif-sur-yvette-place-eglise"): Thierry, CC BY-SA 3.0 (https://creativecommons.org/licenses/by-sa/3.0/), via https://commons.wikimedia.org/wiki/File:Gif-sur-yvette-place-eglise.jpg
 • 3D model "Banana" by Poly by Google, CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), via https://poly.pizza/m/d0WJSiuOz6o
-[IMAGE CREDITS for archive photos in Parts 1, 3, 4: add from assets.csv (CC BY / BY-SA with author and licence link)]
+• Map data © OpenStreetMap contributors, available under the Open Database License (ODbL): https://www.openstreetmap.org/copyright
+• Terrain and relief maps produced using Copernicus WorldDEM-30 and WorldDEM-90 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.
 
-Public-domain images and CC0 3D models and textures (Quaternius, Poly Haven, Natural Earth) are not listed individually.
+Archive photos from U.S. government sources (White House, NARA, U.S. Air Force, U.S. Navy, U.S. Army) are in the public domain and are captioned on screen; Natural Earth map data and CC0 3D models, textures and lighting (Quaternius, Poly Haven) are not listed individually. Sound effects are our own. A full image list is kept for every video.
 
 The Weaker Hand: how small nations negotiate with superpowers, and sometimes win.
 ```
@@ -134,4 +134,4 @@ Ghi chú mô tả:
   Khi Phần 1, 3, 4 có ảnh tư liệu, cần một danh sách cảnh tương đương (hoặc ghi tay từ `assets.csv`).
 - Nếu Phần 1, 4 có nguồn sơ cấp riêng của VNCH, CPCMLT (outline mục 1, 10), cân nhắc thay nguồn thứ 3 bằng nguồn VNCH
   để mô tả thể hiện nhiều phía hơn; tối đa vẫn 3 dòng.
-- Độ dài khối hiện tại ~2.400 ký tự / 5.000, còn chỗ cho ghi công ảnh tư liệu.
+- Độ dài khối (3/12/2026, sau khi viết khối CREDITS): 2.898 ký tự / 5.000. Không có ký tự < > (YouTube không nhận).
