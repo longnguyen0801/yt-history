@@ -5,7 +5,7 @@ import React, { useMemo } from "react";
 import * as THREE from "three";
 import { AbsoluteFill, useCurrentFrame, useVideoConfig } from "remotion";
 import { useFrame, useThree } from "@react-three/fiber";
-import { Stage, Look, CamKeys, V3 } from "../../../components/battle3d/Stage";
+import { Stage, Look, CamKeys, V3, portraitFov } from "../../../components/battle3d/Stage";
 import { QUALITY } from "../../../components/battle3d/quality";
 import { SpriteCloud, Particle } from "../../../components/battle3d/sprites";
 import { rng } from "../../../components/battle3d/tex";
@@ -127,7 +127,7 @@ const CamCtl: React.FC<{ fn: CamFn }> = ({ fn }) => {
     camera.lookAt(c.look);
     const pc = camera as THREE.PerspectiveCamera;
     if (c.fov) {
-      pc.fov = c.fov;
+      pc.fov = portraitFov(c.fov, pc.aspect);
       pc.updateProjectionMatrix();
     }
   }, 0);

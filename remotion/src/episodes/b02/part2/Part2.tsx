@@ -27,7 +27,7 @@ const SamLabC: React.FC<{ dur: number; shot: string; hAt?: number; vAt?: number;
 const FtrLab: React.FC<{ dur: number; shot: string }> = ({ shot, dur }) => <LabFighters shot={shot} quality={qn(useQuality())} dur={dur} />;
 import { Audio } from "@remotion/media";
 import { staticFile } from "remotion";
-import { layout, MAP_CUES, type Seg } from "./script";
+import { layout, MAP_CUES, type Seg, type CutPlan } from "./script";
 import { ShotHeadOnMig, ShotSplitY, ShotSizeCross, ShotMoonCross, ShotBayBelow, ShotStringWide } from "./shotsP2";
 
 type C = React.FC<{ dur: number }>;
@@ -218,9 +218,10 @@ const IllustrationTag: React.FC = () => {
   );
 };
 
-export const B02Part2: React.FC<{ quality: QualityName; captions?: boolean; only?: string }> = ({ quality, captions = false, only }) => {
+/** `vertical`: rendered inside a 9:16 Short (b02/shorts): the 16:9 corner overlays (altitude ruler, 3D label) are left to the Short. */
+export const B02Part2: React.FC<{ quality: QualityName; captions?: boolean; only?: string; vertical?: boolean; plan?: CutPlan }> = ({ quality, captions = false, only, vertical = false, plan }) => {
   const frame = useCurrentFrame();
-  const { lines, segs, total: TOTAL } = layout(30);
+  const { lines, segs, total: TOTAL } = layout(30, plan);
   const starts: Record<string, number> = {};
   for (const s of segs) if (starts[s.id] === undefined) starts[s.id] = s.from;
   // the SFX cue sheet (demo/sound.tsx) is keyed on the demo's shot ids: map them to the Part 2 shots that replaced them
@@ -278,8 +279,8 @@ export const B02Part2: React.FC<{ quality: QualityName; captions?: boolean; only
                     )}
                   </AbsoluteFill>
                   {s.id.startsWith("map") ? null : <Grain />}
-                  {RULER.includes(s.id) ? <AltRuler /> : null}
-                  {s.offset ? null : <ReconTag tag={def.tag ?? null} />}
+                  {!vertical && RULER.includes(s.id) ? <AltRuler /> : null}
+                  {vertical || s.offset ? null : <ReconTag tag={def.tag ?? null} />}
                   {s.id === "title" ? <DateCard /> : null}
                 </>
               )}

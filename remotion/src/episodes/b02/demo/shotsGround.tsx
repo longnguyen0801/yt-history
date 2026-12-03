@@ -2,7 +2,7 @@
 // a B-52 cockpit (generic crew from behind), and the MiG-21 shots (the fighter builder's lab staging, reused as is).
 import React, { useMemo } from "react";
 import * as THREE from "three";
-import { AbsoluteFill } from "remotion";
+import { AbsoluteFill, useVideoConfig } from "remotion";
 import { CamKeys, Look, Stage, V3 } from "../../../components/battle3d/Stage";
 import { SpriteLightContext } from "../../../components/battle3d/sprites";
 import { nightSkyTex } from "../../../components/battle3d/weather";
@@ -128,7 +128,12 @@ export const ShotSamSlew: React.FC<{ dur: number; v?: number }> = ({ dur, v = 0 
     // 6: launcher from in front and below, the missile nose pointing past the lens into the sky (line 16 "radio commands")
     { from: [P[0] + 8, 4.2, P[2] + 15], to: [P[0] + 7.2, 4.3, P[2] + 13.6], lookFrom: [P[0], 4.0, P[2] + 1], lookTo: [P[0], 4.6, P[2] + 1.5], fov: 40, ease: "inout", sway: 0.2, focus: 15, aperture: 0.03 },
   ];
-  const cam = cams[v % cams.length];
+  // 9:16 Short (b02/shorts): v0 is the cold-open frame; closer and lower so the launcher fills the narrow frame
+  const { width: vw, height: vh } = useVideoConfig();
+  const cam: CamKeys =
+    vh > vw && v === 0
+      ? { from: [P[0] - 14, 7.5, P[2] - 9], to: [P[0] - 12.5, 6.8, P[2] - 7], lookFrom: [P[0], 2.2, P[2] + 3], lookTo: [P[0], 3.2, P[2] + 5], fov: 40, ease: "inout", sway: 0.3, focus: 16, aperture: 0.04 }
+      : cams[v % cams.length];
   // v5 sweeps the radar head (it searches, then holds on the cell); the other views keep the slow scan
   const scan = v === 5 ? -0.6 + 0.9 * smooth(0.2, 2.6, t) : 0.05 + t * 0.03;
   return (

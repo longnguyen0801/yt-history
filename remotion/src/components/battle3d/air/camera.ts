@@ -9,7 +9,7 @@ import React from "react";
 import * as THREE from "three";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useCurrentFrame, useVideoConfig } from "remotion";
-import { CamKeys, V3 } from "../Stage";
+import { CamKeys, V3, portraitFov } from "../Stage";
 import { FlightPath, flightPose } from "./flight";
 
 export type CamPose = { pos: THREE.Vector3; look: THREE.Vector3; fov: number; roll?: number };
@@ -97,7 +97,7 @@ export const poseToCamera = (p: CamPose, cam: THREE.PerspectiveCamera) => {
   cam.up.set(0, 1, 0);
   cam.lookAt(p.look);
   if (p.roll) cam.rotateZ(p.roll);
-  cam.fov = p.fov;
+  cam.fov = portraitFov(p.fov, cam.aspect);
   cam.updateProjectionMatrix();
   cam.updateMatrixWorld();
   return cam;

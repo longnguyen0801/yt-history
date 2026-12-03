@@ -102,7 +102,9 @@ const UNVOICED: Record<number, number> = { 14: 3.5, 28: 3.0, 41: 2.0 };
 export type Seg = { id: string; from: number; dur: number; line: number | string; offset?: number };
 export type LineT = Line & { from: number; dur: number; voiceFrom: number; voiceTo: number; file?: string };
 /** Line lengths from the recorded voice: LEAD + clip + TAIL (unvoiced lines fixed); shots split by their listed seconds. */
-export const layout = (fps = 30) => {
+/** `override`: per-line cut plans that replace PLAN (used by the 9:16 Short; line lengths never change). */
+export type CutPlan = Record<string, [string, number, boolean?][]>;
+export const layout = (fps = 30, override: CutPlan = {}) => {
   let f = 0;
   const lines: LineT[] = [];
   const segs: Seg[] = [];
@@ -111,7 +113,7 @@ export const layout = (fps = 30) => {
     const dur = Math.round((v ? LEAD + v.dur + TAIL : UNVOICED[Number(l.n)] ?? 3) * fps);
     const listed = l.shots.reduce((a, s) => a + s[1], 0);
     let g = f;
-    const plan = PLAN[String(l.n)];
+    const plan = override[String(l.n)] ?? PLAN[String(l.n)];
     if (plan) {
       // explicit cutaways (pacing): [id, until s from the line start, continue the same clip?]
       const firstAt: Record<string, number> = {};

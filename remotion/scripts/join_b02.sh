@@ -29,7 +29,10 @@ for i in 1 2 3 4; do
   af="afade=t=in:st=0:d=$F,afade=t=out:st=$(python3 -c "print(max(0,$d-$F))"):d=$F"
   [ "$i" = 1 ] && af="afade=t=out:st=$(python3 -c "print(max(0,$d-$F))"):d=$F"
   [ "$i" = 4 ] && af="afade=t=in:st=0:d=$F"
-  ffmpeg -v error -y -i "$f" -vf "fps=30,scale=1920:1080:flags=lanczos,format=yuv420p" -c:v libx264 -crf 16 -preset slow \
+  # đã chuẩn bị sẵn (cùng file nguồn, mới hơn nguồn) thì dùng lại: cho phép mã sẵn từng phần khi nó vừa render xong
+  if [ -f "$TMP/p$i.mov" ] && [ "$TMP/p$i.mov" -nt "$f" ] && [ "$(cat "$TMP/p$i.src" 2>/dev/null)" = "$f" ]; then echo "dùng lại p$i"; continue; fi
+  echo "$f" > "$TMP/p$i.src"
+  ffmpeg -v error -y -i "$f" -vf "fps=30,scale=1920:1080:flags=lanczos,format=yuv420p" -c:v libx264 -crf 16 -preset medium \
     -af "aresample=48000,$af" -c:a pcm_s16le "$TMP/p$i.mov"
 done
 printf "file '%s'\n" "$TMP/p1.mov" "$TMP/p2.mov" "$TMP/p3.mov" "$TMP/p4.mov" > "$TMP/list.txt"

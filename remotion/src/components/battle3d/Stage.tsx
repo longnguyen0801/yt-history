@@ -45,6 +45,12 @@ export const activeCam = (cam: CamKeys, frame: number, dur: number): { cam: CamK
   const end = i + 1 < cuts.length ? cuts[i + 1].at : dur;
   return { cam: cuts[i].cam, frame: frame - cuts[i].at, dur: end - cuts[i].at };
 };
+/** Portrait (9:16 Shorts) render of a shot framed for 16:9: three.js keeps the VERTICAL fov, so a portrait canvas would keep only
+ *  ~1/3 of the intended width and lose off-centre subjects. Widen the vertical fov (tan × 1.8) so a portrait frame keeps ~57% of
+ *  the 16:9 width. Landscape canvases (aspect ≥ 1) are unchanged. */
+export const portraitFov = (fov: number, aspect: number) =>
+  aspect >= 1 ? fov : (2 * Math.atan(Math.tan((fov * Math.PI) / 360) * 1.8) * 180) / Math.PI;
+
 export type Look = {
   sky?: THREE.Texture;
   bg?: string;
@@ -372,7 +378,7 @@ function Rig({ cam, dur, look, shake }: { cam: CamKeys; dur: number; look: Look;
     camera.position.copy(p.pos);
     camera.lookAt(p.look);
     const pc = camera as THREE.PerspectiveCamera;
-    pc.fov = p.fov;
+    pc.fov = portraitFov(p.fov, pc.aspect);
     pc.near = look.near ?? 0.1;
     pc.far = look.far ?? 400;
     pc.updateProjectionMatrix();
