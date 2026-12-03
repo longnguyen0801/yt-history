@@ -100,10 +100,9 @@ On 8 January 1973 both sides were back at the table. What had the bombing change
 
 CHAPTERS
 0:00 The negotiating table
-[TBD] Night one: 18 December
-[TBD] The same flight path
-[TBD] Back to the table
-(exact timestamps after the final join; more chapters inside each part if they pass YouTube's rules)
+6:00 Night one: 18 December
+12:03 The same flight path
+18:33 Back to the table
 
 MAIN SOURCES
 • Foreign Relations of the United States 1969–1976, vol. IX: Vietnam, October 1972–January 1973 (U.S. Department of State): history.state.gov
