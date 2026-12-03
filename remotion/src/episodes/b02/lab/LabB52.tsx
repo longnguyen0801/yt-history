@@ -1,3 +1,4 @@
+import { useClipDur } from "../../../components/battle3d/quality";
 // Lab scene for the b02 B-52 (owned by the B-52 builder). Props: shot, quality.
 // shots: "turntable" (studio, slow 360°, variant D; "turntable-g" for G), "view-<az>-<el>[-g]" (static studio angle in degrees),
 //        "cell-night", "bombs", "hit", "chaff".
@@ -451,9 +452,9 @@ const BankCheck: React.FC<{ dur: number }> = ({ dur }) => {
   );
 };
 
-export const LabB52: React.FC<{ shot?: string; quality?: "high" | "standard" }> = ({ shot = "turntable", quality = "standard" }) => {
-  const { durationInFrames } = useVideoConfig();
-  const dur = durationInFrames;
+export const LabB52: React.FC<{ shot?: string; quality?: "high" | "standard"; /** clip length (frames); pass it inside a part */ dur?: number }> = ({ shot = "turntable", quality = "standard", dur: durP }) => {
+  const clipDur = useClipDur();
+  const dur = durP ?? clipDur;
   let body: React.ReactNode;
   // view-<az>-<el>[-r<dist>][-z<lookAtZ>][-y<lookAtY>][-b(bay open)][-g]
   const m = /^view-(-?\d+)-(-?\d+)(?:-r(\d+))?(?:-z(-?\d+))?(?:-y(-?\d+))?(-b)?(-g)?$/.exec(shot);

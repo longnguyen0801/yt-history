@@ -1,3 +1,4 @@
+import { ClipDurContext, useClipDur } from "../../../components/battle3d/quality";
 // Lab scene for the b02 fighters (MiG-21MF, F-4E, missiles, guns, afterburners). Props: shot, quality.
 // shots: turntable-mig | turntable-f4 | dogfight | missile | afterburner
 import React, { useMemo } from "react";
@@ -39,7 +40,7 @@ import {
 } from "../../../components/battle3d/air/fighters";
 import { maneuver, ManPose, level, breakTurn, jink, ManStep } from "../../../components/battle3d/air/maneuvers";
 
-type P = { shot?: string; quality?: "high" | "standard" };
+type P = { shot?: string; quality?: "high" | "standard"; /** clip length (frames); pass it inside a part */ dur?: number };
 const Y = new THREE.Vector3(0, 1, 0);
 
 // ---------- sky texture (equirect, also used as the environment map so the metal reflects the right sky) ----------
@@ -198,7 +199,8 @@ const lookAir = (kind: "dusk" | "night", o: Partial<Look> = {}): Look => ({
 // =====================================================================================================================
 const Turntable: React.FC<P & { which: "mig" | "f4" }> = ({ which, quality }) => {
   const frame = useCurrentFrame();
-  const { fps, durationInFrames } = useVideoConfig();
+  const { fps } = useVideoConfig();
+  const durationInFrames = useClipDur();
   const t = frame / fps;
   const ang = (frame / durationInFrames) * Math.PI * 2 + 0.6;
   const s = which === "f4" ? 1.32 : 1;
@@ -271,7 +273,8 @@ const gLoad = (path: FlightPath) => (t: number) => {
 const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
 const Dogfight: React.FC<P> = ({ quality }) => {
   const frame = useCurrentFrame();
-  const { fps, durationInFrames } = useVideoConfig();
+  const { fps } = useVideoConfig();
+  const durationInFrames = useClipDur();
   const t = frame / fps;
   const camFn: CamFn = (tt) => {
     const pm = flightPose(DF.mig, tt, { maxBank: DF.mb });
@@ -344,7 +347,8 @@ const MS = (() => {
 })();
 const MissileShot: React.FC<P> = ({ quality }) => {
   const frame = useCurrentFrame();
-  const { fps, durationInFrames } = useVideoConfig();
+  const { fps } = useVideoConfig();
+  const durationInFrames = useClipDur();
   const t = frame / fps;
   const det = quality === "standard" ? "standard" : "high";
   const camFn: CamFn = (tt) => {
@@ -407,7 +411,8 @@ const AB = {
 };
 const AfterburnerShot: React.FC<P> = ({ quality }) => {
   const frame = useCurrentFrame();
-  const { fps, durationInFrames } = useVideoConfig();
+  const { fps } = useVideoConfig();
+  const durationInFrames = useClipDur();
   const t = frame / fps;
   const det = quality === "standard" ? "standard" : "high";
   const camFn: CamFn = (tt) => {
@@ -510,7 +515,8 @@ const EDGE_LIGHTS: Glow[] = (() => {
 })();
 const TakeoffShot: React.FC<P> = ({ quality }) => {
   const frame = useCurrentFrame();
-  const { fps, durationInFrames } = useVideoConfig();
+  const { fps } = useVideoConfig();
+  const durationInFrames = useClipDur();
   const t = frame / fps;
   const det = quality === "standard" ? "standard" : "high";
   const gy = -MIG21_GROUND_Y;
@@ -575,7 +581,8 @@ const desat = (h: string, k = 0.55) => {
 };
 const SeesCellShot: React.FC<P> = ({ quality }) => {
   const frame = useCurrentFrame();
-  const { fps, durationInFrames } = useVideoConfig();
+  const { fps } = useVideoConfig();
+  const durationInFrames = useClipDur();
   const t = frame / fps;
   const det = quality === "standard" ? "standard" : "high";
   const camFn: CamFn = (tt) => {
@@ -648,7 +655,8 @@ const BRK = (() => {
 })();
 const BreakShot: React.FC<P> = ({ quality }) => {
   const frame = useCurrentFrame();
-  const { fps, durationInFrames } = useVideoConfig();
+  const { fps } = useVideoConfig();
+  const durationInFrames = useClipDur();
   const t = frame / fps;
   const det = quality === "standard" ? "standard" : "high";
   const camFn: CamFn = (tt) => {
@@ -697,7 +705,8 @@ const RC = (() => {
 })();
 const RollChaseShot: React.FC<P> = ({ quality }) => {
   const frame = useCurrentFrame();
-  const { fps, durationInFrames } = useVideoConfig();
+  const { fps } = useVideoConfig();
+  const durationInFrames = useClipDur();
   const t = frame / fps;
   const det = quality === "standard" ? "standard" : "high";
   const camFn: CamFn = (tt) => {
@@ -748,7 +757,8 @@ const HO = (() => {
 })();
 const HeadOnShot: React.FC<P> = ({ quality }) => {
   const frame = useCurrentFrame();
-  const { fps, durationInFrames } = useVideoConfig();
+  const { fps } = useVideoConfig();
+  const durationInFrames = useClipDur();
   const t = frame / fps;
   const det = quality === "standard" ? "standard" : "high";
   const camFn: CamFn = (tt) => {
@@ -797,7 +807,8 @@ const VAP = (() => {
 })();
 const VaporShot: React.FC<P> = ({ quality }) => {
   const frame = useCurrentFrame();
-  const { fps, durationInFrames } = useVideoConfig();
+  const { fps } = useVideoConfig();
+  const durationInFrames = useClipDur();
   const t = frame / fps;
   const det = quality === "standard" ? "standard" : "high";
   const camFn: CamFn = (tt) => {
@@ -838,7 +849,8 @@ const EBJ = (() => {
 })();
 const Eb66Shot: React.FC<P> = ({ quality }) => {
   const frame = useCurrentFrame();
-  const { fps, durationInFrames } = useVideoConfig();
+  const { fps } = useVideoConfig();
+  const durationInFrames = useClipDur();
   const t = frame / fps;
   const camFn: CamFn = (tt) => {
     const p = EBJ.eb.pose(tt);
@@ -877,7 +889,8 @@ const WSL = (() => {
 })();
 const WeaselShot: React.FC<P> = ({ quality }) => {
   const frame = useCurrentFrame();
-  const { fps, durationInFrames } = useVideoConfig();
+  const { fps } = useVideoConfig();
+  const durationInFrames = useClipDur();
   const t = frame / fps;
   const camFn: CamFn = (tt) => {
     // behind and just above the wingman, low over the tops, looking ahead at the lead
@@ -916,7 +929,8 @@ const CHF = (() => {
 })();
 const ChaffShot: React.FC<P> = ({ quality }) => {
   const frame = useCurrentFrame();
-  const { fps, durationInFrames } = useVideoConfig();
+  const { fps } = useVideoConfig();
+  const durationInFrames = useClipDur();
   const t = frame / fps;
   const camFn: CamFn = (tt) => {
     // low and behind: under the corridor, a little behind and below a B-52 entering it
@@ -986,7 +1000,8 @@ const PUR = (() => {
 const nightLook = (o: Partial<Look> = {}) => nightAir({ focus: 40, exposure: 2.1, ...o });
 const PursuitShot: React.FC<P> = ({ quality }) => {
   const frame = useCurrentFrame();
-  const { fps, durationInFrames } = useVideoConfig();
+  const { fps } = useVideoConfig();
+  const durationInFrames = useClipDur();
   const t = frame / fps;
   const det = quality === "standard" ? "standard" : "high";
   const camFn: CamFn = (tt) => {
@@ -1029,7 +1044,8 @@ const REV = (() => {
 })();
 const ReverseShot: React.FC<P> = ({ quality }) => {
   const frame = useCurrentFrame();
-  const { fps, durationInFrames } = useVideoConfig();
+  const { fps } = useVideoConfig();
+  const durationInFrames = useClipDur();
   const t = frame / fps;
   const det = quality === "standard" ? "standard" : "high";
   const camFn: CamFn = (tt) => {
@@ -1085,7 +1101,8 @@ const tailMuzzle = (gi: number) => (tt: number) => {
 };
 const GunnerShot: React.FC<P & { reverse?: boolean }> = ({ quality, reverse }) => {
   const frame = useCurrentFrame();
-  const { fps, durationInFrames } = useVideoConfig();
+  const { fps } = useVideoConfig();
+  const durationInFrames = useClipDur();
   const t = frame / fps;
   const det = quality === "standard" ? "standard" : "high";
   const camFn: CamFn = (tt) => {
@@ -1132,7 +1149,12 @@ const GunnerShot: React.FC<P & { reverse?: boolean }> = ({ quality, reverse }) =
   );
 };
 
-export const LabFighters: React.FC<P> = ({ shot: shot0 = "turntable-mig", quality = "high" }) => {
+export const LabFighters: React.FC<P> = ({ dur, ...p }) => (
+  <ClipDurContext.Provider value={dur ?? null}>
+    <LabFightersInner {...p} />
+  </ClipDurContext.Provider>
+);
+const LabFightersInner: React.FC<P> = ({ shot: shot0 = "turntable-mig", quality = "high" }) => {
   const [shot, opt] = shot0.split(":");
   FTR_HIDE.clear();
   if (opt?.startsWith("hide=")) opt.slice(5).split(",").forEach((x) => FTR_HIDE.add(x));

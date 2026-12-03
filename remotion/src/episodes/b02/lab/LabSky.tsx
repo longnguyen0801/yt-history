@@ -1,3 +1,4 @@
+import { ClipDurContext } from "../../../components/battle3d/quality";
 // Lab scene for the b02 air environment (sky, clouds, Hà Nội, contrails, cameras). Props: shot, quality.
 // Shots: "deck" (3-ship cell at 10.5 km over a sea of night cloud, city glow through gaps), "city" (looking down through
 // broken cloud at Hà Nội: lights, fires, flashes under the clouds), "ground" (rooftop looking up), "contrails" (crossing
@@ -88,7 +89,12 @@ const LIGHTS_SEARCH = (base: number): SearchlightOpts[] => [
   { at: [-2200, 6, -400], az: (t) => 60 + 20 * Math.sin(t * 0.15 + 4), el: (t) => 52 + 12 * Math.sin(t * 0.2 + 3), power: 0.5, cut: base },
 ];
 
-export const LabSky: React.FC<{ shot?: string; quality?: "high" | "standard" }> = ({ shot = "deck", quality = "standard" }) => {
+export const LabSky: React.FC<{ shot?: string; quality?: "high" | "standard"; /** clip length (frames); pass it inside a part */ dur?: number }> = ({ dur, ...p }) => (
+  <ClipDurContext.Provider value={dur ?? null}>
+    <LabSkyInner {...p} />
+  </ClipDurContext.Provider>
+);
+const LabSkyInner: React.FC<{ shot?: string; quality?: "high" | "standard" }> = ({ shot = "deck", quality = "standard" }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const t = frame / fps;

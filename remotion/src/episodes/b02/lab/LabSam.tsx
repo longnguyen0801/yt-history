@@ -1,10 +1,11 @@
+import { ClipDurContext, useClipDur } from "../../../components/battle3d/quality";
 // Lab scene for the b02 SA-2 assets (owner: SAM builder). Props: shot (string), quality.
 // Shots: site (dusk drone overview), launch (night, one launch from ~150 m), salvo (night, 3 launches, wide),
 // trail-up (low camera in a revetment looking up as trails climb into cloud, city glow on the horizon),
 // burst (high altitude: one missile misses and flies on, a second bursts beside a placeholder bomber).
 import React, { useMemo } from "react";
 import * as THREE from "three";
-import { AbsoluteFill, useCurrentFrame, useVideoConfig } from "remotion";
+import { AbsoluteFill, useCurrentFrame } from "remotion";
 import { Stage, CamKeys, Look, V3 } from "../../../components/battle3d/Stage";
 import { QUALITY } from "../../../components/battle3d/quality";
 import { SpriteLightContext } from "../../../components/battle3d/sprites";
@@ -143,7 +144,7 @@ const Bomber: React.FC<{ s: number }> = ({ s }) => {
 
 const Shot: React.FC<{ shot: string; quality: "high" | "standard"; cues?: BeamCues }> = ({ shot, quality, cues }) => {
   const frame = useCurrentFrame();
-  const { durationInFrames: dur } = useVideoConfig();
+  const dur = useClipDur();
   const s = frame / FPS;
   const q = QUALITY[quality];
   const L0 = LAYOUT.launchers[0].pos;
@@ -569,10 +570,12 @@ const MissShot: React.FC<{ side: boolean; s: number; dur: number; q: (typeof QUA
 
 /** `hAt`, `vAt`, `linkAt` (s from the shot start): explain-beams cues for the side-to-side fan, the up-and-down fan and
  *  the dashed command link, so they light on the spoken words. */
-export const LabSam: React.FC<{ shot?: string; quality?: "high" | "standard" } & BeamCues> = ({ shot = "site", quality = "standard", hAt, vAt, linkAt }) => (
-  <AbsoluteFill style={{ background: "#000" }}>
-    <Shot shot={shot} quality={quality} cues={{ hAt, vAt, linkAt }} />
-  </AbsoluteFill>
+export const LabSam: React.FC<{ shot?: string; quality?: "high" | "standard"; /** clip length (frames); pass it inside a part */ dur?: number } & BeamCues> = ({ shot = "site", quality = "standard", hAt, vAt, linkAt, dur }) => (
+  <ClipDurContext.Provider value={dur ?? null}>
+    <AbsoluteFill style={{ background: "#000" }}>
+      <Shot shot={shot} quality={quality} cues={{ hAt, vAt, linkAt }} />
+    </AbsoluteFill>
+  </ClipDurContext.Provider>
 );
 
 // keep the spec reachable from the lab for quick colour checks

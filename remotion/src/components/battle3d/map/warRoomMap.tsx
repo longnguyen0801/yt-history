@@ -1,3 +1,4 @@
+import { useClipDur } from "../quality";
 // ============================================================================================================================
 // WarRoomMap: the shared, detailed war-room map (style B) for b02 (and later air/land episodes in Indochina).
 //
@@ -81,6 +82,9 @@ export type MapLabel = { at: LonLat; text: string; t0?: number; t1?: number; siz
 export type LegendRow = { kind: "line" | "dash" | "glow" | "faint" | "ring" | "target" | "base" | "airstrip" | "rail" | "red" | "area"; text: string; tone?: Tone };
 
 export type WarRoomMapProps = {
+  /** clip length in frames (camera push / route progress). Default: the ClipDur context, else the composition length.
+   *  ALWAYS pass it inside a part (a <Sequence> reports the whole video length). */
+  dur?: number;
   cam?: Extent | MapCam | CamKey[];
   push?: number;
   drift?: [number, number];
@@ -313,7 +317,9 @@ export const WarRoomMap: React.FC<WarRoomMapProps> = (props) => {
     towns = "auto", airfields = "auto", hide = [], rail = true, roads = true, borders = true, names = true, grain = 0.06, fadeIn = 10, footer, extra,
   } = props;
   const frame = useCurrentFrame();
-  const { fps, durationInFrames } = useVideoConfig();
+  const { fps } = useVideoConfig();
+  const clipDur = useClipDur();
+  const durationInFrames = props.dur ?? clipDur; // clip length (a Sequence's whole-video duration froze the push)
   const s = frame / fps;
   const data = useStaticJson<unknown>([
     "battle3d/map/warroom/rasters.json",

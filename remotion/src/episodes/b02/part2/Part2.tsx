@@ -19,12 +19,12 @@ import { LabSam } from "../lab/LabSam";
 import { LabB52 } from "../lab/LabB52";
 import { LabFighters } from "../lab/LabFighters";
 import { ShotRooftop } from "../demo/shotsGround";
-import { useQuality } from "../../../components/battle3d/quality";
+import { useQuality, ClipDurContext } from "../../../components/battle3d/quality";
 const qn = (q: { name: string }) => (q.name === "high" ? "high" : "standard") as "high" | "standard";
-const SkyLab: React.FC<{ dur: number; shot: string }> = ({ shot }) => <LabSky shot={shot} quality={qn(useQuality())} />;
-const B52Lab: React.FC<{ dur: number; shot: string }> = ({ shot }) => <LabB52 shot={shot} quality={qn(useQuality())} />;
-const SamLabC: React.FC<{ dur: number; shot: string; hAt?: number; vAt?: number; linkAt?: number }> = ({ shot, hAt, vAt, linkAt }) => <LabSam shot={shot} quality={qn(useQuality())} hAt={hAt} vAt={vAt} linkAt={linkAt} />;
-const FtrLab: React.FC<{ dur: number; shot: string }> = ({ shot }) => <LabFighters shot={shot} quality={qn(useQuality())} />;
+const SkyLab: React.FC<{ dur: number; shot: string }> = ({ shot, dur }) => <LabSky shot={shot} quality={qn(useQuality())} dur={dur} />;
+const B52Lab: React.FC<{ dur: number; shot: string }> = ({ shot, dur }) => <LabB52 shot={shot} quality={qn(useQuality())} dur={dur} />;
+const SamLabC: React.FC<{ dur: number; shot: string; hAt?: number; vAt?: number; linkAt?: number }> = ({ shot, hAt, vAt, linkAt, dur }) => <LabSam shot={shot} quality={qn(useQuality())} hAt={hAt} vAt={vAt} linkAt={linkAt} dur={dur} />;
+const FtrLab: React.FC<{ dur: number; shot: string }> = ({ shot, dur }) => <LabFighters shot={shot} quality={qn(useQuality())} dur={dur} />;
 import { Audio } from "@remotion/media";
 import { staticFile } from "remotion";
 import { layout, MAP_CUES } from "./script";
@@ -253,10 +253,16 @@ export const B02Part2: React.FC<{ quality: QualityName; captions?: boolean; only
                     {s.offset ? (
                       // continuation of a clip cut away from: its own clock carries on where it left off
                       <Sequence from={-s.offset} layout="none">
-                        <def.C dur={s.dur + s.offset} />
+                        <ClipDurContext.Provider value={s.dur + s.offset}>
+                          <def.C dur={s.dur + s.offset} />
+                        </ClipDurContext.Provider>
                       </Sequence>
                     ) : (
-                      <def.C dur={s.dur} />
+                      // clip length for everything timed by useClipDur() (maps, cards, labs): inside this Sequence
+                      // useVideoConfig().durationInFrames is the whole video
+                      <ClipDurContext.Provider value={s.dur}>
+                        <def.C dur={s.dur} />
+                      </ClipDurContext.Provider>
                     )}
                   </AbsoluteFill>
                   {s.id.startsWith("map") ? null : <Grain />}

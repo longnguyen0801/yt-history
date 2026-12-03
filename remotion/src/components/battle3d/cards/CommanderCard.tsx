@@ -1,3 +1,4 @@
+import { useClipDur } from "../quality";
 // Commander card: archive-dossier title card for one commander (style A/D, cream paper).
 // Same layout and size for every side (balance rule). The photo must be a REAL archive photo with a row in assets.csv
 // and an open licence; without one, the card shows a neutral silhouette slot labelled "photo not yet licensed".
@@ -28,6 +29,8 @@ export type CommanderQuote = {
 };
 
 export type CommanderCardProps = {
+  /** clip length in frames (fade-out, slow push); default ClipDur context / composition length */
+  dur?: number;
   /** e.g. "Việt Minh · Democratic Republic of Vietnam" (neutral words) */
   side: string;
   name: string;
@@ -92,9 +95,11 @@ const SilhouetteSlot: React.FC = () => (
   </div>
 );
 
-export const CommanderCard: React.FC<CommanderCardProps> = ({ side, name, say, rank, role, dates, photo, quote, fileNo }) => {
+export const CommanderCard: React.FC<CommanderCardProps> = ({ side, name, say, rank, role, dates, photo, quote, fileNo, dur }) => {
   const frame = useCurrentFrame();
-  const { durationInFrames, fps } = useVideoConfig();
+  const { fps } = useVideoConfig();
+  const clipDur = useClipDur();
+  const durationInFrames = dur ?? clipDur; // clip length, not the whole video inside a <Sequence>
 
   // in / out
   const fadeIn = interpolate(frame, [0, 10], [0, 1], clampOpt);
