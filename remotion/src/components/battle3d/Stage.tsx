@@ -79,6 +79,11 @@ export type Look = {
   bloomThreshold?: number;
   /** light shafts from the sun through fog and trees, 0..1, default 0.35 */
   godRays?: number;
+  /** (3/12/2026, Part 3 QA r2: stair-step shadow acne on hands and hair under interior lamps) shadow settings Stage gives
+   *  every shadow-casting point/spot light in the scene that still has three.js defaults (bias 0, normalBias 0, 512 px
+   *  map): world-metre depth bias, normal offset and map size. A light whose bias or normalBias you set yourself is left
+   *  alone, as is any light with `userData.keepShadow`. `false` = never touch lamps. */
+  lampShadow?: false | { bias?: number; normalBias?: number; mapSize?: number };
 };
 
 export const LAYER_CHAR = 1; // figures: no world edge pass
@@ -375,6 +380,41 @@ function Rig({ cam, dur, look, shake }: { cam: CamKeys; dur: number; look: Look;
   return null;
 }
 
+/** Sensible shadow defaults for the shots' own lamps (point/spot lights with castShadow). three.js leaves them at bias 0,
+ *  normalBias 0 and a 512 px map: at close range that gives stair-step acne on curved skin (hands, cheeks) and hair.
+ *  Point-light shadows store distance / far, so the depth bias is converted from metres with the light's own far. */
+function LampShadows({ look, q }: { look: Look; q: Quality }) {
+  const { scene } = useThree();
+  const cfg = look.lampShadow;
+  useFrame(() => {
+    if (cfg === false) return;
+    const biasM = cfg?.bias ?? 0.006, nb = cfg?.normalBias ?? 0.012, size = cfg?.mapSize ?? Math.max(1024, q.shadow);
+    scene.traverse((o) => {
+      const l = o as THREE.PointLight | THREE.SpotLight;
+      if (!(l as THREE.PointLight).isPointLight && !(l as THREE.SpotLight).isSpotLight) return;
+      if (!l.castShadow || l.userData.keepShadow || l.userData.lampShadowDone) return;
+      const sh = l.shadow;
+      l.userData.lampShadowDone = true;
+      if (sh.bias !== 0 || sh.normalBias !== 0) return; // set by the shot: keep
+      if ((l as THREE.PointLight).isPointLight) {
+        const far = l.distance || sh.camera.far;
+        sh.bias = -biasM / Math.max(0.5, far);
+      } else {
+        sh.bias = -0.0006;
+      }
+      sh.normalBias = nb;
+      if (sh.mapSize.x <= 512) {
+        sh.mapSize.set(size, size);
+        if (sh.map) {
+          sh.map.dispose();
+          (sh as unknown as { map: THREE.WebGLRenderTarget | null }).map = null;
+        }
+      }
+    });
+  }, -2);
+  return null;
+}
+
 function Lights({ look, q }: { look: Look; q: Quality }) {
   const sun = look.sun ?? { pos: [40, 30, 20] as V3, color: "#FFE2B8", intensity: 2.4, shadow: 40 };
   const hemi = look.hemi ?? { sky: "#E9E2D0", ground: "#3E5C76", intensity: 1.0 };
@@ -475,6 +515,7 @@ export const Stage: React.FC<{ look: Look; cam: CamKeys; dur: number; shake?: (f
       <color attach="background" args={[look.bg ?? look.fog ?? "#D8D2C2"]} />
       {look.sky ? <FollowSky tex={look.sky} r={far * 0.9} /> : null}
       <Lights look={look} q={q} />
+      <LampShadows look={look} q={q} />
       <Rig cam={cam} dur={dur} look={look} shake={shake} />
       <QualityContext.Provider value={q}>{children}</QualityContext.Provider>
       <Pipeline look={look} q={q} />

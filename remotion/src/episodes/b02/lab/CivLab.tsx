@@ -11,9 +11,29 @@ import { Trooper } from "../../../components/battle3d/troops";
 
 const BUN_DRESS = civDress(civLook("woman", 31, "bun"), 31);
 
-type Light = "dusk" | "night" | "noon" | "dawnBack";
+type Light = "dusk" | "night" | "noon" | "dawnBack" | "lamp" | "lampRaw";
 const lookFor = (light: Light): Look =>
-  light === "noon" || light === "dawnBack"
+  light === "lamp" || light === "lampRaw"
+    ? {
+        // interior at night under one shadow-casting lamp (Stage lampShadow check; lampRaw = three.js defaults)
+        bg: "#0E0C0A",
+        fog: "#0E0C0A",
+        fogDensity: 0.02,
+        near: 0.05,
+        far: 200,
+        sun: { pos: [-2, 3, 3], color: "#8090B0", intensity: 0.05, shadow: 6, target: [0, 0.8, 0] },
+        hemi: { sky: "#6A6458", ground: "#5A4E40", intensity: 0.3 },
+        exposure: 2.0,
+        focus: 3,
+        aperture: 0.02,
+        ink: 0.15,
+        inkFade: [3, 20],
+        ao: 0.35,
+        vignette: 0.4,
+        saturation: 0.85,
+        lampShadow: light === "lampRaw" ? false : undefined,
+      }
+    : light === "noon" || light === "dawnBack"
     ? {
         // noon: sun high in front (brim shadow across the face); dawnBack: low sun behind the figures (faces in shade)
         sky: skyTex("#6E86A8", "#B9C2C8", "#D8D2C2"),
@@ -212,9 +232,10 @@ export const CivLab: React.FC<{ shot?: "lineup" | "extras" | "crowd" | "walk" | 
         <Stage look={look} cam={cam} dur={150}>
           <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
             <planeGeometry args={[80, 80]} />
-            <meshStandardMaterial color={light !== "night" ? "#6E604E" : "#3A3630"} roughness={1} />
+            <meshStandardMaterial color={light === "night" || light === "lamp" || light === "lampRaw" ? "#3A3630" : "#6E604E"} roughness={1} />
           </mesh>
           {light === "night" ? <pointLight position={[3, 3.5, 3]} color="#FFB070" intensity={18} distance={14} decay={1.6} /> : null}
+          {light === "lamp" || light === "lampRaw" ? <pointLight position={[0.9, 2.1, 1.6]} color="#FFD49A" intensity={9} distance={6} decay={2} castShadow /> : null}
           {body}
         </Stage>
       </AbsoluteFill>
