@@ -414,8 +414,11 @@ const prismGeo = () => {
 
 // code-drawn textures (nothing to license): stucco wall with stains, clay tile rows
 let wallTexC: THREE.CanvasTexture | null = null;
-const wallTex = () => {
-  if (wallTexC) return wallTexC;
+let wallTexClean: THREE.CanvasTexture | null = null;
+/** `streaks` false (3/12, Part 3 R18 city): same stucco without the dark vertical damp/rain streaks (QA1 "streak walls") */
+const wallTex = (streaks = true) => {
+  if (streaks && wallTexC) return wallTexC;
+  if (!streaks && wallTexClean) return wallTexClean;
   const c = document.createElement("canvas");
   c.width = c.height = 256;
   const g = c.getContext("2d")!;
@@ -429,7 +432,7 @@ const wallTex = () => {
     g.fill();
   }
   // damp streaks from the top, a band of exposed brick at the base
-  for (let i = 0; i < 14; i++) {
+  for (let i = 0; i < (streaks ? 14 : 0); i++) {
     const x = r() * 256, w = 4 + r() * 14;
     const grd = g.createLinearGradient(0, 0, 0, 120 + r() * 120);
     grd.addColorStop(0, "rgba(40,36,30,0.35)");
@@ -438,7 +441,7 @@ const wallTex = () => {
     g.fillRect(x, 0, w, 256);
   }
   // rain stains running down from window sills and the roof edge
-  for (let i = 0; i < 26; i++) {
+  for (let i = 0; i < (streaks ? 26 : 0); i++) {
     const x = r() * 256, y = r() * 200, w = 2 + r() * 8, h = 30 + r() * 90;
     const grd = g.createLinearGradient(0, y, 0, y + h);
     grd.addColorStop(0, "rgba(30,28,22,0.4)");
@@ -451,7 +454,8 @@ const wallTex = () => {
   const t = new THREE.CanvasTexture(c);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.colorSpace = THREE.SRGBColorSpace;
-  wallTexC = t;
+  if (streaks) wallTexC = t;
+  else wallTexClean = t;
   return t;
 };
 let tileTexC: THREE.CanvasTexture | null = null;
@@ -515,6 +519,19 @@ export type GroundViewProps = {
   glbTrees?: boolean;
   /** strength of the dim night fill lights (skylight + distant fire glow) */
   fill?: number;
+  /** (3/12, Part 3 R18 city; defaults keep the old set) rooftop water tanks on the flat roofs (they float over the lower rear
+   *  block in views from above the roofline: QA1 roofsFar) */
+  tanks?: boolean;
+  /** the camera's own roof terrace (parapet, tank, potted plants, laundry line) */
+  terrace?: boolean;
+  /** dark damp/rain streaks in the wall texture */
+  streaks?: boolean;
+  /** the kerosene lamp behind the ajar shutter of the tall house (a lit window: unsourced at night under raids, L7) */
+  lamp?: boolean;
+  /** (3/12, coordinator, Part 3 QA r2 #4 roofsFar2) earthenware water jars on the flat roofs. They now stand on the FRONT
+   *  block's roof only (they used to be scattered over the whole house depth at the front block's height, so over the
+   *  light-well / lower rear block they floated in mid-air and read as metal balls); off with `jars={false}` */
+  jars?: boolean;
 };
 
 type House = { x: number; z: number; w: number; d: number; h: number; kind: "gable" | "flat"; face: number; tone: number };
@@ -578,11 +595,11 @@ const TreeGlbs: React.FC<{ file: string; points: { x: number; y: number; z: numb
 };
 
 /** Hà Nội streets at night for looking up (see the section comment). */
-export const GroundView: React.FC<GroundViewProps> = ({ at = [150, -700], radius = 260, seed = 5, windows = 0.08, events = [], t = 0, glbTrees = true, fill = 1 }) => {
+export const GroundView: React.FC<GroundViewProps> = ({ at = [150, -700], radius = 260, seed = 5, windows = 0.08, events = [], t = 0, glbTrees = true, fill = 1, tanks: tanksOn = true, terrace: terraceOn = true, streaks = true, lamp = true, jars: jarsOn = true }) => {
   const set = useMemo(() => {
     const r = rng(seed * 313 + 1);
     const grp = new THREE.Group();
-    const wallM = new THREE.MeshStandardMaterial({ map: wallTex(), color: "#8A8274", roughness: 0.95 });
+    const wallM = new THREE.MeshStandardMaterial({ map: wallTex(streaks), color: "#8A8274", roughness: 0.95 });
     const roofM = new THREE.MeshStandardMaterial({ map: tileTex(), color: "#B08878", roughness: 0.85 });
     const darkM = new THREE.MeshStandardMaterial({ color: "#2B2924", roughness: 0.95 });
     const woodM = new THREE.MeshStandardMaterial({ color: "#3C4A3E", roughness: 0.9 }); // green-painted shutters
@@ -637,6 +654,7 @@ export const GroundView: React.FC<GroundViewProps> = ({ at = [150, -700], radius
     const rearRoof = new THREE.InstancedMesh(prism, roofM, nB);
     const stairs = new THREE.InstancedMesh(box, wallM, nB);
     let iRB = 0, iRR = 0, iSt = 0;
+    const frontBlock = new Map<House, { cx: number; d: number }>();
     houses.forEach((hh, i) => {
       tone.setRGB(hh.tone, hh.tone * 0.97, hh.tone * 0.92);
       // tube-house massing: a full-height FRONT block on the street, an open light-well, and a lower REAR block
@@ -645,6 +663,7 @@ export const GroundView: React.FC<GroundViewProps> = ({ at = [150, -700], radius
       const fcx = hh.x + hh.face * (hh.d / 2 - df / 2); // front block centre
       const rcx = hh.x - hh.face * (hh.d / 2 - dr / 2); // rear block centre
       const hr = Math.max(3.3, hh.h - 3.3 * (1 + Math.floor(r() * 2)));
+      frontBlock.set(hh, { cx: fcx, d: df });
       put(body, i, [fcx, 0, hh.z], [df, hh.h, hh.w], 0, tone);
       put(rearBody, iRB++, [rcx, 0, hh.z + (r() - 0.5) * 0.3], [dr, hr, hh.w - 0.1], 0, tone);
       // rear block: lean-to tiled roof or flat
@@ -667,7 +686,7 @@ export const GroundView: React.FC<GroundViewProps> = ({ at = [150, -700], radius
         put(parapets, iP++, [x0 + 0.1, hh.h, hh.z], [0.2, 0.9, hh.w], 0, tone);
         put(parapets, iP++, [x1 - 0.1, hh.h, hh.z], [0.2, 0.9, hh.w], 0, tone);
         put(stairs, iSt++, [fcx - hh.face * (df / 2 - 1.3), hh.h, hh.z + (r() - 0.5) * (hh.w - 2.6)], [2.4, 2.5, 2.2], 0, tone);
-        if (r() < 0.5) put(tanks, iT++, [hh.x - hh.face * (hh.d / 2 - 2), hh.h, hh.z + (r() - 0.5) * (hh.w - 1.4)], [1, 1, 1]);
+        if (r() < 0.5 && tanksOn) put(tanks, iT++, [hh.x - hh.face * (hh.d / 2 - 2), hh.h, hh.z + (r() - 0.5) * (hh.w - 1.4)], [1, 1, 1]);
         if (r() < 0.35) {
           // TV / radio antenna: mast with two crossbars (line segments)
           const ax = hh.x + (r() - 0.5) * hh.d * 0.6, az = hh.z + (r() - 0.5) * (hh.w - 1), ah = 3 + r() * 2.5;
@@ -708,10 +727,18 @@ export const GroundView: React.FC<GroundViewProps> = ({ at = [150, -700], radius
       [[0.0, 0], [0.22, 0.02], [0.34, 0.25], [0.38, 0.45], [0.32, 0.68], [0.2, 0.78], [0.21, 0.83], [0.0, 0.83]].map(([x, y]) => new THREE.Vector2(x, y)),
       14,
     );
-    const jarM = new THREE.MeshStandardMaterial({ color: "#4A3A2A", roughness: 0.45, metalness: 0.05 });
-    const jarPts: [number, number, number, number][] = [[-4.5, ROOFTOP_EYE - 1.6, -3.4, 1], [-3.6, ROOFTOP_EYE - 1.6, -3.6, 0.85], [6.6, ROOFTOP_EYE - 1.6, 3.4, 1.1]];
+    // matte enough not to catch the moon as a bright ball from far away (QA: "floating metal spheres")
+    const jarM = new THREE.MeshStandardMaterial({ color: "#4A3A2A", roughness: 0.72, metalness: 0 });
+    const jarPts: [number, number, number, number][] = terraceOn ? [[-4.5, ROOFTOP_EYE - 1.6, -3.4, 1], [-3.6, ROOFTOP_EYE - 1.6, -3.6, 0.85], [6.6, ROOFTOP_EYE - 1.6, 3.4, 1.1]] : [];
     houses.forEach((hh) => {
-      if (hh.kind === "flat" && r() < 0.6) for (let k = 0; k < 1 + Math.floor(r() * 3); k++) jarPts.push([hh.x + (r() - 0.5) * (hh.d - 2), hh.h, hh.z + (r() - 0.5) * (hh.w - 1.2), 0.8 + r() * 0.4]);
+      // same RNG draws as before (the rest of the set is unchanged); x mapped onto the front block's flat roof, inside
+      // the parapet and clear of the stair head
+      const fb = frontBlock.get(hh) ?? { cx: hh.x, d: hh.d };
+      if (hh.kind === "flat" && r() < 0.6)
+        for (let k = 0; k < 1 + Math.floor(r() * 3); k++) {
+          const p: [number, number, number, number] = [fb.cx + hh.face * 0.9 + (r() - 0.5) * Math.max(0.4, fb.d - 5.8), hh.h, hh.z + (r() - 0.5) * (hh.w - 1.2), 0.8 + r() * 0.4];
+          if (jarsOn) jarPts.push(p);
+        }
     });
     const jars = new THREE.InstancedMesh(jarGeo, jarM, jarPts.length);
     jarPts.forEach(([x, y, z, k], i) => put(jars, i, [x, y, z], [k, k, k], r() * 6));
@@ -723,8 +750,9 @@ export const GroundView: React.FC<GroundViewProps> = ({ at = [150, -700], radius
       grp.add(new THREE.LineSegments(ag, new THREE.LineBasicMaterial({ color: "#0A0A09" })));
     }
 
-    // --- the camera's own roof terrace: flat roof, parapet with potted plants, water tank, laundry line
     const roofTop = ROOFTOP_EYE - 1.6;
+    if (terraceOn) {
+    // --- the camera's own roof terrace: flat roof, parapet with potted plants, water tank, laundry line
     const terrace = new THREE.Mesh(box, wallM);
     terrace.scale.set(16, roofTop, 9);
     const floorM = new THREE.Mesh(new THREE.BoxGeometry(16, 0.08, 9).translate(0, roofTop + 0.04, 0), new THREE.MeshStandardMaterial({ color: "#3A3530", roughness: 1 }));
@@ -787,6 +815,7 @@ export const GroundView: React.FC<GroundViewProps> = ({ at = [150, -700], radius
       grp.add(cl);
     }
 
+    }
     // --- poles and sagging wires along each street
     const wirePos: number[] = [];
     const poleGeo = new THREE.CylinderGeometry(0.12, 0.16, 1, 6).translate(0, 0.5, 0);
@@ -881,8 +910,10 @@ export const GroundView: React.FC<GroundViewProps> = ({ at = [150, -700], radius
       balcTop.add(rail);
     }
     grp.add(balcTop);
-    win.push({ p: [tfx - 0.08, ty + 1.75, tall.z + 0.55], size: 0.09, color: new THREE.Color("#FFA040"), intensity: 2.2, minPx: 1.2, core: 0.8 });
-    win.push({ p: [tfx - 0.3, ty + 1.6, tall.z + 0.55], size: 0.6, color: new THREE.Color("#FF8A30"), intensity: 0.05, minPx: 3, core: 0 });
+    if (lamp) {
+      win.push({ p: [tfx - 0.08, ty + 1.75, tall.z + 0.55], size: 0.09, color: new THREE.Color("#FFA040"), intensity: 2.2, minPx: 1.2, core: 0.8 });
+      win.push({ p: [tfx - 0.3, ty + 1.6, tall.z + 0.55], size: 0.6, color: new THREE.Color("#FF8A30"), intensity: 0.05, minPx: 3, core: 0 });
+    }
     for (const im of [body, roofs, eaves, parapets, shutters, balc, rails, tanks, poles, far, farRoof]) {
       im.instanceMatrix.needsUpdate = true;
       if (im.instanceColor) im.instanceColor.needsUpdate = true;
@@ -890,7 +921,7 @@ export const GroundView: React.FC<GroundViewProps> = ({ at = [150, -700], radius
     grp.position.set(at[0], 0, at[1]);
     const bike = { pos: [tfx - 0.65, ty + 0.08, tall.z] as V3 };
     return { grp, win, trees, bike };
-  }, [at, radius, seed, windows]);
+  }, [at, radius, seed, windows, tanksOn, terraceOn, streaks, lamp, jarsOn]);
   // flashes and fires light the set: point lights from the strongest events (two at most)
   const act = activeLights(events, t, 2);
   return (
@@ -924,3 +955,6 @@ export const GroundView: React.FC<GroundViewProps> = ({ at = [150, -700], radius
     </>
   );
 };
+
+// (b02 Part 4) shared for the Ngọc Hà village set in part4/shotsLake.tsx; no behaviour change here
+export { wallTex, tileTex, prismGeo };

@@ -95,6 +95,21 @@ export const LabSky: React.FC<{ shot?: string; quality?: "high" | "standard" }> 
   const q = QUALITY[quality];
   const moon = MOON_1972;
 
+  if (shot === "roofs") {
+    // (3/12 coordinator, Part 3 QA r2 #4 roofsFar2) view from above the roofline across the GroundView set, tanks /
+    // terrace / streaks / lamp OFF: nothing may float over the roofs (jars only on the front blocks' flat roofs)
+    const cam = (tt: number): CamPose => fromGroundLookingAt([150 - 20, 22, -700 + 30], null, tt, { look: [150 + 60, 6, -700 - 90], fov: 48 });
+    return (
+      <AbsoluteFill style={{ background: "#000" }}>
+        <Stage look={{ ...AIR_LOOK({ moon, near: 0.5, far: 120000, exposure: 3.2 }), fog: "#0A0D14", fogDensity: 0.0006, hemi: { sky: "#3A4866", ground: "#14130F", intensity: 1.2 } }} cam={DUMMY} dur={300} quality={q}>
+          <PoseCam pose={cam} shake={0} />
+          <NightSkyAir moon={moon} stars={0.5} cityGlow={0.2} />
+          <GroundView at={[150, -700]} t={t} tanks={false} terrace={false} streaks={false} lamp={false} />
+        </Stage>
+      </AbsoluteFill>
+    );
+  }
+
   if (shot === "ground" || shot === "groundset") {
     const base = 2200;
     const eye: V3 = [150 + 3, ROOFTOP_EYE, -700 + 1];
