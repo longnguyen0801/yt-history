@@ -25,6 +25,8 @@ import { B02Short1, b02Short1Frames } from "./episodes/b02/shorts/B02Short1";
 import { part2Frames } from "./episodes/b02/part2/script";
 import { B02ThumbA, B02ThumbB, B02ThumbC } from "./episodes/b02/Thumbnail";
 import { B03P3Lab } from "./episodes/b03/part3/Lab";
+import { B03Part3 } from "./episodes/b03/part3/Part3";
+import { TOTAL_P3 } from "./episodes/b03/part3/cuts";
 
 export const RemotionRoot: React.FC = () => {
   return (
@@ -156,7 +158,8 @@ export const RemotionRoot: React.FC = () => {
       </Folder>
       {/* Battle series (3D), prototype only: see docs/battle-3d-style.md */}
       <Folder name="Battles3D">
-        <Composition id="B03P3Lab" component={B03P3Lab} durationInFrames={300} fps={30} width={1920} height={1080} defaultProps={{ shot: "river", quality: "standard" as const, dur: 300 }} />
+        <Composition id="B03Part3" component={B03Part3} durationInFrames={TOTAL_P3} fps={30} width={1920} height={1080} defaultProps={{ quality: "standard" as const, only: "" }} />
+        <Composition id="B03P3Lab" component={B03P3Lab} durationInFrames={300} fps={30} width={1920} height={1080} defaultProps={{ shot: "river", quality: "standard" as const, dur: 300 }} calculateMetadata={({ props }) => ({ durationInFrames: props.dur })} />
         <Composition id="DbpProto" component={DbpProto} durationInFrames={DBP_PROTO_FRAMES} fps={30} width={1920} height={1080} defaultProps={{ only: "" }} />
         <Composition id="DbpDemo" component={DbpDemo} durationInFrames={demoFrames()} fps={30} width={1920} height={1080} defaultProps={{ quality: "high" as const, only: "" }} />
         <Composition id="AirLab" component={AirLab} durationInFrames={300} fps={30} width={1920} height={1080} defaultProps={{ part: "b52" as const, shot: "", quality: "standard" as const }} />
