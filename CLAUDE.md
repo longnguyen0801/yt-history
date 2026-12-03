@@ -101,6 +101,7 @@ Kênh lịch sử chiến tranh dễ bị giới hạn quảng cáo, khiếu n�
 - **Biểu tượng, tài liệu tuyên truyền** (cờ, khẩu hiệu, áp phích, phim tuyên truyền của bất kỳ bên nào) luôn đi kèm lời dẫn
   và chú thích bối cảnh, không chiếu trơn.
 - **Nhãn AI:** bật nhãn "altered or synthetic content" khi upload nếu video có cảnh AI trông như thật.
+- **Tên biển và quần đảo trên mọi bản đồ, thẻ, mô tả, phụ đề (chủ kênh chốt 3/12/2026, áp dụng mọi tập):** ghi **"East Sea"** (Biển Đông), **không bao giờ** ghi "South China Sea"; vẽ và ghi **"Hoàng Sa (Vietnam)"**, **"Trường Sa (Vietnam)"**. Đây là quyết định của chủ kênh, đứng trên dòng "không trình bày yêu sách lãnh thổ… như sự thật của một bên" ở mục An toàn kênh (chỉ riêng về tên gọi và hai quần đảo này). Component bản đồ dùng chung `warRoomMap.tsx` đã làm sẵn; soát nhãn này trước khi gửi bản nháp.
 - **Chủ đề nhạy cảm** (chiến tranh biên giới 1979, Biển Đông, Việt Nam Cộng hòa, quan hệ với Nga sau 2022): dễ bị nhiều phía
   report và tấn công bình luận. Chỉ làm khi kênh đã ổn định, fact-checker và balance-reviewer soát kỹ, không trình bày
   yêu sách lãnh thổ đang tranh chấp như sự thật của một bên.
