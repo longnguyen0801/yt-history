@@ -19,6 +19,7 @@ import { CivLab } from "./episodes/b02/lab/CivLab";
 import { AirDemo, airFrames } from "./episodes/b02/demo/AirDemo";
 import { B02Part2 } from "./episodes/b02/part2/Part2";
 import { part2Frames } from "./episodes/b02/part2/script";
+import { B02ThumbA, B02ThumbB, B02ThumbC } from "./episodes/b02/Thumbnail";
 
 export const RemotionRoot: React.FC = () => {
   return (
@@ -133,6 +134,9 @@ export const RemotionRoot: React.FC = () => {
         <Composition id="MapLab" component={MapLab} durationInFrames={300} fps={30} width={1920} height={1080} defaultProps={{ shot: "p2" as const }} />
         <Composition id="AirDemo" component={AirDemo} durationInFrames={airFrames()} fps={30} width={1920} height={1080} defaultProps={{ quality: "high" as const, only: "" }} />
         <Composition id="AirDemoStandard" component={AirDemo} durationInFrames={airFrames()} fps={30} width={1920} height={1080} defaultProps={{ quality: "standard" as const, only: "" }} />
+        <Still id="B02ThumbA" component={B02ThumbA} width={1280} height={720} />
+        <Still id="B02ThumbB" component={B02ThumbB} width={1280} height={720} />
+        <Still id="B02ThumbC" component={B02ThumbC} width={1280} height={720} />
         <Composition id="B02Part2" component={B02Part2} durationInFrames={part2Frames()} fps={30} width={1920} height={1080} defaultProps={{ quality: "high" as const, captions: false, only: "" }} />
         <Composition id="B02Part2Standard" component={B02Part2} durationInFrames={part2Frames()} fps={30} width={1920} height={1080} defaultProps={{ quality: "standard" as const, captions: false, only: "" }} />
         <Composition id="FaceLab" component={FaceLab} durationInFrames={30} fps={30} width={1920} height={1080} defaultProps={{ variant: "" }} />
