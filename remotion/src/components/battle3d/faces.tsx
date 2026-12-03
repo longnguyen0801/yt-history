@@ -467,6 +467,8 @@ const FRAG_LIGHT = /* glsl */ `
 // brim-aware fill (3/12/2026, Part 3 QA r2: faces under helmets / pith-helmet brims rendered black): what the face WOULD
 // receive from the key lights without shadows, minus what it gets; a share fShade of that missing light comes back as
 // bounce. Lit faces: missing = 0, unchanged. Same rule day and night (it follows the scene's own lights).
+// NB: each unrolled loop body sits in its own { } — three.js pastes the body once per light into ONE scope, so a local
+// declared in it broke the whole body shader (figure invisible) as soon as there were 2+ point lights.
 {
   float sk = vHeadW * (1.0 - fHairK) * fShade;
   if (sk > 0.001) {
@@ -475,30 +477,36 @@ const FRAG_LIGHT = /* glsl */ `
     #if NUM_DIR_LIGHTS > 0
     #pragma unroll_loop_start
     for ( int i = 0; i < NUM_DIR_LIGHTS; i ++ ) {
+      {
       unsh += saturate( dot( normal, directionalLights[ i ].direction ) ) * directionalLights[ i ].color;
       full += directionalLights[ i ].color;
+      }
     }
     #pragma unroll_loop_end
     #endif
     #if NUM_POINT_LIGHTS > 0
     #pragma unroll_loop_start
     for ( int i = 0; i < NUM_POINT_LIGHTS; i ++ ) {
+      {
       vec3 lv = pointLights[ i ].position - fPos;
       float ld = length( lv );
       vec3 pc = pointLights[ i ].color * getDistanceAttenuation( ld, pointLights[ i ].distance, pointLights[ i ].decay );
       unsh += saturate( dot( normal, lv / max( ld, 1e-4 ) ) ) * pc;
       full += pc;
+      }
     }
     #pragma unroll_loop_end
     #endif
     #if NUM_SPOT_LIGHTS > 0
     #pragma unroll_loop_start
     for ( int i = 0; i < NUM_SPOT_LIGHTS; i ++ ) {
+      {
       vec3 lv = spotLights[ i ].position - fPos;
       float ld = length( lv );
       vec3 ldir = lv / max( ld, 1e-4 );
       float sa = getSpotAttenuation( spotLights[ i ].coneCos, spotLights[ i ].penumbraCos, dot( ldir, spotLights[ i ].direction ) );
       unsh += saturate( dot( normal, ldir ) ) * spotLights[ i ].color * getDistanceAttenuation( ld, spotLights[ i ].distance, spotLights[ i ].decay ) * sa;
+      }
     }
     #pragma unroll_loop_end
     #endif
@@ -514,7 +522,9 @@ const FRAG_LIGHT = /* glsl */ `
     #if NUM_HEMI_LIGHTS > 0
     #pragma unroll_loop_start
     for ( int i = 0; i < NUM_HEMI_LIGHTS; i ++ ) {
+      {
       amb += hemisphereLights[ i ].skyColor * 0.75 + hemisphereLights[ i ].groundColor * 0.25;
+      }
     }
     #pragma unroll_loop_end
     #endif
