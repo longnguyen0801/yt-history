@@ -520,6 +520,8 @@ export const WarRoomMap: React.FC<WarRoomMapProps> = (props) => {
         {/* country / sea / terrain names */}
         {names
           ? NAMES.map((n, i) => {
+              // b03 (1954): `hide` also drops built-in names by their text, e.g. "NORTH VIETNAM" (optional; default unchanged)
+              if (hide.includes(n.text)) return null;
               const k = ss(n.spans[0] * 0.85, n.spans[0], cam.span) * (1 - ss(n.spans[1], n.spans[1] * 1.15, cam.span));
               if (k <= 0) return null;
               const [x, y] = P(n.at);

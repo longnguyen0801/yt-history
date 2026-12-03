@@ -21,6 +21,7 @@ import { MapLab } from "./episodes/b02/lab/MapLab";
 import { CivLab } from "./episodes/b02/lab/CivLab";
 import { AirDemo, airFrames } from "./episodes/b02/demo/AirDemo";
 import { B02Part2 } from "./episodes/b02/part2/Part2";
+import { P2Lab as B03P2Lab } from "./episodes/b03/part2/P2Lab";
 import { B02Short1, b02Short1Frames } from "./episodes/b02/shorts/B02Short1";
 import { part2Frames } from "./episodes/b02/part2/script";
 import { B02ThumbA, B02ThumbB, B02ThumbC } from "./episodes/b02/Thumbnail";
@@ -182,6 +183,7 @@ export const RemotionRoot: React.FC = () => {
         <Still id="StyleB" component={StyleB} width={1920} height={1080} />
         <Still id="BachDang938" component={BachDang938} width={1920} height={1080} />
       </Folder>
-    </>
+      <Composition id="B03P2Lab" component={B03P2Lab} durationInFrames={600} fps={30} width={1920} height={1080} defaultProps={{ shot: "parallels" }} />
+      </>
   );
 };
