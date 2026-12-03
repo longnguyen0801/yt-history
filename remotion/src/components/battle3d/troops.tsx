@@ -48,6 +48,81 @@ export const HUE_HOLD_GLSL = `{
   outgoingLight *= hhY / max(hhX, 1e-5);
 }
 #include <opaque_fragment>`;
+/** (3/12/2026, suit QA r4) cloth creases + painted pockets, from the bind-pose position vBpos and weights vFold (see
+ *  Garment.folds / Garment.pockets). clothH() = height (m) of the cloth relief; clothTone() = colour multiplier. */
+const CLOTH_FOLD_GLSL = `
+uniform vec4 pkR[4];
+uniform vec4 pkZ[4];
+uniform int pkN;
+uniform vec3 pkZipC;
+varying vec3 vBpos;
+varying vec4 vFold;
+float cfCrease(float u, float lam) { return abs(sin(3.14159265 * u / lam)); } // 0 in the sharp valley, 1 on the round ridge
+float cfSeg(vec2 p, vec2 a, vec2 b) { vec2 pa = p - a, ba = b - a; float h = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0); return length(pa - ba * h); }
+// cloth relief (m) and how deep in a crease we are (0..1), plus pocket paint (tone multiplier, zip mask)
+void clothRelief(out float H, out float crease, out float tone, out float zip) {
+  vec3 p = vBpos;
+  float wob = sin(p.x * 47.0 + p.z * 31.0) * 0.5 + sin(p.x * 83.0 - p.y * 13.0) * 0.3;
+  H = 0.0; crease = 0.0; tone = 1.0; zip = 0.0;
+  // concertina: a few soft horizontal rings, wavy and of uneven strength (back of the knee, above the boots)
+  if (vFold.x > 0.01) {
+    float u = p.y + 0.01 * wob + 0.006 * sin(p.x * 90.0);
+    float c = cfCrease(u, 0.042);
+    float a = vFold.x * clamp(0.35 + 0.65 * sin(p.x * 23.0 + floor(u / 0.042) * 2.1), 0.0, 1.0);
+    H += a * 0.003 * c; crease = max(crease, a * (1.0 - c));
+  }
+  // seat: two or three loose sag folds hanging under the seat, curving down to the crotch
+  if (vFold.y > 0.01) {
+    float u = p.y - 3.2 * p.x * p.x + 0.008 * wob;
+    float c = cfCrease(u, 0.065);
+    float a = vFold.y * clamp(0.3 + 0.7 * sin(p.x * 17.0 + floor(u / 0.065) * 1.7 + 0.8), 0.0, 1.0);
+    H += a * 0.0045 * c; crease = max(crease, a * (1.0 - c));
+  }
+  // crotch / inner thigh: V folds pulling down from the crotch
+  if (vFold.z > 0.01) {
+    float u = p.y - 0.9 * abs(p.x) + 0.006 * wob;
+    float c = cfCrease(u, 0.055);
+    float a = vFold.z * clamp(0.3 + 0.7 * sin(p.y * 41.0 + 1.3), 0.0, 1.0);
+    H += a * 0.004 * c; crease = max(crease, a * (1.0 - c));
+  }
+  if (vFold.w > 0.2) {
+    for (int i = 0; i < 4; i++) {
+      if (i >= pkN) break;
+      vec4 r = pkR[i];
+      if (sign(p.x) != sign(r.x)) continue;
+      vec2 d = abs(p.xy - r.xy) - 0.5 * r.zw; // signed box distance
+      float sd = length(max(d, 0.0)) + min(max(d.x, d.y), 0.0);
+      if (sd > 0.01) continue;
+      float g = smoothstep(0.2, 0.5, vFold.w);
+      float inside = 1.0 - smoothstep(-0.0015, 0.0015, sd);
+      float edge = 1.0 - smoothstep(0.0012, 0.0035, abs(sd + 0.004)); // stitch line 4 mm inside the edge
+      H += g * (0.0025 * inside * smoothstep(0.0, -0.01, sd) - 0.0012 * edge);
+      tone *= 1.0 - g * (0.07 * inside + 0.3 * edge);
+      float zd = cfSeg(p.xy, pkZ[i].xy, pkZ[i].zw);
+      float zt = 1.0 - smoothstep(0.0028, 0.0045, zd);
+      float pull = 1.0 - smoothstep(0.004, 0.006, length(p.xy - pkZ[i].xy - vec2(0.0, -0.008)));
+      zip = max(zip, g * max(zt, pull));
+      H += g * 0.0012 * max(zt, pull);
+    }
+  }
+  float cr = crease * crease;
+  tone *= 1.0 - 0.16 * cr;
+}
+`;
+const CLOTH_FOLD_COLOR = `
+{ float cH, cC, cT, cZ; clothRelief(cH, cC, cT, cZ); diffuseColor.rgb = mix(diffuseColor.rgb * cT, pkZipC, cZ); }`;
+const CLOTH_FOLD_NORMAL = `
+{
+  float cH, cC, cT, cZ; clothRelief(cH, cC, cT, cZ);
+  vec3 cpx = dFdx(-vViewPosition), cpy = dFdy(-vViewPosition);
+  vec3 cR1 = cross(cpy, normal), cR2 = cross(normal, cpx);
+  float cDet = dot(cpx, cR1) * faceDirection;
+  vec3 cGrad = sign(cDet) * (dFdx(cH) * cR1 + dFdy(cH) * cR2);
+  // fade the relief where a crease is under ~2 px (no shimmer in wide shots)
+  float cPix = length(cpx) + length(cpy);
+  float cK = 1.0 - smoothstep(0.006, 0.02, cPix);
+  normal = normalize(abs(cDet) * normal - cGrad * cK);
+}`;
 /** make a standard material hold its hue under strong light (see HUE_HOLD_GLSL); chains any existing onBeforeCompile */
 export const holdHue = <M extends THREE.Material>(m: M): M => {
   const prev = m.onBeforeCompile, key = m.customProgramCacheKey.bind(m);
@@ -443,8 +518,22 @@ export type Garment = {
   /** Taubin smoothing passes over the cloth (bind pose) so a padded jacket or loose trousers hide the base body's
    *  sculpted muscles (pecs, shoulder blades, buttocks); skin is untouched. ~6–10 */
   smooth?: number;
+  /** (3/12/2026, suit QA r4) reshape the cloth part of the slimmed body BEFORE smoothing: called once per mesh with the
+   *  bind-pose world positions of its cloth vertices (figure frame, m), moved in place (e.g. a seat that hangs as one
+   *  curtain instead of following the buttocks) */
+  shape?: (pts: THREE.Vector3[]) => void;
   /** quilted stitch lines per body height on the jacket (padded cotton jacket), 0/undefined = none */
   quilt?: number;
+  /** (3/12/2026, suit QA r4) per-vertex crease weights from the bind-pose position p and normal n (figure frame, m):
+   *  [concertina folds (back of the knee, ankles), seat drape (U-shaped sag), crotch drape (V folds), front-facing 0..1].
+   *  Drawn by the cloth shader as creases (bent normal + darker valleys) that move with the skin: a baggy suit, not a
+   *  leotard. Only on figures whose garment sets it. */
+  folds?: (p: THREE.Vector3, n: THREE.Vector3, bone: string) => [number, number, number, number];
+  /** (3/12/2026, suit QA r4) pockets PAINTED into the cloth (bind-pose figure frame, m: centre x/y, width, height; zip
+   *  from (zx0, zy0) to (zx1, zy1)) on front-facing cloth (folds()[3]): panel tone, stitched edge groove, raised panel,
+   *  zip tape and pull. They deform with the cloth (a rigid patch on a thigh bone floated off / let the cloth poke through
+   *  as black blotches in any pose but the bind pose). Max 4; needs `folds`. */
+  pockets?: { x: number; y: number; w: number; h: number; zip: [number, number, number, number] }[];
   /** extra pieces hung on the bones in the bind pose (collar, placket, headgear, hair bun) */
   extras?: (o: THREE.Object3D, ctx: { surf: Surf; J: string; T: string; skin: THREE.Color; smoothBody: boolean; seed: number }) => void;
 };
@@ -469,6 +558,7 @@ export const dress = (o: THREE.Object3D, side: Side, seed: number, smoothBody = 
   const soldierKit = (opts.kit ?? "soldier1954") === "soldier1954";
   const G = opts.garment;
   const quiltOn = !!G?.quilt;
+  const foldsOn = !!G?.folds;
   const U = { ...UNIFORM[side], ...(opts.jacket ? { jacket: opts.jacket } : {}), ...(opts.trousers ? { trousers: opts.trousers } : {}), ...(opts.boots ? { boots: opts.boots, boot: "boot" as const } : {}) };
   const J = shade(U.jacket, 0.9 + r() * 0.2).getStyle(), T = shade(U.trousers, 0.9 + r() * 0.2).getStyle();
   o.updateMatrixWorld(true);
@@ -509,6 +599,30 @@ export const dress = (o: THREE.Object3D, side: Side, seed: number, smoothBody = 
     const g = sm.geometry.clone();
     const si = g.attributes.skinIndex, sw = g.attributes.skinWeight;
     if (smoothBody) slimBody(o, sm, g, G?.slim ?? 1);
+    if (smoothBody && G?.shape) {
+      const ps = g.attributes.position, mw = sm.matrixWorld, inv = mw.clone().invert(), v = new THREE.Vector3();
+      const ids: number[] = [], pts: THREE.Vector3[] = [];
+      for (let i = 0; i < ps.count; i++) {
+        v.fromBufferAttribute(ps, i).applyMatrix4(mw);
+        let k = 0;
+        for (let q = 0; q < 4; q++) {
+          const w = sw.getComponent(i, q);
+          if (w <= 0) continue;
+          const b = sm.skeleton.bones[si.getComponent(i, q)];
+          const rc = regionAt(b ? b.name : "", v);
+          if (rc === cJ || rc === cT) k += w;
+        }
+        if (k < 0.99) continue;
+        ids.push(i);
+        pts.push(v.clone());
+      }
+      G.shape(pts);
+      ids.forEach((i, j) => {
+        const q = pts[j].applyMatrix4(inv);
+        ps.setXYZ(i, q.x, q.y, q.z);
+      });
+      ps.needsUpdate = true;
+    }
     if (smoothBody && G?.smooth) clothSmooth(sm, g, G.smooth, (i, p) => {
       let k = 0;
       for (let q = 0; q < 4; q++) {
@@ -568,6 +682,31 @@ export const dress = (o: THREE.Object3D, side: Side, seed: number, smoothBody = 
       }
       g.setAttribute("quilt", new THREE.BufferAttribute(qlt, 1));
     }
+    // (suit QA r4) creases + painted pockets: bind-pose position and per-vertex fold weights (cloth vertices only)
+    if (foldsOn && G?.folds) {
+      const bp = new Float32Array(si.count * 3), fw = new Float32Array(si.count * 4);
+      const nrm = g.attributes.normal, nm = new THREE.Matrix3().getNormalMatrix(sm.matrixWorld), nv = new THREE.Vector3();
+      for (let i = 0; i < si.count; i++) {
+        const pv = vAt(i);
+        if (!pv) continue;
+        bp.set([pv.x, pv.y, pv.z], i * 3);
+        let kc = 0, wb = 0, bn = "";
+        for (let q = 0; q < 4; q++) {
+          const w = sw.getComponent(i, q);
+          if (w <= 0) continue;
+          const b = sm.skeleton.bones[si.getComponent(i, q)];
+          const rc = regionAt(b ? b.name : "", pv);
+          if (rc === cJ || rc === cT) kc += w;
+          if (w > wb) (wb = w), (bn = b ? b.name : "");
+        }
+        if (kc < 0.5 || !nrm) continue;
+        nv.fromBufferAttribute(nrm, i).applyMatrix3(nm).normalize();
+        const f = G.folds(pv, nv, bn);
+        fw.set([f[0] * kc, f[1] * kc, f[2] * kc, f[3]], i * 4);
+      }
+      g.setAttribute("bpos", new THREE.BufferAttribute(bp, 3));
+      g.setAttribute("fold", new THREE.BufferAttribute(fw, 4));
+    }
     // cloth thickness: push jacket and trousers out along the normal so they read as fabric over the body,
     // not paint on the muscles (more on the torso, where the base body is most sculpted)
     const inf = new Float32Array(si.count);
@@ -613,6 +752,22 @@ export const dress = (o: THREE.Object3D, side: Side, seed: number, smoothBody = 
         sh.vertexShader = sh.vertexShader
           .replace("#include <common>", "#include <common>\nattribute float camo;\nattribute float inflate;\nvarying float vCamo;\nvarying vec3 vObj;")
           .replace("#include <begin_vertex>", "#include <begin_vertex>\ntransformed += objectNormal * inflate;\nvCamo = camo;\nvObj = position;");
+        if (foldsOn) {
+          const pk = (G?.pockets ?? []).slice(0, 4);
+          const R = Array.from({ length: 4 }, (_, i) => (pk[i] ? new THREE.Vector4(pk[i].x, pk[i].y, pk[i].w, pk[i].h) : new THREE.Vector4()));
+          const Z = Array.from({ length: 4 }, (_, i) => (pk[i] ? new THREE.Vector4(...pk[i].zip) : new THREE.Vector4()));
+          sh.uniforms.pkR = { value: R };
+          sh.uniforms.pkZ = { value: Z };
+          sh.uniforms.pkN = { value: pk.length };
+          sh.uniforms.pkZipC = { value: new THREE.Color("#2A2C2A") };
+          sh.vertexShader = sh.vertexShader
+            .replace("#include <common>", "#include <common>\nattribute vec3 bpos;\nattribute vec4 fold;\nvarying vec3 vBpos;\nvarying vec4 vFold;")
+            .replace("#include <begin_vertex>", "#include <begin_vertex>\nvBpos = bpos;\nvFold = fold;");
+          sh.fragmentShader = sh.fragmentShader
+            .replace("#include <common>", "#include <common>\n" + CLOTH_FOLD_GLSL)
+            .replace("#include <color_fragment>", "#include <color_fragment>\n" + CLOTH_FOLD_COLOR)
+            .replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\n" + CLOTH_FOLD_NORMAL);
+        }
         sh.fragmentShader = sh.fragmentShader
           .replace("#include <common>", "#include <common>\nuniform sampler2D tCamo;\nuniform float camoScale;\nvarying float vCamo;\nvarying vec3 vObj;")
           .replace(
@@ -627,7 +782,7 @@ export const dress = (o: THREE.Object3D, side: Side, seed: number, smoothBody = 
           sh.fragmentShader = sh.fragmentShader.replace("#include <opaque_fragment>", HUE_HOLD_GLSL);
         };
       }
-      mm.customProgramCacheKey = () => (camoOn ? "cloth-lizard" : quiltOn ? "cloth-quilt" : "cloth") + (opts.hold ? "-hold" : "");
+      mm.customProgramCacheKey = () => (camoOn ? "cloth-lizard" : quiltOn ? "cloth-quilt" : "cloth") + (opts.hold ? "-hold" : "") + (foldsOn ? "-folds" + JSON.stringify(G?.pockets ?? []) : "");
     }
     const mats = Array.isArray(sm.material) ? sm.material : [sm.material];
     for (const mm of mats) {

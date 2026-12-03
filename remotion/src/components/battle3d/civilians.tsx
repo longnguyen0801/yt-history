@@ -483,7 +483,60 @@ const hangProfile = (surf: Surf) => {
     const k = Math.round(x / 0.02);
     return m.get(k) ?? m.get(k - 1) ?? m.get(k + 1) ?? d;
   };
-  return { back: (x: number) => at(back, x, -0.14), front: (x: number) => at(front, x, 0.12) };
+  // (suit QA r4) the seat cloth bridges the cleft between the buttocks: furthest back point within ±4 cm
+  const bridge = (x: number) => Math.min(...[-0.04, -0.02, 0, 0.02, 0.04].map((dx) => at(back, x + dx, -0.14)));
+  return { back: bridge, front: (x: number) => at(front, x, 0.12) };
+};
+/** (3/12 suit QA r4) thigh pockets of the flying suit, painted into the cloth (Garment.pockets): front-outer thigh,
+ *  slanted zip across the top; centre x = ±0.115 m, y = 0.72 m (bind pose) */
+const SUIT_THIGH_POCKETS: NonNullable<Garment["pockets"]> = [1, -1].map((sx) => ({ x: sx * 0.115, y: 0.72, w: 0.11, h: 0.16, zip: [sx * 0.075, 0.785, sx * 0.15, 0.755] as [number, number, number, number] }));
+/** (3/12 suit QA r4: seat "skin-tight like a leotard" from behind) the seat of a one-piece suit hangs as ONE curtain from
+ *  the furthest-back point of the seat (bridging the cleft, ±4 cm) and slopes gently forward down to the thighs: back
+ *  cloth recessed behind that curtain (cleft, the crease under the buttocks, upper thigh backs) is pulled back onto it;
+ *  points deeper than ~6 cm (hip sides, inner thighs) are left alone. Smoothing afterwards rounds it into cloth. */
+const seatCurtain = (pts: THREE.Vector3[]) => {
+  const col = new Map<number, { z: number; y: number }>();
+  for (const p of pts) {
+    if (p.y < 0.8 || p.y > 1.0 || Math.abs(p.x) > 0.2 || p.z > 0) continue;
+    const k = Math.round(p.x / 0.02), c = col.get(k);
+    if (!c || p.z < c.z) col.set(k, { z: p.z, y: p.y });
+  }
+  if (!col.size) return;
+  const apex = (x: number) => {
+    let best: { z: number; y: number } | null = null;
+    for (const dx of [-2, -1, 0, 1, 2]) {
+      const c = col.get(Math.round(x / 0.02) + dx);
+      if (c && (!best || c.z < best.z)) best = c;
+    }
+    return best;
+  };
+  for (const p of pts) {
+    const ax = Math.abs(p.x);
+    if (p.z > 0 || ax > 0.2 || p.y < 0.5 || p.y > 0.98) continue;
+    const a = apex(p.x);
+    if (!a || p.y > a.y) continue;
+    const curtain = a.z + 0.2 * (a.y - p.y);
+    const d = p.z - curtain; // > 0: recessed in front of the curtain
+    if (d <= 0) continue;
+    const w = (1 - smooth(0.035, 0.065, d)) * smooth(0.5, 0.62, p.y) * (1 - smooth(0.15, 0.2, ax));
+    p.z -= d * w;
+  }
+  // the cleft above the apex: fill horizontal hollows up to the chord between the points 4 cm either side
+  const M = new Map<string, number>();
+  const key = (y: number, x: number) => `${Math.round(y / 0.02)},${Math.round(x / 0.02)}`;
+  for (const p of pts) {
+    if (p.y < 0.76 || p.y > 1.04 || Math.abs(p.x) > 0.2 || p.z > 0) continue;
+    const k = key(p.y, p.x);
+    M.set(k, Math.min(M.get(k) ?? 1, p.z));
+  }
+  for (const p of pts) {
+    if (p.y < 0.78 || p.y > 1.02 || Math.abs(p.x) > 0.06 || p.z > 0) continue;
+    const l = M.get(key(p.y, p.x - 0.04)), r = M.get(key(p.y, p.x + 0.04));
+    if (l === undefined || r === undefined) continue;
+    const d = p.z - (l + r) / 2;
+    if (d <= 0) continue;
+    p.z -= d * (1 - smooth(0.07, 0.1, d)) * (1 - smooth(0.98, 1.02, p.y));
+  }
 };
 const suitGarment = (cut: Cut, extras: Garment["extras"]): Garment => {
   let prof: ReturnType<typeof hangProfile> | null = null;
@@ -495,18 +548,37 @@ const suitGarment = (cut: Cut, extras: Garment["extras"]): Garment => {
     },
     inflate: (kJ: number, kT: number, torso: number, p: THREE.Vector3, surf?: Surf) => {
       if (!prof && surf) prof = hangProfile(surf);
-      const legs = p.y < 0.98 ? SUIT_LEG * (1 - 0.35 * smooth(0.12, 0.3, 0.3 - p.y)) : 0; // a little narrower at the ankle
+      // (3/12 suit QA r4: "skin-tight leotard" from behind) baggy legs: thighs loosest, narrowing to the ankle
+      const legs = p.y < 0.98 ? SUIT_LEG * (1 - 0.35 * smooth(0.12, 0.3, 0.3 - p.y)) + 0.012 * smooth(0.45, 0.62, p.y) : 0;
       const body = p.y >= 0.98 ? jacketInf(cut, torso, p.y) : jacketInf(cut, torso, p.y) * smooth(0.86, 0.98, p.y);
       let hang = 0;
       const ax = Math.abs(p.x);
-      if (prof && p.y < 0.98 && p.y > 0.6 && ax < 0.19) {
-        const w = smooth(0.98, 0.9, p.y) * (1 - smooth(0.74, 0.6, p.y)) * (1 - smooth(0.13, 0.19, ax));
-        // only the true back / front surfaces (not the inner thighs, which made a web between the legs), capped
-        if (p.z < -0.05) hang = Math.min(0.035, Math.max(0, p.z - prof.back(p.x))) * w; // seat: straight down from the furthest back point
+      if (prof && p.y < 0.98 && p.y > 0.56 && ax < 0.19) {
+        const w = smooth(0.98, 0.9, p.y) * (1 - smooth(0.7, 0.56, p.y)) * (1 - smooth(0.13, 0.19, ax));
+        // only the true back / front surfaces (not the inner thighs, which made a web between the legs), capped;
+        // the seat hangs as a loose sag well below the buttocks (no crease under the seat from behind)
+        if (p.z < -0.05) hang = Math.min(0.055, Math.max(0, p.z - prof.back(p.x)) + 0.012) * w; // seat: straight down from the furthest back point
         else if (p.z > 0.05 && ax < 0.09 && p.y > 0.76) hang = Math.min(0.03, Math.max(0, prof.front(p.x) - p.z)) * 0.7 * w * (1 - smooth(0.05, 0.09, ax)); // crotch front
       }
-      return kJ * (Math.max(legs, body) + hang) + kT * TROUSER_INF(torso, cut.wide);
+      // dropped crotch: the inner thighs swell toward each other from the crotch down ~20 cm, so the cloth between the
+      // legs closes up low (a one-piece suit's crotch sits well below the body's) instead of following the body
+      const inner = (1 - smooth(0.035, 0.075, ax)) * smooth(0.6, 0.72, p.y) * (1 - smooth(0.86, 0.92, p.y)) * Math.max(smooth(-0.07, -0.03, p.z), 1 - smooth(0.76, 0.82, p.y)); // not the cleft (folded over in a stride)
+      return kJ * (Math.max(legs, body) + hang + 0.042 * inner) + kT * TROUSER_INF(torso, cut.wide);
     },
+    // creases that keep it from ever reading tight: concertina at the back of the knee and above the boots, U sag under
+    // the seat, V folds from the crotch down the inner thighs; front-facing weight for the painted thigh pockets
+    folds: (p: THREE.Vector3, n: THREE.Vector3) => {
+      const ax = Math.abs(p.x);
+      const back = smooth(-0.1, -0.45, n.z);
+      const knee = smooth(0.42, 0.47, p.y) * (1 - smooth(0.55, 0.6, p.y)) * Math.max(back, 0.25);
+      const ankle = smooth(0.08, 0.11, p.y) * (1 - smooth(0.18, 0.23, p.y)) * 0.7;
+      const seat = smooth(0.64, 0.7, p.y) * (1 - smooth(0.8, 0.86, p.y)) * back * (1 - smooth(0.14, 0.19, ax));
+      const crotch = smooth(0.62, 0.7, p.y) * (1 - smooth(0.84, 0.9, p.y)) * (1 - smooth(0.05, 0.1, ax)) * (1 - back * 0.6);
+      const facing = smooth(0.0, 0.35, n.z + 0.6 * Math.sign(p.x) * n.x);
+      return [Math.max(knee, ankle), seat, crotch, p.y < 0.95 && p.y > 0.5 ? facing : 0];
+    },
+    pockets: SUIT_THIGH_POCKETS,
+    shape: seatCurtain,
     smooth: 24,
     slim: 0.86,
     extras,
@@ -607,7 +679,7 @@ const clothZ = (o: THREE.Object3D, re: RegExp, x: number, y: number, lift: numbe
 /** zip line (a thin dark tube) between two points on a patch, on `bone` */
 const zipLine = (o: THREE.Object3D, bone: string, a: THREE.Vector3, b: THREE.Vector3) => attachWorld(o, bone, tubeMesh([a, a.clone().lerp(b, 0.5), b], 0.0028, CREW_COLORS.zip));
 /** one-piece flying suit: centre zip collar-to-crotch with a pull, turned-down collar, two slanted zip chest pockets,
- *  zip thigh pockets on both legs, pen pocket on the left upper arm. Loose cloth (suitGarment). No insignia. */
+ *  zip thigh pockets on both legs (painted, see SUIT_THIGH_POCKETS), pen pocket on the left upper arm. Loose cloth (suitGarment). No insignia. */
 const flyingSuit = (o: THREE.Object3D, surf: Surf, cut: Cut, J: string) => {
   // (3/12 aircrew QA: bare nape between helmet and suit) the collar worn turned UP: a stand band round the neck rising
   // from the suit's neck opening, its tips turned down at the front, with the dark neck layer (DressOpts.neck) inside
@@ -635,15 +707,8 @@ const flyingSuit = (o: THREE.Object3D, surf: Surf, cut: Cut, J: string) => {
     conformPatch(o, "spine_03", CH, x, y, 0.11, 0.12, pc);
     zipLine(o, "spine_03", new THREE.Vector3(x - sx * 0.045, y + 0.05, clothZ(o, CH, x - sx * 0.045, y + 0.05, 0.014)), new THREE.Vector3(x + sx * 0.04, y - 0.02, clothZ(o, CH, x + sx * 0.04, y - 0.02, 0.014)));
   }
-  // thigh pockets on the front-outer thigh, slanted zip
-  for (const s of ["l", "r"] as const) {
-    const sx = s === "l" ? 1 : -1;
-    const re = new RegExp(`^thigh_${s}`);
-    const x = sx * 0.115, y = 0.72;
-    if (surfFront(clothSurf(o), re, x, y) === null) continue;
-    conformPatch(o, `thigh_${s}`, re, x, y, 0.11, 0.16, pc);
-    zipLine(o, `thigh_${s}`, new THREE.Vector3(x - sx * 0.04, y + 0.06, clothZ(o, re, x - sx * 0.04, y + 0.06, 0.014)), new THREE.Vector3(x + sx * 0.035, y + 0.03, clothZ(o, re, x + sx * 0.035, y + 0.03, 0.014)));
-  }
+  // thigh pockets: painted into the cloth by the suit garment (SUIT_THIGH_POCKETS, Garment.pockets): a rigid patch on
+  // the thigh bone floated off the leg / let the cloth poke through as black blotches once the leg moved (suit QA r4)
 };
 /** OG-107 utility shirt: shirt collar, buttoned placket, two flapped chest patch pockets; trousers with a web belt */
 const utilityShirt = (o: THREE.Object3D, surf: Surf, cut: Cut, J: string, T: string) => {

@@ -6,7 +6,7 @@
 //
 // Everything a visual spec may change (colours, demarcation, bomb loads, lights) lives in B52_SPEC.
 import React, { useCallback, useMemo } from "react";
-import { Trooper, DressOpts, attachWorld, hang, ikArm, orientHand, curlFingers, boneLocal, turnHead } from "../troops";
+import { Trooper, DressOpts, attachWorld, hang, ikArm, orientHand, curlFingers, boneLocal, turnHead, holdHue } from "../troops";
 import { civLook, civDress, clothFront } from "../civilians";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
@@ -1814,14 +1814,107 @@ export const COCKPIT = {
   helmet: "#40483A", // olive / grey-green, matte (darker: the shell is the brightest surface on the deck)
   visor: "#0C0F14",
   mask: "#4E5248",
-  shell: "#26282A",
-  panel: "#1A1B1C",
+  shell: "#2B3234", // painted metal: cool dark grey with a grey-green cast (3/12 QA r4: never brown/wood)
+  panel: "#18191A", // flat black panels
+  quilt: "#4C5256", // grey quilted insulation blankets (side walls, aft bulkhead)
   glow: "#FFB46A",
   glowK: 1.0,
   /** yoke hub (per seat x = ±seatX) on its floor column, horn half-spacing (QA r2 rebuild 3/12) */
   yoke: { y: 0.74, z: 0.42, horn: 0.155 },
   /** throttle quadrant top (lever pivots) */
   throttle: { y: 0.74, z: 0.36 },
+};
+
+/** (3/12 cockpit QA r4: "the cabin reads warm brown like wood") painted-metal cabin surfaces: cool dark grey with a slight
+ *  sheen, riveted panel seams (triplanar on the mesh's own coordinates, metres) and, where `quilt` says so, grey quilted
+ *  insulation blankets (padded diamonds, stitched); hue held (holdHue) so the amber instrument flood or a warm key can
+ *  only brighten it, never turn it brown. quilt: 0 none, 1 everywhere, 2 = cabin side walls between the console top and
+ *  the window sill (shell frame: |x| > 0.9 W, y 0.7..1.12, aft of the windscreen). Relief fades out under ~2 px. */
+const metalMat = (color: string, o: { rough?: number; metal?: number; panel?: [number, number]; quilt?: 0 | 1 | 2; quiltColor?: string; env?: number; side?: THREE.Side } = {}) => {
+  const m = new THREE.MeshStandardMaterial({ color, roughness: o.rough ?? 0.5, metalness: o.metal ?? 0.35, envMap: reflEnv(), envMapIntensity: o.env ?? 0.35, side: o.side ?? THREE.FrontSide });
+  const [pw, ph] = o.panel ?? [0.42, 0.3];
+  const qc = new THREE.Color(o.quiltColor ?? "#50565A");
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.mpQC = { value: qc };
+    sh.vertexShader = sh.vertexShader
+      .replace("#include <common>", "#include <common>\nvarying vec3 vMP;\nvarying vec3 vMN;")
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvMP = position;\nvMN = normal;");
+    sh.fragmentShader = sh.fragmentShader
+      .replace(
+        "#include <common>",
+        `#include <common>
+uniform vec3 mpQC;
+varying vec3 vMP;
+varying vec3 vMN;
+// one plane: seam lines on a ${pw} x ${ph} m grid (groove + dark line), rivet rows 2 cm either side of each seam
+void mpPlane(vec2 uv, out float h, out float dark) {
+  vec2 g = uv / vec2(${pw.toFixed(3)}, ${ph.toFixed(3)});
+  vec2 f = abs(fract(g + 0.5) - 0.5) * vec2(${pw.toFixed(3)}, ${ph.toFixed(3)}); // m from the nearest seam (x, y)
+  float sd = min(f.x, f.y);
+  float seam = 1.0 - smoothstep(0.0012, 0.0028, sd);
+  // rivets: along each seam, 2 cm off it, every 3.5 cm
+  vec2 rv = vec2(abs(f.x - 0.02), abs(f.y - 0.02));
+  float ra = length(vec2(rv.x, (fract(uv.y / 0.035) - 0.5) * 0.035));
+  float rb = length(vec2(rv.y, (fract(uv.x / 0.035) - 0.5) * 0.035));
+  float riv = 1.0 - smoothstep(0.0018, 0.0032, min(ra, rb));
+  h = -0.0008 * seam + 0.0012 * riv * (1.0 - smoothstep(0.0, 0.003, min(ra, rb)));
+  dark = 0.45 * seam - 0.12 * riv;
+}
+// quilted blanket: padded diamonds 9 cm, stitched (depressed, darker) along the diagonals
+void mpQuilt(vec2 uv, out float h, out float dark) {
+  vec2 d = vec2(uv.x + uv.y, uv.x - uv.y) / 0.09;
+  vec2 f = abs(fract(d) - 0.5); // 0.5 at a stitch line, 0 at a pad centre
+  float e = max(f.x, f.y);
+  h = 0.006 * cos(3.14159 * f.x) * cos(3.14159 * f.y);
+  dark = 0.25 * smoothstep(0.42, 0.5, e);
+}
+void mpRelief(out float H, out float D, out float Q) {
+  vec3 w = pow(abs(normalize(vMN)), vec3(4.0));
+  w /= (w.x + w.y + w.z + 1e-5);
+  float hx, dx, hy, dy, hz, dz;
+  mpPlane(vMP.zy, hx, dx); mpPlane(vMP.xz, hy, dy); mpPlane(vMP.xy, hz, dz);
+  H = w.x * hx + w.y * hy + w.z * hz;
+  D = w.x * dx + w.y * dy + w.z * dz;
+  Q = ${o.quilt === 1 ? "1.0" : o.quilt === 2 ? "smoothstep(0.98, 1.04, abs(vMP.x)) * smoothstep(0.68, 0.72, vMP.y) * (1.0 - smoothstep(1.09, 1.12, vMP.y)) * (1.0 - smoothstep(0.0, 0.1, vMP.z))" : "0.0"};
+  if (Q > 0.0) {
+    float qh, qd;
+    mpQuilt(w.x > 0.5 ? vMP.zy : w.z > 0.5 ? vMP.xy : vMP.xz, qh, qd);
+    H = mix(H, qh, Q);
+    D = mix(D, qd, Q);
+  }
+}`,
+      )
+      .replace(
+        "#include <color_fragment>",
+        `#include <color_fragment>
+{ float mH, mD, mQ; mpRelief(mH, mD, mQ); diffuseColor.rgb = mix(diffuseColor.rgb, mpQC, mQ) * (1.0 - mD); }`,
+      )
+      .replace(
+        "#include <roughnessmap_fragment>",
+        `#include <roughnessmap_fragment>
+{ float mH, mD, mQ; mpRelief(mH, mD, mQ); roughnessFactor = mix(roughnessFactor, 0.95, mQ); }`,
+      )
+      .replace(
+        "#include <metalnessmap_fragment>",
+        `#include <metalnessmap_fragment>
+{ float mH, mD, mQ; mpRelief(mH, mD, mQ); metalnessFactor = mix(metalnessFactor, 0.0, mQ); }`,
+      )
+      .replace(
+        "#include <normal_fragment_maps>",
+        `#include <normal_fragment_maps>
+{
+  float mH, mD, mQ; mpRelief(mH, mD, mQ);
+  vec3 cpx = dFdx(-vViewPosition), cpy = dFdy(-vViewPosition);
+  vec3 cR1 = cross(cpy, normal), cR2 = cross(normal, cpx);
+  float cDet = dot(cpx, cR1) * faceDirection;
+  vec3 cGrad = sign(cDet) * (dFdx(mH) * cR1 + dFdy(mH) * cR2);
+  float cK = 1.0 - smoothstep(0.004, 0.014, length(cpx) + length(cpy));
+  normal = normalize(abs(cDet) * normal - cGrad * cK);
+}`,
+      );
+  };
+  m.customProgramCacheKey = () => `b52metal-${pw}-${ph}-${o.quilt ?? 0}`;
+  return holdHue(m);
 };
 
 /** Small airframe motion in light turbulence: rotation (rad) + vertical offset (m); several incommensurate sines. */
@@ -1910,10 +2003,13 @@ const buildHelmet = (kc: KitColors = {}) => {
   const HC = kc.helmet ?? COCKPIT.helmet;
   const mH = new THREE.MeshStandardMaterial({ color: HC, roughness: 0.86, side: THREE.DoubleSide });
   const mH2 = new THREE.MeshStandardMaterial({ color: shade(HC, kc.helmet ? 0.8 : 0.62).getStyle(), roughness: 0.88 });
-  const mT = new THREE.MeshStandardMaterial({ color: "#1C1D1B", roughness: 0.9 }); // rubber edge trim
+  const mT = new THREE.MeshStandardMaterial({ color: "#121211", roughness: 0.9 }); // rubber edge trim
+  // (3/12 helmet QA r4: a light-grey shell read as a plain dome from 3/4 rear) dark fittings so the shape reads by
+  // CONTRAST, not only by shading: seam line, visor-housing lips, ear-cup rings, bayonet receivers, straps, hose ends
+  const mD = new THREE.MeshStandardMaterial({ color: "#1A1A19", roughness: 0.8 });
   const mV = new THREE.MeshStandardMaterial({ color: kc.visor ?? COCKPIT.visor, roughness: 0.28, metalness: 0.35, envMap: reflEnv(), envMapIntensity: 0.6 });
   const mM = new THREE.MeshStandardMaterial({ color: COCKPIT.mask, roughness: 0.7 });
-  const mS = new THREE.MeshStandardMaterial({ color: "#2A2A26", roughness: 0.85 });
+  const mS = new THREE.MeshStandardMaterial({ color: "#1E1E1C", roughness: 0.85 });
   const add = (geo: THREE.BufferGeometry, m: THREE.Material, p: V3 = [0, 0, 0], r: V3 = [0, 0, 0], sc: V3 = [1, 1, 1]) => {
     const o = new THREE.Mesh(geo, m);
     o.position.set(...p);
@@ -1944,7 +2040,7 @@ const buildHelmet = (kc: KitColors = {}) => {
     sg.setIndex(idx);
     sg.computeVertexNormals();
     add(sg, mH);
-    add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(edge, true), 144, 0.0075, 6, true), mT);
+    add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(edge, true), 144, 0.0105, 8, true), mT);
     // nape: a padded liner band just inside the back of the shell (seen under the rolled edge from behind)
     const ln: V3[] = [];
     for (let k = 0; k <= 16; k++) {
@@ -1953,23 +2049,43 @@ const buildHelmet = (kc: KitColors = {}) => {
     }
     add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ln.map((v) => new THREE.Vector3(...v))), 32, 0.012, 6, false), mT);
   }
-  const seam = new THREE.TorusGeometry(R + 0.002, 0.004, 5, 40, Math.PI);
+  // centre seam over the crown, front to the back edge: a raised ridge with a dark seam line along it
+  const seam = new THREE.TorusGeometry(R + 0.002, 0.0055, 6, 48, Math.PI * 0.92);
+  seam.rotateZ(Math.PI * 0.04);
   seam.rotateY(Math.PI / 2);
-  add(seam, mH2, [0, 0.0, 0], [0, 0, 0], S);
-  // visor housing: a raised band across the brow, with its two side knobs
-  const vh = new THREE.TorusGeometry(0.128, 0.02, 10, 32, 2.0);
+  add(seam, mH, [0, 0.0, 0], [0, 0, 0], S);
+  const seamL = new THREE.TorusGeometry(R + 0.0075, 0.0017, 4, 48, Math.PI * 0.92);
+  seamL.rotateZ(Math.PI * 0.04);
+  seamL.rotateY(Math.PI / 2);
+  add(seamL, mD, [0, 0.0, 0], [0, 0, 0], S);
+  // visor housing: a raised band across the brow running back along both sides (seen from 3/4 rear), dark lips top and
+  // bottom, a dark side knob at each end and the visor tab in front
+  const VA = 2.7;
+  const vh = new THREE.TorusGeometry(0.128, 0.022, 10, 48, VA);
   vh.rotateX(Math.PI / 2);
-  vh.rotateY(1.0 - Math.PI / 2);
+  vh.rotateY(VA / 2 - Math.PI / 2);
   add(vh, mH2, [0, 0.058, 0], [-0.1, 0, 0], [S[0], 0.8, S[2]]);
-  for (const sx of [1, -1]) add(new THREE.CylinderGeometry(0.012, 0.012, 0.012, 10), mH2, [sx * 0.118, 0.05, 0.06], [0, 0, Math.PI / 2]);
+  for (const [dy, rr] of [[0.016, 0.148], [-0.017, 0.149]] as const) {
+    const lip = new THREE.TorusGeometry(rr, 0.0035, 5, 48, VA);
+    lip.rotateX(Math.PI / 2);
+    lip.rotateY(VA / 2 - Math.PI / 2);
+    add(lip, mD, [0, 0.058 + dy, 0], [-0.1, 0, 0], [S[0], 1, S[2]]);
+  }
+  for (const sx of [1, -1]) {
+    const a = Math.PI / 2 + sx * (VA / 2 - 0.08);
+    add(new THREE.CylinderGeometry(0.014, 0.014, 0.016, 12), mD, [Math.cos(a) * 0.15 * S[0] * sx * sx, 0.052, Math.sin(a) * 0.15 * S[2] - 0.004], [0, -(a - Math.PI / 2), Math.PI / 2]);
+  }
+  add(new THREE.BoxGeometry(0.03, 0.012, 0.012), mD, [0, 0.048, 0.168], [-0.2, 0, 0]);
   add(new THREE.SphereGeometry(R + 0.006, 32, 10, Math.PI / 2 - 0.9, 1.8, Math.PI * 0.36, Math.PI * 0.24), mV, [0, 0, 0], [0, 0, 0], S);
   // ear-cup bulges: domed covers standing out of the shell over each ear, with a seam ring
   for (const sx of [1, -1]) {
     const ex = helmetPt(R, S, sx > 0 ? Math.PI : 0, Math.PI * 0.62).x;
     add(new THREE.SphereGeometry(0.05, 22, 12), mH, [ex + sx * 0.004, -0.04, -0.008], [0, 0, 0], [0.42, 1.05, 0.95]);
-    add(new THREE.TorusGeometry(0.049, 0.0045, 6, 26), mH2, [ex + sx * 0.006, -0.04, -0.008], [0, Math.PI / 2, 0], [1.05, 1, 0.95]);
+    add(new THREE.TorusGeometry(0.049, 0.0068, 6, 26), mD, [ex + sx * 0.006, -0.04, -0.008], [0, Math.PI / 2, 0], [1.05, 1, 0.95]);
+    // oxygen-mask bayonet receiver ahead of the ear cup (where the mask strap clips in)
+    add(new THREE.BoxGeometry(0.014, 0.034, 0.022), mD, [ex + sx * 0.002, -0.06, 0.075], [0.3, 0, 0]);
   }
-  const cs = new THREE.TorusGeometry(0.11, 0.006, 6, 24, Math.PI);
+  const cs = new THREE.TorusGeometry(0.11, 0.0078, 6, 24, Math.PI);
   cs.rotateZ(Math.PI);
   add(cs, mS, [0, -0.035, 0.02], [-0.45, 0, 0]);
   const prof: [number, number][] = [[0.05, 0], [0.053, 0.018], [0.047, 0.045], [0.032, 0.068], [0.013, 0.078], [0, 0.079]];
@@ -1977,12 +2093,18 @@ const buildHelmet = (kc: KitColors = {}) => {
   cup.rotateX(Math.PI / 2);
   add(cup, mM, [0, -0.07, 0.06], [-0.2, 0, 0], [0.82, 0.95, 0.85]);
   for (const sx of [1, -1]) {
-    const st = add(new THREE.BoxGeometry(0.012, 0.012, 0.11), mS, [sx * 0.075, -0.05, 0.06], [0, -sx * 0.75, 0]);
+    const st = add(new THREE.BoxGeometry(0.014, 0.012, 0.11), mD, [sx * 0.075, -0.055, 0.075], [0.15, -sx * 0.75, 0]);
     st.castShadow = false;
   }
   // corrugated hose: rings along the curve
   const hc = new THREE.CatmullRomCurve3([new THREE.Vector3(0, -0.12, 0.11), new THREE.Vector3(0.02, -0.19, 0.13), new THREE.Vector3(0.05, -0.28, 0.12), new THREE.Vector3(0.07, -0.38, 0.1)]);
   add(new THREE.TubeGeometry(hc, 24, 0.011, 8, false), mM);
+  // dark connector collars where the hose leaves the mask and at its chest end
+  for (const u of [0.02, 0.98]) {
+    const p = hc.getPointAt(u), tg = hc.getTangentAt(u);
+    const c = add(new THREE.CylinderGeometry(0.016, 0.016, 0.024, 12), mD, [p.x, p.y, p.z]);
+    c.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), tg);
+  }
   for (let i = 1; i < 14; i++) {
     const p = hc.getPointAt(i / 14), tg = hc.getTangentAt(i / 14);
     const ring = add(new THREE.TorusGeometry(0.0125, 0.0028, 4, 12), mM, [p.x, p.y, p.z]);
@@ -2113,35 +2235,86 @@ const buildShell = (cutaway: boolean) => {
   return { shell: geo(acc.shell), frame: geo(acc.frame), glass: geo(acc.glass) };
 };
 
-/** B-52 control wheel ("ram's horn" yoke) on a column rising from the floor. Local frame = hub; horns up at x = ±horn. */
-const Yoke: React.FC<{ m: { col: THREE.Material; yoke: THREE.Material; grip: THREE.Material; plate: THREE.Material }; sh: object }> = ({ m, sh }) => {
+/** a tube swept along `curve` with a radius that varies along it (r(u), u 0..1), capped at both ends */
+const sweep = (curve: THREE.Curve<THREE.Vector3>, r: (u: number) => number, seg = 40, rad = 14) => {
+  const fr = curve.computeFrenetFrames(seg, false);
+  const pos: number[] = [], idx: number[] = [];
+  for (let i = 0; i <= seg; i++) {
+    const u = i / seg, p = curve.getPointAt(u), R = r(u);
+    for (let j = 0; j <= rad; j++) {
+      const a = (j / rad) * Math.PI * 2;
+      const n = fr.normals[i].clone().multiplyScalar(Math.cos(a)).addScaledVector(fr.binormals[i], Math.sin(a));
+      pos.push(p.x + n.x * R, p.y + n.y * R, p.z + n.z * R);
+    }
+  }
+  for (let i = 0; i < seg; i++) for (let j = 0; j < rad; j++) {
+    const A = i * (rad + 1) + j, B = A + rad + 1;
+    idx.push(A, A + 1, B, B, A + 1, B + 1); // outward (T x dP/da points out)
+  }
+  // end caps (fans to the end centres)
+  for (const [i, flip] of [[0, true], [seg, false]] as const) {
+    const c = curve.getPointAt(i / seg), ci = pos.length / 3;
+    pos.push(c.x, c.y, c.z);
+    for (let j = 0; j < rad; j++) {
+      const A = i * (rad + 1) + j;
+      if (flip) idx.push(ci, A + 1, A);
+      else idx.push(ci, A, A + 1);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+};
+type YokeMats = { col: THREE.Material; yoke: THREE.Material; grip: THREE.Material; plate: THREE.Material; boot: THREE.Material; btn: THREE.Material; btn2: THREE.Material };
+/** B-52 control wheel ("ram's horn" yoke) on a boxy column rising from a rubber boot in the floor. Local frame = hub;
+ *  horns up at x = ±horn. (3/12 cockpit QA r4: "a bent iron bar") hub housing with a face plate (trim switch, buttons),
+ *  thick moulded rubber grips with finger ridges and a thumb button on each, flat arms out to the grips. Generic. */
+const Yoke: React.FC<{ m: YokeMats; sh: object }> = ({ m, sh }) => {
   const H = COCKPIT.yoke.horn;
   const geo = useMemo(() => {
-    const horn = (sx: number) =>
-      new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(0, -0.01, 0), new THREE.Vector3(sx * (H - 0.04), -0.02, 0.005), new THREE.Vector3(sx * H, 0.02, 0.0), new THREE.Vector3(sx * (H + 0.008), 0.09, -0.012), new THREE.Vector3(sx * (H - 0.005), 0.15, -0.02)]), 32, 0.014, 10, false);
-    const grip = (sx: number) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(sx * (H + 0.004), 0.045, -0.006), new THREE.Vector3(sx * (H + 0.008), 0.09, -0.012), new THREE.Vector3(sx * (H - 0.003), 0.14, -0.019)]), 16, 0.02, 12, false);
-    return { hl: horn(1), hr: horn(-1), gl: grip(1), gr: grip(-1) };
+    // arm: from the hub side out and up to the grip foot (a flattened, slightly thicker bar)
+    const arm = (sx: number) => sweep(new THREE.CatmullRomCurve3([new THREE.Vector3(sx * 0.045, -0.005, 0), new THREE.Vector3(sx * (H - 0.05), -0.022, 0.006), new THREE.Vector3(sx * (H - 0.008), 0.0, 0.002), new THREE.Vector3(sx * (H + 0.004), 0.04, -0.005)]), (u) => 0.016 - 0.002 * u, 24, 12);
+    // grip: thick moulded rubber, swelling in the palm, 4 finger ridges on the front (toward the panel), cap on top
+    const gripR = (u: number) => 0.021 + 0.004 * Math.sin(Math.PI * Math.min(1, u * 1.1)) + (u > 0.15 && u < 0.8 ? 0.0022 * Math.max(0, Math.sin(u * Math.PI * 7.5)) : 0) + (u > 0.93 ? (-0.01 * (u - 0.93)) / 0.07 : 0);
+    const grip = (sx: number) => sweep(new THREE.CatmullRomCurve3([new THREE.Vector3(sx * (H + 0.004), 0.035, -0.004), new THREE.Vector3(sx * (H + 0.008), 0.09, -0.012), new THREE.Vector3(sx * (H - 0.002), 0.15, -0.02)]), gripR, 48, 16);
+    // boot: corrugated rubber gaiter round the column foot
+    const bp: THREE.Vector2[] = [];
+    for (let i = 0; i <= 16; i++) {
+      const y = (i / 16) * 0.16;
+      bp.push(new THREE.Vector2(0.075 - 0.035 * (i / 16) + (i % 2 ? 0.008 : 0), y));
+    }
+    return { al: arm(1), ar: arm(-1), gl: grip(1), gr: grip(-1), boot: new THREE.LatheGeometry(bp, 20), hub: new RoundedBoxGeometry(0.11, 0.075, 0.075, 3, 0.012), col: new RoundedBoxGeometry(0.07, 0.8, 0.055, 2, 0.01) };
   }, [H]);
   return (
     <group>
-      {/* column: from the hub forward-down to the floor */}
-      <mesh position={[0, -0.36, 0.1]} rotation={[-0.27, 0, 0]} material={m.col} {...sh}>
-        <cylinderGeometry args={[0.024, 0.03, 0.76, 14]} />
+      {/* column: a boxy column from the hub forward-down to the floor, rubber boot where it enters the floor */}
+      <mesh geometry={geo.col} position={[0, -0.36, 0.1]} rotation={[-0.27, 0, 0]} material={m.col} {...sh} />
+      <mesh geometry={geo.boot} position={[0, -0.74, 0.205]} rotation={[-0.27, 0, 0]} material={m.boot} {...sh} />
+      {/* hub housing, face plate toward the pilot with a trim rocker and two buttons */}
+      <mesh geometry={geo.hub} material={m.yoke} {...sh} />
+      <mesh position={[0, 0.004, -0.039]} material={m.plate} {...sh}>
+        <boxGeometry args={[0.092, 0.058, 0.004]} />
       </mesh>
-      <mesh position={[0, -0.72, 0.2]} material={m.col} {...sh}>
-        <boxGeometry args={[0.14, 0.05, 0.16]} />
+      <mesh position={[0, 0.012, -0.044]} material={m.btn} {...sh}>
+        <boxGeometry args={[0.014, 0.026, 0.008]} />
       </mesh>
-      <mesh material={m.yoke} {...sh}>
-        <boxGeometry args={[0.07, 0.07, 0.08]} />
-      </mesh>
-      <mesh geometry={geo.hl} material={m.yoke} {...sh} />
-      <mesh geometry={geo.hr} material={m.yoke} {...sh} />
+      {[-0.028, 0.028].map((x) => (
+        <mesh key={x} position={[x, -0.01, -0.043]} rotation={[Math.PI / 2, 0, 0]} material={m.btn} {...sh}>
+          <cylinderGeometry args={[0.007, 0.007, 0.008, 12]} />
+        </mesh>
+      ))}
+      <mesh geometry={geo.al} material={m.yoke} {...sh} />
+      <mesh geometry={geo.ar} material={m.yoke} {...sh} />
       <mesh geometry={geo.gl} material={m.grip} {...sh} />
       <mesh geometry={geo.gr} material={m.grip} {...sh} />
-      {/* centre plate (no markings) */}
-      <mesh position={[0, 0.012, -0.041]} material={m.plate} {...sh}>
-        <boxGeometry args={[0.09, 0.05, 0.006]} />
-      </mesh>
+      {/* thumb buttons on the grip tops */}
+      {[1, -1].map((sx) => (
+        <mesh key={sx} position={[sx * (H - 0.004), 0.152, -0.021]} material={m.btn2} {...sh}>
+          <cylinderGeometry args={[0.008, 0.009, 0.01, 12]} />
+        </mesh>
+      ))}
     </group>
   );
 };
@@ -2154,22 +2327,26 @@ export const B52Cockpit: React.FC<{ t: number; crew?: boolean; shake?: number; g
   const s = cockpitShake(t, shake);
   const mats = useMemo(() => {
     const m = (c: string, r = 0.8, mt = 0.1) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: mt });
-    const shell = m(C.shell, 0.92, 0);
-    shell.side = THREE.DoubleSide;
-    const frame = m("#1B1C1E", 0.8, 0);
-    frame.side = THREE.DoubleSide;
+    // (3/12 cockpit QA r4) every cabin surface holds its own cool hue (holdHue): the amber flood brightens, never browns
+    const mh = (c: string, r = 0.8, mt = 0.1) => holdHue(m(c, r, mt));
+    const shell = metalMat(C.shell, { rough: 0.55, metal: 0.3, quilt: 2, quiltColor: C.quilt, side: THREE.DoubleSide });
+    const frame = metalMat("#1C2022", { rough: 0.5, metal: 0.4, panel: [0.12, 0.12], side: THREE.DoubleSide });
     return {
       shell,
       frame,
-      panel: m(C.panel, 0.75),
-      shield: m("#151617", 0.95, 0),
-      seat: m("#2B2C28", 0.8),
-      cush: m("#3C3D33", 0.95),
-      metal: m("#3A3C3E", 0.5, 0.5),
-      col: m("#2E3032", 0.55, 0.4),
-      yoke: m("#141414", 0.55, 0.1),
-      grip: m("#1E1C1A", 0.95, 0),
-      plate: m("#2A2B2C", 0.6, 0.2),
+      bulkhead: metalMat(C.quilt, { rough: 0.9, metal: 0, quilt: 1, quiltColor: C.quilt }),
+      panel: metalMat(C.panel, { rough: 0.62, metal: 0.25, panel: [0.24, 0.16], env: 0.25 }),
+      shield: mh("#141516", 0.95, 0),
+      seat: mh("#2D3133", 0.6, 0.35),
+      cush: mh("#3A3F3B", 0.95),
+      metal: mh("#3A3D40", 0.45, 0.55),
+      col: metalMat("#25292B", { rough: 0.5, metal: 0.4, panel: [0.5, 0.2] }),
+      boot: mh("#141414", 0.95, 0),
+      yoke: mh("#1D1F20", 0.42, 0.45),
+      grip: mh("#121211", 0.97, 0),
+      plate: mh("#3C4042", 0.5, 0.3),
+      btn: mh("#0E0E0E", 0.6, 0),
+      btn2: mh("#5E6164", 0.4, 0.6),
       knob: m("#0C0C0C", 0.9, 0),
       glass: new THREE.MeshStandardMaterial({ color: "#0A0E14", roughness: 0.04, metalness: 0.6, transparent: true, opacity: 0.1, depthWrite: false, side: THREE.DoubleSide, envMap: reflEnv(), envMapIntensity: 0.5 }),
       gauges: [0, 1, 2, 3].map((v) => new THREE.MeshStandardMaterial({ color: "#0B0B0B", roughness: 0.3, emissive: new THREE.Color(C.glow), emissiveMap: gaugeTex(v), emissiveIntensity: C.glowK * glow })),
@@ -2243,7 +2420,7 @@ export const B52Cockpit: React.FC<{ t: number; crew?: boolean; shake?: number; g
       <mesh position={[0, DECK.roof + 0.02, DECK.cz]} scale={[DECK.W * sAt(DECK.roof) + 0.01, 1, DECK.B * sAt(DECK.roof) + 0.01]} material={mats.shell} {...sh}>
         <cylinderGeometry args={[1, 1, 0.04, 40]} />
       </mesh>
-      <mesh position={[0, DECK.roof / 2, DECK.back]} material={mats.shell} {...sh}>
+      <mesh position={[0, DECK.roof / 2, DECK.back]} material={mats.bulkhead} {...sh}>
         <boxGeometry args={[DECK.W * 2, DECK.roof, 0.06]} />
       </mesh>
       <mesh geometry={shellGeo.shell} material={mats.shell} {...sh} />
@@ -2303,7 +2480,7 @@ export const B52Cockpit: React.FC<{ t: number; crew?: boolean; shake?: number; g
       {[1, -1].map((sg) => (
         <group key={sg}>
           <group position={hub(sg)}>
-            <Yoke m={mats} sh={sh} />
+            <Yoke m={mats as unknown as YokeMats} sh={sh} />
           </group>
           {[1, -1].map((h) => (
             <mesh key={h} position={[sg * C.seatX + h * 0.11, 0.1, 0.66]} rotation={[-0.5, 0, 0]} material={mats.metal} {...sh}>

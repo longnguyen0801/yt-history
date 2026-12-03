@@ -450,6 +450,12 @@ const CrewKit: React.FC<{ dur: number; view: string; light: string; p3: boolean 
     side: { pos: [-0.3, 1.36, -0.12], look: H, fov: 42 },
     front: { pos: [0.48, 1.36, 0.62], look: [0.52, 1.2, -0.1], fov: 46 },
     hands: { pos: [0.2, 1.3, -0.15], look: [0.55, 0.85, 0.45], fov: 44 },
+    // (3/12 cockpit fix 2) pilot's shoulder; behind both seats at 3/4 rear; helmet close 3/4 rear (~1 m); yoke; side wall
+    shoulder: { pos: [0.26, 1.42, -0.42], look: [0.62, 0.95, 0.7], fov: 50 },
+    rear: { pos: [-0.45, 1.62, -1.2], look: [0.35, 1.0, 0.35], fov: 58 },
+    helm: { pos: [0.02, 1.58, -0.92], look: H, fov: 32 },
+    yoke: { pos: [0.18, 1.12, 0.02], look: [0.52, 0.8, 0.42], fov: 44 },
+    wall: { pos: [-0.35, 1.35, -0.75], look: [1.1, 1.0, -0.2], fov: 60 },
   };
   const c = cams[view] ?? cams.back;
   const strong = light === "strong";

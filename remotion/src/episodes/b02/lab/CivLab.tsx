@@ -13,9 +13,28 @@ const BUN_DRESS = civDress(civLook("woman", 31, "bun"), 31);
 // USAF crew kits (shot "crew"): gloved aircrew uses the gloves option
 const GLOVED = civDress({ ...civLook("aircrew", 83), gloves: CREW_COLORS.gloves }, 83);
 
-type Light = "dusk" | "night" | "noon" | "dawnBack" | "lamp" | "lampRaw";
+type Light = "dusk" | "night" | "noon" | "dawnBack" | "lamp" | "lampRaw" | "strong";
 const lookFor = (light: Light): Look =>
-  light === "lamp" || light === "lampRaw"
+  light === "strong"
+    ? {
+        // Part 3 r2-type flood: strong cool fill all round (hemi 3.5) + key; the wrapper adds brightness 1.4
+        bg: "#0B0F18",
+        fog: "#141A24",
+        fogDensity: 0.002,
+        near: 0.05,
+        far: 600,
+        sun: { pos: [6, 8, -5], color: "#C8D4EA", intensity: 1.6, shadow: 10, target: [0, 0.9, 0] },
+        hemi: { sky: "#5A6E96", ground: "#2A3040", intensity: 3.5 },
+        exposure: 1.9,
+        focus: 3,
+        aperture: 0.02,
+        ink: 0.15,
+        inkFade: [3, 30],
+        ao: 0.3,
+        vignette: 0.4,
+        saturation: 0.85,
+      }
+    : light === "lamp" || light === "lampRaw"
     ? {
         // interior at night under one shadow-casting lamp (Stage lampShadow check; lampRaw = three.js defaults)
         bg: "#0E0C0A",
@@ -124,7 +143,11 @@ const Shelter: React.FC<{ pos: V3 }> = ({ pos }) => (
   </group>
 );
 
-export const CivLab: React.FC<{ shot?: "lineup" | "extras" | "crowd" | "walk" | "close" | "act" | "bun" | "brim" | "crew"; view?: "front" | "back" | "three4"; light?: Light }> = ({ shot = "lineup", view = "front", light = "dusk" }) => {
+// aircrew flying suit check (shot "suit"): one standing + one walking aircrew, close; kit "p3" = Part 3's sage suit colour
+const SUIT_DRESS = civDress(civLook("aircrew", 81), 81);
+const SUIT_DRESS_P3 = civDress({ ...civLook("aircrew", 81), jacket: "#5C6650", trousers: "#5C6650" }, 81);
+
+export const CivLab: React.FC<{ shot?: "lineup" | "extras" | "crowd" | "walk" | "close" | "act" | "bun" | "brim" | "crew" | "suit"; view?: "front" | "back" | "three4" | "pocket" | "seat"; light?: Light; kit?: "" | "p3" }> = ({ shot = "lineup", view = "front", light = "dusk", kit = "" }) => {
   const f = useCurrentFrame();
   const t = f / 30;
   const yaw = view === "front" ? 0 : view === "back" ? Math.PI : Math.PI / 4;
@@ -176,6 +199,19 @@ export const CivLab: React.FC<{ shot?: "lineup" | "extras" | "crowd" | "walk" | 
         <Trooper side="pavn" pos={[-0.45, 0, 0]} rotY={yaw} clip="Idle_Loop" t={t + 0.7} seed={83} hat={false} kit={false} dressOpts={GLOVED} />
         <Civilian preset="aircrew" seed={82} pos={[0.45, 0, 0]} rotY={yaw} action="walk" t={t} dist={t * 1.1} />
         <Civilian preset="groundcrew" seed={84} pos={[1.35, 0, 0]} rotY={yaw} action="stand" t={t + 1.4} />
+      </>
+    );
+  } else if (shot === "suit") {
+    // (3/12 suit QA) seat, crotch, back of the knees and the thigh pockets of the flying suit: standing figure at the
+    // origin facing +z, walking figure behind-left. view back / three4 (3/4 rear) / pocket (close on the left thigh) / seat
+    const cf: V3 = view === "back" ? [0.0, 1.05, -2.3] : view === "three4" ? [1.5, 1.15, -1.75] : view === "pocket" ? [0.3, 0.95, 1.1] : view === "seat" ? [0.35, 0.85, -1.05] : [0.0, 1.1, 2.4];
+    const lk: V3 = view === "pocket" ? [0.11, 0.72, 0.05] : view === "seat" ? [0.0, 0.78, 0] : [0, 0.85, 0];
+    cam = { from: cf, to: cf, lookFrom: lk, fov: view === "pocket" ? 22 : view === "seat" ? 40 : 40, sway: 0 };
+    const D = kit === "p3" ? SUIT_DRESS_P3 : SUIT_DRESS;
+    body = (
+      <>
+        <Trooper side="pavn" pos={[0, 0, 0]} rotY={0} clip="Idle_Loop" t={t + 0.7} seed={81} hat={false} kit={false} dressOpts={D} />
+        {view === "pocket" || view === "seat" ? null : <Trooper side="pavn" pos={[-0.9, 0, 0.5]} rotY={0} clip="Walk_Loop" t={t} seed={81} hat={false} kit={false} dressOpts={D} />}
       </>
     );
   } else if (shot === "brim") {
@@ -241,7 +277,7 @@ export const CivLab: React.FC<{ shot?: "lineup" | "extras" | "crowd" | "walk" | 
   }
   return (
     <QualityContext.Provider value={QUALITY.standard}>
-      <AbsoluteFill style={{ background: "#000" }}>
+      <AbsoluteFill style={{ background: "#000", filter: light === "strong" ? "brightness(1.4) contrast(0.9)" : undefined }}>
         <Stage look={look} cam={cam} dur={150}>
           <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
             <planeGeometry args={[80, 80]} />
