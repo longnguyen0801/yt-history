@@ -380,7 +380,7 @@ const sunAt = (azDeg: number, altDeg: number) => {
 /** v0 overcast noon descent; v1 raking late-afternoon sun from upriver (WSW, low) for long glints; v2 dusk, sun behind (W, very low).
  *  Time of day is NOT sourced: lighting is for variety (labelled reconstruction). */
 const lookForRaw = (v: number): Look =>
-  v === 1
+  v === 1 || v === 5 || v === 6
     ? { ...LOOK0, sun: { pos: sunAt(255, 11), color: "#FFD9A8", intensity: 3.6, shadow: 60 }, hemi: { sky: "#C9C2B2", ground: "#5A5040", intensity: 0.55 }, exposure: 0.9, fog: "#C8BBA6", fogDensity: 0.00006, near: 0.3, focus: 400, aperture: 0, warm: "#F6DDB0", bloom: 0.25, bloomThreshold: 1.15 }
     : v === 2
       ? { ...LOOK0, sun: { pos: sunAt(265, 3.5), color: "#FFB27A", intensity: 2.4, shadow: 60 }, hemi: { sky: "#8E8CA0", ground: "#4A4038", intensity: 0.75 }, exposure: 1.0, fog: "#A89A94", fogDensity: 0.00005, near: 2, warm: "#F2C79A", cool: "#3A4560" }
@@ -594,6 +594,36 @@ const pose = (v: number, dur: number) => (t: number): CamPose => {
     const look = br.clone().setY(6.5 + 0.8 * k);
     return { pos, look, fov: 52 };
   }
+  if (v === 3) {
+    // from the SOUTH bank, 22 m up, 260 m south of the bridge, looking north across the river at the bridge (day)
+    const br = new THREE.Vector3(BR[0], 0, BR[1]);
+    const pos = br.clone().add(new THREE.Vector3(-60 + 50 * k, 22, 260));
+    return { pos, look: br.clone().setY(3), fov: 40 };
+  }
+  if (v === 4) {
+    // high over the bridge looking down the line on the ground: 420 m up, drifting along the river (day)
+    const a = atS(S_HL - 900), b = atS(S_HL - 500);
+    const pos = a.clone().lerp(b, k).setY(420);
+    return { pos, look: atS(S_HL + 900).setY(0), fov: 46 };
+  }
+  if (v === 5) {
+    // the river mouth (Cửa Tùng): 9 m over the water inside the mouth, looking east out to the sea (late light)
+    const a = atS(1500), b = atS(1300);
+    const pos = a.clone().lerp(b, k).setY(9);
+    return { pos, look: atS(0).add(new THREE.Vector3(1500, 0, 0)).setY(2), fov: 48 };
+  }
+  if (v === 6) {
+    // north bank, 4 m up, oblique on the bridge from upstream (late light)
+    const br = new THREE.Vector3(BR[0], 0, BR[1]);
+    const pos = br.clone().add(new THREE.Vector3(-190 + 30 * k, 16, -120));
+    return { pos, look: br.clone().setY(4), fov: 38 };
+  }
+  if (v === 7) {
+    // from the NORTH bank, 60 m up, 350 m north of the river near Hiền Lương, looking south across the line (day)
+    const br = new THREE.Vector3(BR[0], 0, BR[1]);
+    const pos = br.clone().add(new THREE.Vector3(400 - 60 * k, 60, -350));
+    return { pos, look: br.clone().add(new THREE.Vector3(300, 0, 600)), fov: 50 };
+  }
   if (v === 2) {
     // dusk: 55 m over the river near Hiền Lương, looking downstream (east) to the sea, slow lateral drift
     // reverse angle of the hero: 7 m over the water just above Hiền Lương, looking DOWNSTREAM (east) toward the sea, sun behind
@@ -628,7 +658,7 @@ export const RiverDescent: React.FC<{ dur: number; v?: number }> = ({ dur, v = 0
   return (
     <AbsoluteFill style={{ background: "#B8C2C8" }}>
       <Stage look={lookFor(v)} cam={{ from: p0.pos.toArray() as V3, to: p0.pos.toArray() as V3, lookFrom: p0.look.toArray() as V3, fov: p0.fov, sway: 0 }} dur={dur}>
-        <SkyEnv tone={v === 1 ? "late" : v === 2 ? "dusk" : "day"} />
+        <SkyEnv tone={v === 1 || v === 5 || v === 6 ? "late" : v === 2 ? "dusk" : "day"} />
         <Terrain paddyK={paddyK} mirror={lookFor(v)} />
         <SyncCam pose={p} />
         <ReadySignal handle={handle} />
