@@ -498,7 +498,7 @@ const Terrain: React.FC<{ trees?: boolean; paddyK?: number; mirror?: Look }> = (
       }
     }
     const [bx, bz] = toLocal(107.0517, 17.0044);
-    return out.filter((q) => Math.hypot(q.x - bx, q.z - bz) > 110);
+    return out.filter((q) => Math.hypot(q.x - bx, q.z - bz) > 160);
   }, [dem, trees, r, carve, seaHi]);
   return (
     <>
@@ -548,6 +548,8 @@ const BridgeAtHL: React.FC<{ r: RPt[]; ground: (x: number, z: number) => number 
 
 // ---------------------------------------------------------------- camera: from a map-like view straight down to the river
 const HL = toLocal(HIEN_LUONG[0], HIEN_LUONG[1]);
+/** the old (1952) bridge, OSM way 87429694 */
+const BR = toLocal(107.0517, 17.0044);
 /** river centreline (local), resampled every 40 m, mouth → upstream, with distance s (no DEM needed: camera planning) */
 const CENTRE = (() => {
   const raw = BENHAI_RIVER.map(([lo, la]) => toLocal(lo, la));
@@ -583,10 +585,14 @@ const pose = (v: number, dur: number) => (t: number): CamPose => {
   const k = v === 0 ? ease(Math.min(1, Math.max(0, (t - 1.9) / (dur - 1.9)))) : ease(Math.min(1, Math.max(0, t / dur)));
   if (v === 1) {
     // HERO (A6): 1.4 m over the water, 700 m below Hiền Lương, drifting 45 m upstream, looking up the reach into a low sun
-    const a = atS(S_HL - 230), b = atS(S_HL - 175), ahead = atS(S_HL + 60);
-    const pos = a.clone().lerp(b, k).setY(1.7);
-    const look = ahead.clone().setY(6 + 1.5 * k);
-    return { pos, look, fov: 46 };
+    // aim AT the bridge (the river bends hard at Hiền Lương, so "upstream along s" missed it): camera on the water ~120→95 m
+    // downstream of the deck centre, 1.5 m up, looking up at the deck
+    const br = new THREE.Vector3(BR[0], 0, BR[1]);
+    const down = atS(S_HL - 450);
+    const dir = down.clone().sub(br).setY(0).normalize();
+    const pos = br.clone().addScaledVector(dir, 120 - 25 * k).setY(1.5);
+    const look = br.clone().setY(6.5 + 0.8 * k);
+    return { pos, look, fov: 52 };
   }
   if (v === 2) {
     // dusk: 55 m over the river near Hiền Lương, looking downstream (east) to the sea, slow lateral drift
