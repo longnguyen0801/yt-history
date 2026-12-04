@@ -18,7 +18,7 @@ export const P2Lab: React.FC<{ shot: string }> = ({ shot }) => {
             { at: PLACES.tuyHoa, text: "Tuy Hòa", t0: 5.4 },
           ]}
           measure={{ t0: 7, text: "our calculation" }}
-          legend={[{ kind: "line", text: "French position, end of June" }, { kind: "red", text: "Viet Minh position, end of June" }]}
+          legend={[{ kind: "line", text: "Lines on the table, end of June (U.S. records)", tone: "gold" }]}
           date="END OF JUNE 1954"
         />
       </AbsoluteFill>

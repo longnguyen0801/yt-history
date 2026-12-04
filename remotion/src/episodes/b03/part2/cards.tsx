@@ -301,11 +301,11 @@ export const ForAgainst: React.FC<{ dur: number; plate: React.ReactNode; aAt: nu
       <AbsoluteFill style={{ opacity: appear, transform: `scale(${1 + 0.03 * (frame / dur)})` }}>
         <div style={{ position: "absolute", left: 220, right: 220, top: 150, bottom: 150, background: "rgba(242,232,213,0.9)", borderRadius: 6, padding: "60px 90px", boxSizing: "border-box" }}>
           <div style={{ display: "flex", justifyContent: "space-between" }}>
-            {col("BACKED THE DRV MOTION", ["China", "Soviet Union"], aAt)}
-            {col("OPPOSED", ["United States", "France", "United Kingdom", "Cambodia", "Laos"], bAt)}
+            {col("SPOKE FOR THE DRV MOTION", ["China", "Soviet Union"], aAt)}
+            {col("SPOKE AGAINST IT", ["United States", "France", "United Kingdom", "Cambodia", "Laos"], bAt)}
           </div>
           <div style={{ position: "absolute", left: 90, bottom: 40, fontFamily: fonts.body, fontSize: 20, color: "#4A443C", opacity: vis(s, aAt) }}>
-            First session on Indochina, 8 May 1954 · U.S. delegation report, FRUS 1952–54, vol. XVI, doc. 464
+            First session on Indochina, 8 May 1954 · no vote; adjourned · U.S. delegation report, FRUS 1952–54, vol. XVI, doc. 464
           </div>
         </div>
       </AbsoluteFill>

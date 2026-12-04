@@ -44,7 +44,7 @@ const IMG = {
 
 const OFFERS: Offer[] = [
   { head: "FRANCE · 8 MAY", phrase: "“regular units … in delimited zones”", source: "French proposal, 8 May 1954 · U.S. delegation text, FRUS 1952–54, vol. XVI, doc. 459", litAt: 0, phraseAt: 0 },
-  { head: "DRV · 10 MAY", big: "8 POINTS", phrase: "“free general elections in Vietnam”", source: "DRV proposal, 10 May 1954 · FRUS 1952–54, vol. XVI, doc. 478", litAt: 0 },
+  { head: "DRV · 10 MAY", phrase: "“free general elections in Vietnam”", source: "DRV proposal, 10 May 1954 · FRUS 1952–54, vol. XVI, doc. 478", litAt: 0 },
   { head: "STATE OF VIETNAM · 12 MAY", phrase: "“the only state qualified legally to represent Vietnam”", source: "State of Vietnam proposal, 12 May 1954 · FRUS 1952–54, vol. XVI, doc. 497", litAt: 0 },
 ];
 const withTimes = (o: Offer[], t: Partial<Offer>[]) => o.map((c, i) => ({ ...c, ...t[i] }));
@@ -97,13 +97,13 @@ const SHOTS: Shot[] = [
     <Photo dur={d} src={IMG.bourbon} move={{ x0: 4, y0: 24, z0: 1.7, x1: 2, y1: 24, z1: 1.74 }} caption="Palais Bourbon (National Assembly), Paris · photographed 1935" capAt={[0.3, 2.2]} />
   ) },
   { id: "S21b", a: 133.3, b: 140.0, design: "namestack:mf", r: (d) => (
-    <NameStack dur={d} plate={<PhotoPlate src={IMG.bourbon} />} head="PARIS · 17 JUNE" rows={[{ name: "Pierre Mendès France", role: "new prime minister", at: 0.3 }]} />
+    <NameStack dur={d} plate={<PhotoPlate src={IMG.bourbon} />} head="PARIS · 17 JUNE" rows={[{ name: "Pierre Mendès France", role: "asks the National Assembly for its confidence", at: 0.3 }]} />
   ) },
   { id: "S22", a: 140.0, b: 149.4, design: "countdown", r: (d) => <CountdownCard dur={d} variant="cream" today="17 JUNE" ringAt={6.3} plate={<PhotoPlate src={IMG.post} />} /> },
   { id: "S23", a: 149.4, b: 155.6, design: "photo:gva173", r: (d) => <Photo dur={d} src={IMG.gva173} move={{ x0: 16, y0: -14, z0: 1.5, x1: 13, y1: -14, z1: 1.5 }} /> },
   { id: "S24", a: 155.6, b: 163.4, design: "namestack", r: (d) => (
     <NameStack dur={d} plate={<S3D.RoomG dur={d} label={false} />} head="STATE OF VIETNAM · FROM 16 JUNE"
-      rows={[{ name: "Trần Văn Đỗ (Chun Van Doh)", role: "foreign minister, head of delegation", at: 0.6 }, { name: "Ngô Đình Diệm (No Ding Zee-em)", role: "prime minister", at: 4.8 }]} />
+      rows={[{ name: "Trần Văn Đỗ (Chun Van Doh)", role: "foreign minister, head of delegation", at: 0.6 }, { name: "Ngô Đình Diệm (No Ding Zee-em)", role: "named prime minister", at: 4.8 }]} />
   ) },
   { id: "S25", a: 163.4, b: 167.2, design: "europe#2", r: (d) => <EuropeLocator dur={d} cam={{ lon: 7.0, lat: 46.6, span: 5.5 }} red="bern" grey={["geneva"]} date="BERN · 23 JUNE" /> },
   { id: "S26", a: 167.2, b: 172.6, design: "photo:bern", r: (d) => <Photo dur={d} src={IMG.bern} move={{ z0: 1.02, z1: 1.1 }} caption="Bern, April 1954" capAt={[0.4, 5.0]} /> },
@@ -157,7 +157,7 @@ const SHOTS: Shot[] = [
   ) },
   { id: "S48", a: 315.8, b: 320.87, design: "3d:RoomI", r: (d) => <S3D.RoomI dur={d} /> },
   { id: "S49", a: 320.87, b: DURATION, design: "countdown#2", r: (d) => (
-    <CountdownCard dur={d} variant="lacquer" today="15 JULY" fromDay="5 JULY" ringAt={3.2} plate={<S3D.RoomE dur={d} label={false} />} note="Central committee meets" noteAt={1.2} />
+    <CountdownCard dur={d} variant="lacquer" today="15 JULY" fromDay="5 JULY" ringAt={3.2} plate={<S3D.RoomE dur={d} label={false} />} note="Vietnamese party Central Committee meets" noteAt={1.2} />
   ) },
 ];
 export const P2_SHOTS = SHOTS.map(({ id, a, b, design }) => ({ id, a, b, design }));
