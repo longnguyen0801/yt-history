@@ -1,5 +1,4 @@
-// Slots for the 3D shots built by the set builders (shotsRoom / shotsCoast / shotsR19). Until a builder delivers, a labelled
-// placeholder renders so the cut can be timed. Swap each slot to the real import when it lands.
+// The 3D shots of Part 2 (shotsRoom / shotsCoast / shotsR19), one table so Part2.tsx names them by id. No placeholders left.
 import React from "react";
 import * as Room from "./shotsRoom";
 import * as Coast from "./shotsCoast";

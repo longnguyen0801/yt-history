@@ -204,9 +204,9 @@ float flatK(vec2 q){ vec2 w = vec2(dot(q, vec2(0.36, 0.93)), dot(q, vec2(-0.93, 
   float grassish = 1.0 - vKind.y;
   // straw vs green across hundreds of metres (June: early rains, the plain is patchy), flattened patches pale and smooth
   float dk = dryK(p) * grassish, fk = flatK(p) * grassish;
-  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.30, 0.25, 0.12), dk * 0.55);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.25, 0.205, 0.105), dk * 0.55);
   float g0 = grassN(p);
-  float m = mix(mix(g0, 1.0 + 0.08 * (dn(p / 5.0) - 0.5), fk * 0.75) * (1.0 + 0.16 * fk), canopyN(p), vKind.y);
+  float m = mix(mix(g0, 1.0 + 0.08 * (dn(p / 5.0) - 0.5), fk * 0.75) * (1.0 + 0.09 * fk), canopyN(p), vKind.y);
   diffuseColor.rgb *= m;
   vec2 un = (p - uNearBox.xy) / uNearBox.zw;
   vec2 uf = (p - uFarBox.xy) / uFarBox.zw;
@@ -222,7 +222,7 @@ float flatK(vec2 q){ vec2 w = vec2(dot(q, vec2(0.36, 0.93)), dot(q, vec2(-0.93, 
   vec3 worn = mix(dirt * 0.92, vec3(0.20, 0.22, 0.10), 0.35 + 0.3 * dn(p / 1.1));
   // bare laterite / trampled patches near the road (ochre-brown, kept dull: R4)
   float bare = smoothstep(0.62, 0.8, dn(p / 17.0) * 0.7 + dn(p / 5.0) * 0.3) * smoothstep(0.2, 0.7, mk.b) * grassish;
-  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.30, 0.19, 0.10) * (0.85 + 0.3 * fine), bare * 0.85);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.26, 0.19, 0.115) * (0.85 + 0.3 * fine), bare * 0.8);
   diffuseColor.rgb = mix(diffuseColor.rgb, worn, verge * 0.85);
   diffuseColor.rgb = mix(diffuseColor.rgb, dirt, road);
 }`,
