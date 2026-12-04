@@ -146,9 +146,9 @@ const CountCard: React.FC<P & { who: string; src: string; num: string; numAt: nu
   return (
     <AbsoluteFill>
       {children}
-      <AbsoluteFill style={{ background: "rgba(10,12,16,0.3)" }} />
+      <AbsoluteFill style={{ background: "rgba(10,12,16,0.12)" }} />
       <AbsoluteFill style={{ justifyContent: "center", alignItems: "center" }}>
-        <div style={{ textAlign: "center", opacity: k, background: "rgba(20,17,15,0.9)", border: "2px solid rgba(201,164,92,0.7)", padding: "38px 70px", minWidth: 900 }}>
+        <div style={{ textAlign: "center", opacity: k, background: "rgba(20,17,15,0.8)", border: "2px solid rgba(201,164,92,0.7)", padding: "30px 60px", minWidth: 760 }}>
           <div style={{ fontFamily: fonts.title, fontWeight: 700, fontSize: 46, color: palette.paper }}>{who}</div>
           <div style={{ fontFamily: fonts.body, fontSize: 24, color: "rgba(242,232,213,0.75)", marginTop: 6 }}>{src}</div>
           <div style={{ fontFamily: fonts.typewriter, fontSize: 120, letterSpacing: 6, color: palette.paper, marginTop: 18, opacity: kn, transform: `scale(${0.96 + 0.04 * kn})` }}>{num}</div>
