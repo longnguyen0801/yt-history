@@ -17,7 +17,9 @@ const CL = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
 
 // ------------------------------------------------------------------------------------------------ photos
 /** Photos approved + downloaded (public/battle3d/photos/b03p3/…). Empty until the owner approves the list in assets-p3.csv. */
-export const PHOTO_OK: Record<string, boolean> = {};
+export const PHOTO_OK: Record<string, boolean> = {
+  // owner approved 4/12/2026 (via coordinator): download pending the owner's confirmation in this session
+};
 const PHOTO = (f: string) => `battle3d/photos/b03p3/${f}`;
 const Pending: React.FC<P & { what: string; children?: React.ReactNode }> = ({ dur, what, children }) => (
   <AbsoluteFill>
@@ -41,11 +43,13 @@ const Photo: React.FC<P & { file: string; what: string; caption?: string; from?:
 const LEG: LegendRow[] = [{ kind: "red", text: "Provisional military demarcation line, 1954" }];
 const RED_LINE: DrawnLine = { pts: DEMARCATION, style: "red" };
 /** Vietnam on the war-room map; `line` draws the final line in red (the frame's one red thing); `dim` darkens for text. */
-const VnMap: React.FC<P & { cam: React.ComponentProps<typeof LineMap>["cam"]; line?: boolean; dim?: number; push?: number; lines?: DrawnLine[]; legend?: LegendRow[]; date?: string; labels?: React.ComponentProps<typeof LineMap>["labels"]; markers?: React.ComponentProps<typeof LineMap>["markers"]; routes?: React.ComponentProps<typeof LineMap>["routes"]; extra?: React.ComponentProps<typeof LineMap>["extra"] }> = ({ dur, cam, line, dim = 0, push = 0.05, lines = [], legend, date, labels, markers, routes, extra }) => (
+const VnMap: React.FC<P & { wash?: number; cam: React.ComponentProps<typeof LineMap>["cam"]; line?: boolean; dim?: number; push?: number; lines?: DrawnLine[]; legend?: LegendRow[]; date?: string; labels?: React.ComponentProps<typeof LineMap>["labels"]; markers?: React.ComponentProps<typeof LineMap>["markers"]; routes?: React.ComponentProps<typeof LineMap>["routes"]; extra?: React.ComponentProps<typeof LineMap>["extra"] }> = ({ dur, cam, line, dim = 0, wash = 0, push = 0.05, lines = [], legend, date, labels, markers, routes, extra }) => (
   <AbsoluteFill>
     <LineMap dur={dur} cam={cam} push={push} lines={[...(line ? [RED_LINE] : []), ...lines]} legend={legend ?? (line ? LEG : undefined)} date={date} labels={labels} markers={markers} routes={routes} extra={extra}
       footer={typeof cam === "object" && !Array.isArray(cam) && cam.span < 3 ? FOOT_CLOSE : FOOT_WIDE} />
     {dim > 0 ? <AbsoluteFill style={{ background: `rgba(10,12,16,${dim})` }} /> : null}
+    {/* paper wash: a light cream tone so consecutive map shots alternate dark/light (pacing diff, R10) */}
+    {wash > 0 ? <AbsoluteFill style={{ background: `rgba(242,232,213,${wash})`, mixBlendMode: "screen" }} /> : null}
   </AbsoluteFill>
 );
 const VN_WIDE = { lon: 107.6, lat: 15.6, span: 14.5 };
@@ -240,7 +244,7 @@ const AllLines: React.FC<P & { phase: "ring" | "fade" }> = ({ dur, phase }) => {
     return (
       <AbsoluteFill>
         <LineMap dur={dur} push={0}
-          cam={[{ t: 0, lon: 103.01, lat: 21.38, span: 0.6 }, { t: 2.9, lon: 103.3, lat: 21.0, span: 1.6 }, { t: 5.2, lon: 106.2, lat: 16.0, span: 15 }]}
+          cam={[{ t: 0, lon: 103.01, lat: 21.386, span: 1.1 }, { t: 2.9, lon: 103.2, lat: 21.2, span: 1.8 }, { t: 5.2, lon: 106.2, lat: 16.0, span: 15 }]}
           footer={FOOT_WIDE}
           lines={[
             { pts: ringPts, style: hand < 0.5 ? "red" : "gold", width: 4 },
@@ -290,7 +294,7 @@ export const P3: Record<string, { C: React.FC<P>; tag?: "terrain" | "scale"; bed
   // P3-01 · 57 · countdown reaches 20 JULY · 24:00 (N17, N30)
   countdown: { C: (p) => <CountdownCard {...p} steps={[["19 JULY", 0], ["20 JULY", 0.75]]} time="· 24:00" timeAt={1.2} redAt={1.9}><VnMap dur={p.dur} cam={{ lon: 106.5, lat: 16.5, span: 12 }} push={0.04} /></CountdownCard> },
   // P3-02/03 · 58 · dated 2400 hours; signed during the night (N30). Part 2's table set when available; meanwhile Geneva place card.
-  datedNight: { C: (p) => <PlaceCard {...p} text="GENEVA · 20 JULY 1954" sub="“2400 hours on the 20th of July 1954” · Agreement, Art. 47 (FRUS XVI, doc. 1035)"><Photo dur={p.dur} file="eth_palais_jardin_botanique_1954-05-02_016180.jpg" what="I3 Palais des Nations, 2 May 1954" /></PlaceCard> },
+  datedNight: { C: (p) => <PlaceCard {...p} text="GENEVA · 20 JULY 1954" sub="“2400 hours on the 20th of July 1954” · Agreement, Art. 47 (FRUS XVI, doc. 1035)"><Photo dur={p.dur} file="eth_genf_cornavin_prieure_1954-05-02_016187.jpg" what="ETH 016187 Geneva aerial, 2 May 1954" caption="Geneva, 2 May 1954 · W. Friedli / ETH-Bibliothek, CC BY-SA 4.0" from={[1.04, 40, 50]} to={[1.16, 55, 45]} /></PlaceCard> },
   // P3-04 · 58 · signed during that night
   signedNight: { C: (p) => <PlaceCard {...p} text="NIGHT OF 20-21 JULY"><VnMap dur={p.dur} cam={{ lon: 106.0, lat: 17.0, span: 9 }} push={0.06} dim={0.15} /></PlaceCard> },
   // P3-05 · 59 · Tạ Quang Bửu (N29)
@@ -307,9 +311,10 @@ export const P3: Record<string, { C: React.FC<P>; tag?: "terrain" | "scale"; bed
   // P3-06 · 59 · signature blocks, verbatim (N29, FRUS d1035)
   sigBlocks: {
     C: (p) => (
-      <Photo dur={p.dur} file="eth_genf_cornavin_prieure_1954-05-02_016187.jpg" what="ETH 016187 Geneva aerial, 2 May 1954" caption="Geneva, 2 May 1954 · W. Friedli / ETH-Bibliothek, CC BY-SA 4.0">
+      <AbsoluteFill>
+        <VnMap dur={p.dur} cam={[{ t: 0, lon: 106.0, lat: 18.5, span: 9 }, { t: 6, lon: 106.4, lat: 17.2, span: 7 }]} line wash={0.5} />
         <SigBlocks dur={p.dur} />
-      </Photo>
+      </AbsoluteFill>
     ),
   },
   // P3-07 · 60 · demarcation line, DMZ ≤ 5 km each side (N31, W13)
@@ -317,27 +322,27 @@ export const P3: Record<string, { C: React.FC<P>; tag?: "terrain" | "scale"; bed
   // P3-08 · 61 · page 1, "trois cents (300) jours" (N32, W8, I1) ≤ 6 s
   page1: { C: AgreementPage, bed: "room" },
   // P3-09 · 62 · Art. 14(d) (N33)
-  civilians: { C: (p) => <Photo dur={p.dur} file="eth_genf_jardin_botanique_1954-05-02_016190.jpg" what="ETH 016190 Geneva, 2 May 1954"><QuoteLower dur={p.dur} phrase="shall be permitted and helped to do so" who="Civilians wishing to move to the other zone" source="Agreement, Art. 14(d) · FRUS 1952–54, vol. XVI, doc. 1035" at={8} /></Photo> },
+  civilians: { C: (p) => <AbsoluteFill><CrossArrows {...p} /><QuoteLower dur={p.dur} phrase="shall be permitted and helped to do so" who="Civilians wishing to move to the other zone" source="Agreement, Art. 14(d) · FRUS 1952–54, vol. XVI, doc. 1035" at={8} /></AbsoluteFill> },
   // P3-10 · 63 · ICC: Canada, India (chair), Poland (N34)
-  icc: { C: (p) => <Photo dur={p.dur} file="eth_genf_cornavin_1954-05-02_016188.jpg" what="ETH 016188 Geneva, 2 May 1954 (or LAC ICC photo)"><Countries dur={p.dur} /></Photo> },
+  icc: { C: (p) => <AbsoluteFill><VnMap dur={p.dur} cam={[{ t: 0, lon: 105.9, lat: 21.0, span: 3 }, { t: p.dur / 30, lon: 106.3, lat: 19.0, span: 8 }]} line dim={0.3} /><Countries dur={p.dur} /></AbsoluteFill> },
   // P3-11 · 64 · the final line (built)
   finalLine: { C: (p) => <FinalLineWithQuote {...p} /> },
   // P3-14 · 65 · 21 JULY · FINAL SESSION (N37)
-  finalSession: { C: (p) => <PlaceCard {...p} text="21 JULY · FINAL SESSION" at={8}><Photo dur={p.dur} file="eth_palais_jardin_botanique_1954-05-02_016180.jpg" what="I3 Palais des Nations, 2 May 1954" caption="Palais des Nations, Geneva, 2 May 1954 · W. Friedli / ETH-Bibliothek, CC BY-SA 4.0" from={[1.15, 50, 40]} to={[1.3, 52, 44]} /></PlaceCard> },
+  finalSession: { C: (p) => <PlaceCard {...p} text="21 JULY · FINAL SESSION" at={8}><Photo dur={p.dur} file="eth_genf_1954-09-03_017792.jpg" what="ETH 017792 Geneva aerial, 3 Sep 1954" caption="Geneva, 3 September 1954 · W. Friedli / ETH-Bibliothek, CC BY-SA 4.0" from={[1.05, 50, 45]} to={[1.16, 46, 50]} /></PlaceCard> },
   // P3-15 · 66 · provisional, not a boundary (N35)
   provisional: { C: (p) => <AbsoluteFill><VnMap dur={p.dur} cam={[{ t: 0, lon: 109.5, lat: 16.6, span: 9 }, { t: p.dur / 30, lon: 106.8, lat: 17.0, span: 6 }]} line /><QuoteLower dur={p.dur} phrase="not … a political or territorial boundary" who="Final Declaration, para. 6" source="21 July 1954 · FRUS 1952–54, vol. XVI, doc. 1038" at={100} /></AbsoluteFill> },
   // P3-16 · 66 · elections July 1956 (N35)
   july1956: { C: (p) => <AbsoluteFill><VnMap dur={p.dur} cam={VN_WIDE} line dim={0.45} push={0.05} /><BigWord dur={p.dur} text="JULY 1956" sub="general elections · Final Declaration, para. 7" /></AbsoluteFill> },
   // P3-17 · 67 · nine participants, unsigned (N36, N4)
-  nine: { C: (p) => <Photo dur={p.dur} file="eth_genf_jardin_botanique_1954-05-02_016192.jpg" what="ETH 016192 Geneva, 2 May 1954"><NineList dur={p.dur} /></Photo> },
+  nine: { C: (p) => <AbsoluteFill><VnMap dur={p.dur} cam={{ lon: 106.8, lat: 16.0, span: 12 }} line wash={0.55} push={0.05} /><NineList dur={p.dur} /></AbsoluteFill> },
   // P3-18 · 68 · US (N38)
-  usCard: { C: (p) => <Photo dur={p.dur} file="eth_genf_gare_cornavin_uno_1954-05-02_016189.jpg" what="ETH 016189 Geneva, 2 May 1954" caption="Geneva, 2 May 1954 · W. Friedli / ETH-Bibliothek, CC BY-SA 4.0"><Lower2 dur={p.dur} top="UNITED STATES" sub="declaration, 21 July 1954" at={10} right /></Photo> },
+  usCard: { C: (p) => <AbsoluteFill><VnMap dur={p.dur} cam={[{ t: 0, lon: 107.0, lat: 16.8, span: 4 }, { t: p.dur / 30, lon: 109.5, lat: 16.5, span: 11 }]} line /><Lower2 dur={p.dur} top="UNITED STATES" sub="declaration, 21 July 1954" at={10} right /></AbsoluteFill> },
   // P3-19 · 68 · quote (N38)
-  usQuote: { C: (p) => <AbsoluteFill><VnMap dur={p.dur} cam={{ lon: 112, lat: 16, span: 30 }} line push={0.04} dim={0.2} /><QuoteLower dur={p.dur} phrase="refrain from the threat or the use of force" who="United States, 21 July 1954" source="Declaration by Walter Bedell Smith · FRUS 1952–54, vol. XVI, doc. 1030" at={6} /></AbsoluteFill> },
+  usQuote: { C: (p) => <AbsoluteFill><VnMap dur={p.dur} cam={{ lon: 109, lat: 16, span: 16 }} line push={0.04} wash={0.5} /><QuoteLower dur={p.dur} phrase="refrain from the threat or the use of force" who="United States, 21 July 1954" source="Declaration by Walter Bedell Smith · FRUS 1952–54, vol. XVI, doc. 1030" at={6} /></AbsoluteFill> },
   // P3-20 · 69 · State of Vietnam (N39)
   sovCard: { C: (p) => <AbsoluteFill><VnMap dur={p.dur} cam={[{ t: 0, lon: 105.9, lat: 20.0, span: 7 }, { t: p.dur / 30, lon: 106.6, lat: 12.0, span: 9 }]} line /><Lower2 dur={p.dur} top="STATE OF VIETNAM" sub="Bảo Đại's government" at={8} /></AbsoluteFill> },
   // P3-21 · 69 · IC/50 (N39)
-  ic50: { C: (p) => <Photo dur={p.dur} file="eth_genf_jardin_botanique_1954-05-02_016191.jpg" what="ETH 016191 Geneva, 2 May 1954"><Lower2 dur={p.dur} top="IC/50 · 20 JULY 1954" sub="draft declaration of the State of Viet-Nam" at={8} /></Photo> },
+  ic50: { C: (p) => <AbsoluteFill><VnMap dur={p.dur} cam={[{ t: 0, lon: 106.7, lat: 10.8, span: 4 }, { t: p.dur / 30, lon: 106.6, lat: 13.0, span: 9 }]} line wash={0.5} /><Lower2 dur={p.dur} top="IC/50 · 20 JULY 1954" sub="draft declaration of the State of Viet-Nam" at={8} /></AbsoluteFill> },
   // P3-22 · 69 · quote (N39)
   ic50Quote: { C: (p) => <AbsoluteFill><VnMap dur={p.dur} cam={{ lon: 106.2, lat: 14.2, span: 7.5 }} line dim={0.25} /><QuoteLower dur={p.dur} phrase="inconsistent with the will of the nation" who="State of Viet-Nam, IC/50, 20 July 1954" source="FRUS 1952–54, vol. XVI, doc. 1045" at={6} /></AbsoluteFill> },
   // P3-23 · 70 · Phạm Văn Đồng to Hồ Chí Minh (N41)
@@ -345,7 +350,7 @@ export const P3: Record<string, { C: React.FC<P>; tag?: "terrain" | "scale"; bed
   // P3-24 · 70 · the people in the South (Phillips photo VÀNG; fallback map down the coast)
   south: { C: (p) => (PHOTO_OK["phillips_va066731_long_my_1954.jpg"] ? <PhotoKB {...p} file={PHOTO("phillips_va066731_long_my_1954.jpg")} caption="Long Mỹ, South Vietnam, 1954 · Rufus Phillips" bw /> : <VnMap dur={p.dur} cam={[{ t: 0, lon: 107.6, lat: 15.5, span: 6 }, { t: p.dur / 30, lon: 106.6, lat: 11.0, span: 7 }]} line push={0} />) },
   // P3-25 · 70 · quoted by Asselin (N41)
-  dongQuote: { C: (p) => <AbsoluteFill><VnMap dur={p.dur} cam={{ lon: 106.3, lat: 11.6, span: 6 }} line dim={0.3} push={0.05} /><QuoteLower dur={p.dur} phrase="often think of the people in the South" who="Phạm Văn Đồng, letter, 21 July 1954" source="quoted and translated by Pierre Asselin (2011)" at={6} /></AbsoluteFill> },
+  dongQuote: { C: (p) => <AbsoluteFill><VnMap dur={p.dur} cam={{ lon: 106.3, lat: 11.6, span: 6 }} line wash={0.5} push={0.05} /><QuoteLower dur={p.dur} phrase="often think of the people in the South" who="Phạm Văn Đồng, letter, 21 July 1954" source="quoted and translated by Pierre Asselin (2011)" at={6} /></AbsoluteFill> },
   // P3-26 · 71–72 · north by sea (W9, W8): t0 = "north" − 3.1 s
   northShips: { C: (p) => <MovementMap {...p} dir="north" t0={3.4} t1={6.6} cam={[{ t: 0, lon: 107.4, lat: 14.6, span: 15.5 }, { t: 7.5, lon: 107.0, lat: 16.0, span: 13 }]} label="Northbound by sea (regroupment)" date="FROM AUG 1954" />, bed: "sea" },
   // P3-27 · 72 · Giáp report (W10b)
@@ -381,9 +386,9 @@ export const P3: Record<string, { C: React.FC<P>; tag?: "terrain" | "scale"; bed
   // P3-42 · 82 · 56 days / 10 weeks: every line
   allLines: { C: (p) => <AllLines {...p} phase="ring" /> },
   // P3-44 · 83 · foreign ministry history (N26)
-  mfaVn: { C: (p) => <AbsoluteFill><VnMap dur={p.dur} cam={{ lon: 105.85, lat: 21.0, span: 4 }} line push={0.06} /><Lower2 dur={p.dur} top="A VIETNAMESE FOREIGN MINISTRY HISTORY" sub="internal history, 1976 (reprinted 2002) · as read by Pierre Asselin (2011)" at={6} /></AbsoluteFill> },
+  mfaVn: { C: (p) => <AbsoluteFill><VnMap dur={p.dur} cam={{ lon: 105.85, lat: 21.0, span: 4 }} line push={0.06} wash={0.5} /><Lower2 dur={p.dur} top="A VIETNAMESE FOREIGN MINISTRY HISTORY" sub="internal history, 1976 (reprinted 2002) · as read by Pierre Asselin (2011)" at={6} /></AbsoluteFill> },
   // P3-45 · 83 · France (N17, N30)
-  france: { C: (p) => <Photo dur={p.dur} file="eth_genf_1954-09-03_017792.jpg" what="ETH 017792 Geneva, 3 Sep 1954" caption="Geneva, 3 September 1954 · W. Friedli / ETH-Bibliothek, CC BY-SA 4.0"><Lower2 dur={p.dur} top="FRANCE" sub="ceasefire dated 20 July 1954, 24:00" at={6} right /></Photo> },
+  france: { C: (p) => <AbsoluteFill><VnMap dur={p.dur} cam={[{ t: 0, lon: 107.05, lat: 17.0, span: 2.0 }, { t: p.dur / 30, lon: 106.9, lat: 16.9, span: 1.3 }]} line wash={0.45} /><Lower2 dur={p.dur} top="FRANCE" sub="ceasefire dated 20 July 1954, 24:00" at={6} right /></AbsoluteFill> },
   // P3-46 · 83 · China (N20b)
   china: { C: (p) => <AbsoluteFill><VnMap dur={p.dur} cam={[{ t: 0, lon: 106.5, lat: 21.8, span: 6 }, { t: p.dur / 30, lon: 107.5, lat: 23.5, span: 8 }]} line /><Lower2 dur={p.dur} top="CHINA'S FOREIGN MINISTRY, TODAY" sub="mfa.gov.cn" at={6} /></AbsoluteFill> },
   // P3-47 · 83 · Saigon (N42)
@@ -413,6 +418,34 @@ const MapToRiver: React.FC<P> = ({ dur }) => {
   );
 };
 const NameTagSmall: React.FC<P & { top: string; sub: string; at: number }> = (p) => <Lower2 {...p} />;
+
+// ------------------------------------------------------------------------------------------------ P3-09 civilians may move (Art. 14(d)): both directions across the line
+const CrossArrows: React.FC<P> = ({ dur }) => {
+  const f = useCurrentFrame();
+  const kA = ease(f, 10, 40), kB = ease(f, 26, 56);
+  return (
+    <VnMap dur={dur} cam={{ lon: 106.88, lat: 16.98, span: 1.25 }} line push={0.04}
+      extra={(Pf) => {
+        const arrow = (a: LonLat, b: LonLat, k: number, col: string) => {
+          const [x0, y0] = Pf(a), [x1, y1] = Pf(b);
+          const x = x0 + (x1 - x0) * k, y = y0 + (y1 - y0) * k, ang = Math.atan2(y1 - y0, x1 - x0);
+          return k <= 0 ? null : (
+            <g>
+              <line x1={x0} y1={y0} x2={x} y2={y} stroke={col} strokeWidth={6} strokeLinecap="round" strokeDasharray="14 9" />
+              <polygon points="0,0 -22,-11 -22,11" fill={col} transform={`translate(${x} ${y}) rotate(${(ang * 180) / Math.PI})`} />
+            </g>
+          );
+        };
+        return (
+          <g>
+            {arrow([106.72, 17.2], [106.74, 16.72], kA, palette.paper)}
+            {arrow([106.98, 16.76], [106.96, 17.2], kB, palette.gold)}
+          </g>
+        );
+      }}
+      legend={[{ kind: "red", text: "Provisional military demarcation line" }, { kind: "dash", text: "civilians may move either way (Art. 14(d))", tone: "paper" }]} />
+  );
+};
 
 // ------------------------------------------------------------------------------------------------ small parts
 const SigBlocks: React.FC<P> = ({ dur }) => {

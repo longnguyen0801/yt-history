@@ -90,7 +90,7 @@ export const LineMap: React.FC<WarRoomMapProps & { lines: DrawnLine[]; dmz?: { t
       extra={(P, px) => {
         const pxPerDeg = P([1, 0])[0] - P([0, 0])[0];
         const span = 1920 / pxPerDeg;
-        const kRel = relief ? 1 - interpolate(span, [2.2, 4.0], [0, 1], CL) : 0;
+        const kRel = relief ? 1 - interpolate(span, [1.2, 1.6], [0, 1], CL) : 0; // narrow crossfade: the sharper patch read as an inset rectangle
         const [a, b] = P([RELIEF_BB[0], RELIEF_BB[3]]), [c, e] = P([RELIEF_BB[2], RELIEF_BB[1]]);
         const wz = Math.min(1.8, Math.max(0.8, Math.pow(3 / span, 0.25)));
         return (

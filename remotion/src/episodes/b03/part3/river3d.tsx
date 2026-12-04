@@ -14,6 +14,7 @@ import { useDem, Dem } from "../../../components/battle3d/dem";
 import { PoseCam, CamPose, poseToCamera } from "../../../components/battle3d/air/camera";
 import { fbm, rng } from "../../../components/battle3d/tex";
 import { DayDem, slopeTrees, Trees, PaddyPatch } from "./day/terrain";
+import { HienLuong1952 } from "./bridge";
 import { BENHAI_RIVER, HIEN_LUONG } from "../lines";
 
 const DEM_HI = "battle3d/dem/b03p3/benhai_hi.json"; // 106.93–107.16 E, 16.93–17.08 N
@@ -485,7 +486,8 @@ const Terrain: React.FC<{ trees?: boolean; paddyK?: number; mirror?: Look }> = (
         }
       }
     }
-    return out;
+    const [bx, bz] = toLocal(107.0517, 17.0044);
+    return out.filter((q) => Math.hypot(q.x - bx, q.z - bz) > 110);
   }, [dem, trees, r, carve, seaHi]);
   return (
     <>
@@ -511,11 +513,26 @@ const Terrain: React.FC<{ trees?: boolean; paddyK?: number; mirror?: Look }> = (
         <RiverMesh r={r} />
       )}
       <PaddyPatch dem={dem} cx={PATCH.cx - 1800} cz={PATCH.cz + 300} sx={5600} sz={5000} lift={0.15} elev={carveE} segs={[700, 620]} opacity={paddyK} />
+      <BridgeAtHL r={r} ground={(x, z) => carve(x, z, dem.elev(x, z))} />
       <group ref={(g) => g?.traverse((o) => (o.renderOrder = 2))}>
         <Trees pts={pts} scale={1.1} />
       </group>
     </>
   );
+};
+
+/** the 1952 bridge across the river at Hiền Lương (old bridge, OSM way 87429694: 17.0044 N 107.0517 E), deck square to the river */
+const BridgeAtHL: React.FC<{ r: RPt[]; ground: (x: number, z: number) => number }> = ({ r, ground }) => {
+  const [hx, hz] = toLocal(107.0517, 17.0044);
+  let bi = 0, bd = 1e12;
+  r.forEach((q, i) => {
+    const d = (q.x - hx) ** 2 + (q.z - hz) ** 2;
+    if (d < bd) { bd = d; bi = i; }
+  });
+  const a = r[Math.max(0, bi - 2)], b = r[Math.min(r.length - 1, bi + 2)];
+  const tx = b.x - a.x, tz = b.z - a.z, L = Math.hypot(tx, tz) || 1;
+  // deck axis = perpendicular to the river
+  return <HienLuong1952 x={r[bi].x} z={r[bi].z} ax={-tz / L} az={tx / L} water={levelAt(r, 9600) + 0.05} ground={ground} />;
 };
 
 // ---------------------------------------------------------------- camera: from a map-like view straight down to the river
@@ -555,10 +572,10 @@ const pose = (v: number, dur: number) => (t: number): CamPose => {
   const k = v === 0 ? ease(Math.min(1, Math.max(0, (t - 1.9) / (dur - 1.9)))) : ease(Math.min(1, Math.max(0, t / dur)));
   if (v === 1) {
     // HERO (A6): 1.4 m over the water, 700 m below Hiền Lương, drifting 45 m upstream, looking up the reach into a low sun
-    const a = atS(S_HL - 700), b = atS(S_HL - 655), ahead = atS(S_HL + 250);
-    const pos = a.clone().lerp(b, k).setY(2.4);
-    const look = ahead.clone().setY(2 + 2 * k);
-    return { pos, look, fov: 40 };
+    const a = atS(S_HL - 230), b = atS(S_HL - 175), ahead = atS(S_HL + 60);
+    const pos = a.clone().lerp(b, k).setY(1.7);
+    const look = ahead.clone().setY(6 + 1.5 * k);
+    return { pos, look, fov: 46 };
   }
   if (v === 2) {
     // dusk: 55 m over the river near Hiền Lương, looking downstream (east) to the sea, slow lateral drift
@@ -595,7 +612,7 @@ export const RiverDescent: React.FC<{ dur: number; v?: number }> = ({ dur, v = 0
     <AbsoluteFill style={{ background: "#B8C2C8" }}>
       <Stage look={lookFor(v)} cam={{ from: p0.pos.toArray() as V3, to: p0.pos.toArray() as V3, lookFrom: p0.look.toArray() as V3, fov: p0.fov, sway: 0 }} dur={dur}>
         <SkyEnv tone={v === 1 ? "late" : v === 2 ? "dusk" : "day"} />
-        <Terrain paddyK={paddyK} mirror={v > 0 ? lookFor(v) : undefined} />
+        <Terrain paddyK={paddyK} mirror={lookFor(v)} />
         <SyncCam pose={p} />
         <ReadySignal handle={handle} />
       </Stage>
