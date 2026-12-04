@@ -145,7 +145,7 @@ const CountCard: React.FC<P & { who: string; src: string; num: string; numAt: nu
   return (
     <AbsoluteFill>
       {children}
-      <AbsoluteFill style={{ background: "rgba(10,12,16,0.62)" }} />
+      <AbsoluteFill style={{ background: "rgba(10,12,16,0.3)" }} />
       <AbsoluteFill style={{ justifyContent: "center", alignItems: "center" }}>
         <div style={{ textAlign: "center", opacity: k, background: "rgba(20,17,15,0.9)", border: "2px solid rgba(201,164,92,0.7)", padding: "38px 70px", minWidth: 900 }}>
           <div style={{ fontFamily: fonts.title, fontWeight: 700, fontSize: 46, color: palette.paper }}>{who}</div>
@@ -165,7 +165,7 @@ const DmzDiagram: React.FC<P> = ({ dur }) => {
   const path = `M40 ${y} C 260 ${y - 40}, 420 ${y + 50}, 600 ${y - 10} S 900 ${y - 30}, ${W - 40} ${y + 10}`;
   return (
     <AbsoluteFill>
-      <VnMap dur={dur} cam={{ lon: 106.8, lat: 17.0, span: 4.2 }} push={0.05} dim={0.35} />
+      <VnMap dur={dur} cam={{ lon: 106.8, lat: 17.0, span: 4.2 }} push={0.05} dim={0.12} />
       <AbsoluteFill style={{ justifyContent: "center", alignItems: "center", opacity: k }}>
         <div style={{ background: "rgba(20,17,15,0.86)", border: "2px solid rgba(201,164,92,0.7)", padding: "26px 40px 18px" }}>
           <svg width={W} height={H}>
@@ -387,7 +387,7 @@ export const P3: Record<string, { C: React.FC<P>; tag?: "terrain" | "scale"; bed
   // P3-15 · 66 · provisional, not a boundary (N35)
   provisional: { C: (p) => <AbsoluteFill><VnMap dur={p.dur} cam={[{ t: 0, lon: 109.5, lat: 16.6, span: 9 }, { t: p.dur / 30, lon: 106.8, lat: 17.0, span: 6 }]} line /><QuoteLower dur={p.dur} phrase="not … a political or territorial boundary" who="Final Declaration, para. 6" source="21 July 1954 · FRUS 1952–54, vol. XVI, doc. 1038" at={100} /></AbsoluteFill> },
   // P3-16 · 66 · elections July 1956 (N35)
-  july1956: { C: (p) => <AbsoluteFill><VnMap dur={p.dur} cam={VN_WIDE} line dim={0.45} push={0.05} /><BigWord dur={p.dur} text="JULY 1956" sub="general elections · Final Declaration, para. 7" /></AbsoluteFill> },
+  july1956: { C: (p) => <AbsoluteFill><VnMap dur={p.dur} cam={VN_WIDE} line dim={0.2} push={0.05} /><BigWord dur={p.dur} text="JULY 1956" sub="general elections · Final Declaration, para. 7" /></AbsoluteFill> },
   // P3-17 · 67 · nine participants, unsigned (N36, N4)
   nine: { C: (p) => <AbsoluteFill><RoomAftA dur={p.dur} /><NineList dur={p.dur} /></AbsoluteFill> },
   // P3-18 · 68 · US (N38)

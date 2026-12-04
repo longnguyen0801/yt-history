@@ -56,7 +56,7 @@ export const Clock300: React.FC<{ dur: number; runFrom?: number; runTo?: number;
   return (
     <AbsoluteFill>
       {children}
-      <Shade k={0.5} />
+      <Shade k={0.25} />
       <AbsoluteFill style={{ justifyContent: "center", alignItems: "center", opacity: k }}>
         <div style={{ textAlign: "center" }}>
           <div style={{ fontFamily: fonts.typewriter, fontSize: 64, letterSpacing: 8, color: "rgba(242,232,213,0.8)" }}>DAY</div>
