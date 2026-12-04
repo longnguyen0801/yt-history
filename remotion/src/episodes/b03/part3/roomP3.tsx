@@ -8,7 +8,7 @@ import { GenevaRoom, roomLook, SEATS, seatPoint, LAMP, DELEGATE_SEATS } from "..
 import { RoomTag } from "../part2/shotsRoom";
 import { fonts } from "../../../components/brand/theme";
 
-type Def = { look: Partial<Look>; cam: CamKeys; lamp: number; squared?: boolean; /** generic delegates (Part 2 sets/delegates.tsx, 68dbe71): seat fill 0..1 */ people?: number; seed?: number; /** leave seats within this many metres of the camera path empty (no sharp figure near the lens, checker r5 B2/F5) */ clearNear?: number };
+type Def = { look: Partial<Look>; cam: CamKeys; lamp: number; squared?: boolean; /** generic delegates (Part 2 sets/delegates.tsx, 68dbe71): seat fill 0..1 */ people?: number; seed?: number; /** leave seats within this many metres of the camera path empty (no sharp figure near the lens, checker r5 B2/F5) */ clearNear?: number; /** close-up with no figure in frame: room label without "generic figures" */ noFigInFrame?: boolean };
 /** owner 4/12: no empty sets — a room shot with figures carries the "generic figures" wording */
 const PeopleTag: React.FC<{ dur: number }> = ({ dur }) => {
   const f = useCurrentFrame();
@@ -31,7 +31,7 @@ const NightShot: React.FC<{ dur: number; def: Def }> = ({ dur, def }) => {
       <Stage look={roomLook("night", k, def.look)} cam={def.cam} dur={dur}>
         <GenevaRoom preset="night" t={frame / fps} k={k} opts={{ lamp: def.lamp, squared: def.squared, delegates: delegatesOf(def) }} />
       </Stage>
-      {def.people ? <PeopleTag dur={dur} /> : <RoomTag dur={dur} />}
+      {def.people && !def.noFigInFrame ? <PeopleTag dur={dur} /> : <RoomTag dur={dur} />}
     </AbsoluteFill>
   );
 };
@@ -51,6 +51,7 @@ const N2: Def = {
   lamp: 1,
   people: 0.3,
   seed: 5,
+  noFigInFrame: true,
 };
 export const RoomNightP3a: React.FC<{ dur: number }> = ({ dur }) => <NightShot dur={dur} def={N1} />;
 export const RoomNightP3b: React.FC<{ dur: number }> = ({ dur }) => <NightShot dur={dur} def={N2} />;
@@ -66,7 +67,7 @@ const DayShot: React.FC<{ dur: number; def: DayDef }> = ({ dur, def }) => {
       <Stage look={roomLook(def.preset, k, def.look)} cam={def.cam} dur={dur}>
         <GenevaRoom preset={def.preset} t={frame / fps} k={k} opts={{ lamp: def.lamp, squared: def.squared, delegates: delegatesOf(def) }} />
       </Stage>
-      {def.people ? <PeopleTag dur={dur} /> : <RoomTag dur={dur} />}
+      {def.people && !def.noFigInFrame ? <PeopleTag dur={dur} /> : <RoomTag dur={dur} />}
     </AbsoluteFill>
   );
 };
@@ -74,7 +75,7 @@ const DayShot: React.FC<{ dur: number; def: DayDef }> = ({ dur, def }) => {
 const AFT_A: DayDef = { preset: "afternoon", look: { focus: 7, aperture: 0.03, exposure: 1.8 }, cam: { from: [5.6, 2.7, 0.3], to: [4.9, 2.45, -0.3], lookFrom: [-6.0, 0.8, 0.0], lookTo: [-6.0, 0.8, 0.2], fov: 50, ease: "inout", sway: 0.15 }, lamp: 0, squared: true , people: 0.8, seed: 7 };
 // afternoon, close top-down on papers at an empty place, slow turn (sun patch on the sheets)
 const PB = seatPoint(SEATS[8], -0.3, 0.32);
-const AFT_B: DayDef = { preset: "afternoon", look: { focus: 0.85, aperture: 0.12, exposure: 1.9, near: 0.02 }, cam: { from: [PB[0] + 0.1, 1.55, PB[2] + 0.35], to: [PB[0] - 0.05, 1.5, PB[2] + 0.3], lookFrom: [PB[0], 0.77, PB[2]], lookTo: [PB[0] - 0.02, 0.77, PB[2] - 0.02], fov: 34, ease: "inout", sway: 0.05 }, lamp: 0 , people: 0.6, seed: 9, clearNear: 2.0 };
+const AFT_B: DayDef = { preset: "afternoon", look: { focus: 0.85, aperture: 0.12, exposure: 1.9, near: 0.02 }, cam: { from: [PB[0] + 0.1, 1.55, PB[2] + 0.35], to: [PB[0] - 0.05, 1.5, PB[2] + 0.3], lookFrom: [PB[0], 0.77, PB[2]], lookTo: [PB[0] - 0.02, 0.77, PB[2] - 0.02], fov: 34, ease: "inout", sway: 0.05 }, lamp: 0 , people: 0.6, seed: 9, clearNear: 2.0, noFigInFrame: true };
 // night, low behind the base table, chair backs in the foreground, down the U toward the lamp
 const NIGHT_C: DayDef = { preset: "night", look: { focus: 1.1, aperture: 0.25, exposure: 12 }, cam: { from: [LAMP.x + 1.3, 1.05, LAMP.z + 0.9], to: [LAMP.x + 1.1, 0.98, LAMP.z + 0.7], lookFrom: [LAMP.x - 0.4, 0.8, LAMP.z], lookTo: [LAMP.x - 0.45, 0.79, LAMP.z - 0.05], fov: 36, ease: "inout", sway: 0.08 }, lamp: 1 , people: 0.2, seed: 13, clearNear: 6.5 };
 // (night close at the desk lamp from the desk side: a NEW angle; the old down-the-U angle repeated datedNight, R15)
