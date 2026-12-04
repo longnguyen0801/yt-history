@@ -12,7 +12,7 @@ export { VALLEY_CAM };
 const CL = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
 export const HIDE_1954 = ["NORTH VIETNAM", "SOUTH VIETNAM"];
 export const RASTERS: WarRoomMapProps["rasters"] = [
-  { file: "relief_nw.webp", bbox: [102.0, 20.0, 104.5, 22.6], spans: [0, 8], feather: [0.05, 0, 0.18, 0] },
+  { file: "relief_nw.webp", bbox: [102.0, 20.0, 104.5, 22.6], spans: [0, 8], feather: [0.15, 0, 0.18, 0.12] },
   { file: "relief_dbp.webp", bbox: [102.86, 21.24, 103.17, 21.52], spans: [0, 0.9], feather: 0.08 },
 ];
 const OSM_FOOT = "Schematic map · positions approximate · relief: Copernicus DEM · rivers © OpenStreetMap contributors";
@@ -170,12 +170,12 @@ export const ROUTE_EAST: LonLat[] = [P_LANGSON, [106.3, 21.75], P_THAINGUYEN, [1
 export const ROUTE_WEST: LonLat[] = [P_YENBAI, [104.85, 21.55], P_LUNGLO, [104.45, 21.2], VM_SUPPLY_ROAD[2], VM_SUPPLY_ROAD[3], [103.65, 21.47], P_TUANGIAO];
 export const TRACK: LonLat[] = [P_TUANGIAO, [103.3, 21.55], [103.17, 21.47], [103.085, 21.43], P_DBP];
 
-export const MapRoute: React.FC<{ dur: number; c: { start: number; tq: number; yb: number; ll: number; tg: number; track?: number } }> = ({ dur, c }) => {
+export const MapRoute: React.FC<{ dur: number; c: { start: number; tq: number; yb: number; ll: number; tg: number; track?: number }; cam?: WarRoomMapProps["cam"]; trackLabel?: boolean }> = ({ dur, c, cam, trackLabel = true }) => {
   return (
     <WarRoomMap
       {...base1954({
         dur,
-        cam: [
+        cam: cam ?? [
           { t: 0, lon: 105.0, lat: 21.45, span: 4.6 },
           { t: c.tg + 1.0, lon: 104.3, lat: 21.5, span: 3.9 },
         ],
@@ -202,7 +202,7 @@ export const MapRoute: React.FC<{ dur: number; c: { start: number; tq: number; y
         { pts: ROUTE_WEST, t0: c.yb + 0.2, t1: c.tg + 0.1, tone: "gold", width: 6, head: true },
         ...(c.track !== undefined ? [{ pts: TRACK, t0: c.track, t1: c.track + 2.0, tone: "paper" as const, width: 4, dash: true, head: true }] : []),
       ]}
-      labels={[{ at: [103.25, 21.7], text: "horse track, ~100 km", size: 22, italic: true, t0: (c.track ?? 999) + 1.2 }]}
+      labels={trackLabel ? [{ at: [103.25, 21.7], text: "horse track, ~100 km", size: 22, italic: true, t0: (c.track ?? 999) + 1.2 }] : []}
       highlight={{ at: P_DBP, label: "Điện Biên Phủ", t0: 0.3, dx: -16, anchor: "end" }}
     />
   );
@@ -211,7 +211,7 @@ export const MapRoute: React.FC<{ dur: number; c: { start: number; tq: number; y
 // ---------------------------------------------------------------------------------------------- lines 15–20: the siege
 export type SiegeCue = { t: number; red: string[]; fall: string[]; date: string; labels?: string[] };
 /** cues on the clip clock: at t the listed member ids turn red (being told), the previous red ones become fallen (gold). */
-export const MapSiege: React.FC<{ dur: number; cues: SiegeCue[]; trenchesAt?: number; ringFrom?: number }> = ({ dur, cues, trenchesAt }) => {
+export const MapSiege: React.FC<{ dur: number; cues: SiegeCue[]; trenchesAt?: number; cam?: WarRoomMapProps["cam"] }> = ({ dur, cues, trenchesAt, cam }) => {
   const s = useCurrentFrame() / useVideoConfig().fps;
   const cur = [...cues].reverse().find((c) => s >= c.t);
   const fallen = new Set<string>();
@@ -223,8 +223,8 @@ export const MapSiege: React.FC<{ dur: number; cues: SiegeCue[]; trenchesAt?: nu
   const tK = trenchesAt === undefined ? 0 : interpolate(s, [trenchesAt, trenchesAt + 1.6], [0, 1], CL);
   return (
     <WarRoomMap
-      {...base1954({ dur, cam: VALLEY_CAM, push: 0.06, fadeIn: 1, towns: false, footer: OSM_FOOT, date: cur?.date ?? "13 MARCH 1954" })}
-      legend={[...LEG_SIDES, { kind: "red", text: "Position being attacked" }]}
+      {...base1954({ dur, cam: cam ?? VALLEY_CAM, push: 0.06, fadeIn: 1, towns: false, footer: OSM_FOOT, date: cur?.date ?? "13 MARCH 1954" })}
+      legend={[...LEG_SIDES, { kind: "red", text: "Position being told" }]}
       extra={(P, px) => (
         <g>
           <ValleyBase P={P} px={px} k={1} />
@@ -240,6 +240,17 @@ export const MapSiege: React.FC<{ dur: number; cues: SiegeCue[]; trenchesAt?: nu
               })
             : null}
           <SpDots P={P} k={1} state={st} names={nameK} />
+          {(() => {
+            const [x, y] = P([HQ.lon, HQ.lat]);
+            const h = st("hq");
+            const c = h === "red" ? palette.red : h === "fallen" ? VM_GOLD : palette.paper;
+            return (
+              <g>
+                <polygon points={`${x},${y - 16} ${x + 16},${y} ${x},${y + 16} ${x - 16},${y}`} fill="rgba(20,24,30,0.6)" stroke={c} strokeWidth={4} />
+                <circle cx={x} cy={y} r={4} fill={c} />
+              </g>
+            );
+          })()}
         </g>
       )}
     />
@@ -255,7 +266,7 @@ export const MapJuly1954: React.FC<{ dur: number; zonesAt: number; redAt: number
   const rk = interpolate(s, [redAt, redAt + 1.8], [0, 1], CL);
   return (
     <WarRoomMap
-      {...base1954({ dur, cam: [{ t: 0, lon: 105.3, lat: 19.2, span: 12 }, { t: Math.max(zonesAt + 1.5, dur / 30 - 2.5), lon: 106.2, lat: 13.2, span: 13 }], push: 0, fadeIn: 8, towns: ["hanoi", "saigon", "vientiane"], date: "JULY 1954" })}
+      {...base1954({ dur, cam: [{ t: 0, lon: 105.3, lat: 19.2, span: 12 }, { t: zonesAt, lon: 105.6, lat: 18.6, span: 13 }, { t: redAt + 1.2, lon: 106.0, lat: 16.0, span: 22 }], push: 0, fadeIn: 8, towns: ["hanoi", "saigon", "vientiane"], date: "JULY 1954" })}
       legendTitle="Indochina, July 1954 (approximate)"
       legend={[
         { kind: "area", text: "Việt Minh controlled areas (approx.)", tone: "gold" },
@@ -294,3 +305,87 @@ export const MapCard: React.FC<{ text: string; sub?: string; at?: number }> = ({
     </AbsoluteFill>
   );
 };
+
+// ---------------------------------------------------------------------------------------------- other Part 1 maps
+const EURASIA: NonNullable<WarRoomMapProps["rasters"]>[number] = { file: "relief_eurasia.webp", bbox: [-15, 0, 115, 62], spans: [9, 400], feather: [0.03, 0.03, 0.03, 0] };
+const NE_FOOT = "Schematic map · positions approximate · relief: Natural Earth";
+const GENEVA: LonLat = [6.143, 46.204];
+const PARIS: LonLat = [2.352, 48.857];
+
+/** #12: the valley pulls out across Eurasia to Geneva (line 5). */
+export const MapGeneva: React.FC<{ dur: number; pinAt: number }> = ({ dur, pinAt }) => (
+  <WarRoomMap
+    {...base1954({
+      dur,
+      cam: [
+        { t: 0, ...VALLEY_CAM },
+        { t: Math.max(0.6, pinAt - 0.5), lon: 56, lat: 35, span: 115 },
+      ],
+      push: 0,
+      fadeIn: 1,
+      towns: false,
+      footer: NE_FOOT,
+      rasters: [...(RASTERS ?? []), EURASIA],
+    })}
+    routes={[{ pts: [[103.01, 21.38], [70, 42], GENEVA], t0: 0.2, t1: pinAt, tone: "gold", dash: true, head: true }]}
+    markers={[{ at: [103.01, 21.38], kind: "dot", label: "Điện Biên Phủ", t0: 0.1, anchor: "start", dx: 14, dy: 8 }]}
+    highlight={{ at: GENEVA, label: "Geneva", t0: pinAt, dx: -16, anchor: "end" }}
+  />
+);
+
+/** #43: France, push into Paris (line 21). */
+export const MapParis: React.FC<{ dur: number; pinAt: number }> = ({ dur, pinAt }) => (
+  <WarRoomMap
+    {...base1954({ dur, cam: [{ t: 0, lon: 3.5, lat: 47.0, span: 22 }, { t: dur / 30, lon: 2.6, lat: 48.4, span: 13 }], push: 0, fadeIn: 1, towns: false, footer: NE_FOOT, rasters: [EURASIA] })}
+    highlight={{ at: PARIS, label: "Paris", t0: pinAt, dx: 16, anchor: "start", big: true }}
+  />
+);
+
+/** #20: north-west Vietnam and upper Laos, the French "holding move" (line 9). */
+export const MapLaos: React.FC<{ dur: number; slideAt: number }> = ({ dur, slideAt }) => (
+  <WarRoomMap
+    {...base1954({ dur, cam: [{ t: 0, lon: 103.3, lat: 20.9, span: 5.2 }, { t: slideAt, lon: 103.2, lat: 20.7, span: 5.0 }, { t: dur / 30, lon: 102.7, lat: 20.1, span: 5.4 }], push: 0, fadeIn: 1, towns: ["hanoi"] })}
+    labels={[{ at: [105.4, 20.6], text: "VIETNAM", caps: true, size: 28, t0: 0.2 }]}
+    markers={[{ at: [102.135, 19.886], kind: "dot", label: "Luang Prabang", t0: 0.8, anchor: "start", dx: 14, dy: 8 }]}
+    highlight={{ at: [HQ.lon, HQ.lat], label: "Điện Biên Phủ", t0: 0.3, dx: 16, anchor: "start" }}
+  />
+);
+
+/** #22: southern Indochina, push into Saigon where Navarre's words were cabled from (line 10, FRUS d454 "Saigon"). */
+export const MapSaigon: React.FC<{ dur: number }> = ({ dur }) => (
+  <WarRoomMap
+    {...base1954({ dur, cam: [{ t: 0, lon: 106.0, lat: 13.6, span: 13 }, { t: dur / 30, lon: 106.6, lat: 11.2, span: 6.5 }], push: 0, fadeIn: 1, towns: false })}
+    labels={[{ at: [106.4, 14.6], text: "VIETNAM", caps: true, size: 28, t0: 0.2 }]}
+    markers={[{ at: [106.7, 10.78], kind: "city", label: "Sài Gòn", sub: "U.S. Embassy", t0: 0.4 }]}
+  />
+);
+
+/** #23: from Điện Biên Phủ north to Lai Châu (1954 town, today Mường Lay), red on the word (line 10). */
+export const MapLaiChau: React.FC<{ dur: number; pinAt: number }> = ({ dur, pinAt }) => (
+  <WarRoomMap
+    {...base1954({ dur, cam: [{ t: 0, lon: 103.0, lat: 21.66, span: 2.2 }, { t: dur / 30, lon: 103.08, lat: 21.74, span: 1.9 }], push: 0, fadeIn: 1, towns: false })}
+    markers={[{ at: [HQ.lon, HQ.lat], kind: "dot", label: "Điện Biên Phủ", t0: 0.1, anchor: "end", dx: -14, dy: 8 }]}
+    highlight={{ at: [103.152, 22.065], label: "Lai Châu (Lie Chow)", t0: pinAt, dx: 16, anchor: "start" }}
+  />
+);
+
+/** #46: 8 May, northern Vietnam; the supply route faintly back in gold (the soldiers and porters), no place claimed (W5). */
+export const MapMay8: React.FC<{ dur: number }> = ({ dur }) => (
+  <WarRoomMap
+    {...base1954({ dur, cam: [{ t: 0, lon: 104.6, lat: 21.45, span: 3.8 }, { t: dur / 30, lon: 104.9, lat: 21.5, span: 3.4 }], push: 0, fadeIn: 1, towns: ["hanoi"], date: "8 MAY 1954" })}
+    routes={[
+      { pts: ROUTE_EAST, t0: 0, t1: 0.01, tone: "gold", width: 5, opacity: 0.55 },
+      { pts: ROUTE_WEST, t0: 0, t1: 0.01, tone: "gold", width: 5, opacity: 0.55 },
+      { pts: TRACK, t0: 0, t1: 0.01, tone: "gold", width: 4, opacity: 0.55 },
+    ]}
+    markers={[{ at: [HQ.lon, HQ.lat], kind: "dot", label: "Điện Biên Phủ", t0: 0.1, anchor: "start", dx: 14, dy: 8 }]}
+  />
+);
+
+/** The valley map at the 3D shot's end framing, faded in over the last frames of #11 (3D → map). */
+export const MapValleyStill: React.FC<{ dur: number; k: number }> = ({ dur, k }) => (
+  <AbsoluteFill style={{ opacity: k }}>
+    <WarRoomMap {...base1954({ dur, cam: VALLEY_CAM, push: 0, fadeIn: 1, towns: false, footer: OSM_FOOT })}
+      extra={(P, px) => <ValleyBase P={P} px={px} k={1} />} />
+  </AbsoluteFill>
+);

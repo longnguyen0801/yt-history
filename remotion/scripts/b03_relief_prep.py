@@ -6,6 +6,7 @@
 #
 # <dir> holds (Copernicus DEM, AWS open data, no account; licence notice in assets-p1.csv / video description):
 #   N{20,21,22}E{102,103,104}.tif  GLO-90  https://copernicus-dem-90m.s3.amazonaws.com/Copernicus_DSM_COG_30_N21_00_E103_00_DEM/...tif
+#   ne/GRAY_50M_SR_OB/GRAY_50M_SR_OB.tif, ne/ne_50m_land/*.shp   Natural Earth 1:50m (public domain, naciscdn.org)
 #   g30_N21E{102,103}.tif          GLO-30  https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N21_00_E103_00_DEM/...tif
 # Writes relief_nw.webp (102.0–104.5E 20.0–22.6N, GLO-90), relief_dbp.webp (102.86–103.17E 21.24–21.52N, GLO-30) and adds
 # rasters_b03.json (the component reads them only through the optional `rasters` prop).
@@ -86,6 +87,21 @@ def main():
     meta["dbp"] = {"file": "relief_dbp.webp", "bbox": list(bb), "width": rgb.shape[1], "height": rgb.shape[0],
                    "source": "Copernicus DEM GLO-30 (N21 E102-103), hillshade NW 45°, exag 1.3, colour-mapped", "notice": NOTICE}
     print("dbp", rgb.shape)
+    # Eurasia (Natural Earth 1:50m relief + land mask, public domain), for the DBP → Geneva / Paris maps
+    if os.path.exists(os.path.join(a.src, "ne", "GRAY_50M_SR_OB", "GRAY_50M_SR_OB.tif")):
+        t = tifffile.imread(os.path.join(a.src, "ne", "GRAY_50M_SR_OB", "GRAY_50M_SR_OB.tif"))
+        if t.ndim == 3:
+            t = t[..., 0]
+        H, Wd = t.shape
+        bb = (-15, 0, 115, 62)
+        x0, x1 = int((bb[0] + 180) / 360 * Wd), int((bb[2] + 180) / 360 * Wd)
+        y0, y1 = int((90 - bb[3]) / 180 * H), int((90 - bb[1]) / 180 * H)
+        g = t[y0:y1, x0:x1]
+        rings = W.ne50_land_rings(a.src, bb)
+        r = W.build_ne(g, bb, rings, "relief_eurasia.webp", a.out)
+        r["source"] = "Natural Earth 1:50m GRAY_50M_SR_OB + ne_50m_land mask (public domain), colour-mapped"
+        meta["eurasia"] = r
+        print("eurasia", g.shape)
     with open(os.path.join(a.out, "rasters_b03.json"), "w") as f:
         json.dump(meta, f, indent=1)
 

@@ -19,6 +19,8 @@ import { FaceLab } from "./episodes/b01/demo/FaceLab";
 import { AirLab } from "./episodes/b02/lab/AirLab";
 import { MapLab } from "./episodes/b02/lab/MapLab";
 import { B03P1Lab } from "./episodes/b03/part1/Lab";
+import { B03P1Shot } from "./episodes/b03/part1/ShotLab";
+import { B03Part1, part1Frames } from "./episodes/b03/part1/Part1";
 import { CivLab } from "./episodes/b02/lab/CivLab";
 import { AirDemo, airFrames } from "./episodes/b02/demo/AirDemo";
 import { B02Part2 } from "./episodes/b02/part2/Part2";
@@ -160,6 +162,9 @@ export const RemotionRoot: React.FC = () => {
         <Composition id="DbpDemo" component={DbpDemo} durationInFrames={demoFrames()} fps={30} width={1920} height={1080} defaultProps={{ quality: "high" as const, only: "" }} />
         <Composition id="AirLab" component={AirLab} durationInFrames={300} fps={30} width={1920} height={1080} defaultProps={{ part: "b52" as const, shot: "", quality: "standard" as const }} />
         <Composition id="CivLab" component={CivLab} durationInFrames={150} fps={30} width={1920} height={1080} defaultProps={{ shot: "lineup" as const, view: "front" as const, light: "dusk" as const }} />
+        <Composition id="B03Part1" component={B03Part1} durationInFrames={part1Frames()} fps={30} width={1920} height={1080} defaultProps={{ quality: "high" as const, only: "" }} />
+        <Composition id="B03Part1Standard" component={B03Part1} durationInFrames={part1Frames()} fps={30} width={1920} height={1080} defaultProps={{ quality: "standard" as const, only: "" }} />
+        <Composition id="B03P1Shot" component={B03P1Shot} durationInFrames={600} fps={30} width={1920} height={1080} calculateMetadata={({ props }) => ({ durationInFrames: Math.max(1, Math.round(props.dur)) })} defaultProps={{ id: "p1-gunBreech", dur: 90, quality: "standard" as const }} />
         <Composition id="B03P1Lab" component={B03P1Lab} durationInFrames={300} fps={30} width={1920} height={1080} defaultProps={{ shot: "ring" }} />
         <Composition id="MapLab" component={MapLab} durationInFrames={300} fps={30} width={1920} height={1080} defaultProps={{ shot: "p2" as const }} />
         <Composition id="AirDemo" component={AirDemo} durationInFrames={airFrames()} fps={30} width={1920} height={1080} defaultProps={{ quality: "high" as const, only: "" }} />
