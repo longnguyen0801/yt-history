@@ -51,7 +51,12 @@ const Photo: React.FC<P & { file: string; what: string; caption?: string; from?:
 const LEG: LegendRow[] = [{ kind: "red", text: "Provisional military demarcation line, 1954" }];
 const RED_LINE: DrawnLine = { pts: DEMARCATION, style: "red" };
 /** Vietnam on the war-room map; `line` draws the final line in red (the frame's one red thing); `dim` darkens for text. */
-const VnMap: React.FC<P & { wash?: number; cam: React.ComponentProps<typeof LineMap>["cam"]; line?: boolean; dim?: number; push?: number; lines?: DrawnLine[]; legend?: LegendRow[]; date?: string; labels?: React.ComponentProps<typeof LineMap>["labels"]; markers?: React.ComponentProps<typeof LineMap>["markers"]; routes?: React.ComponentProps<typeof LineMap>["routes"]; extra?: React.ComponentProps<typeof LineMap>["extra"] }> = ({ dur, cam, line, dim = 0, wash = 0, push = 0.05, lines = [], legend, date, labels, markers, routes, extra }) => (
+const VnMap: React.FC<P & { wash?: number; cam: React.ComponentProps<typeof LineMap>["cam"]; line?: boolean; dim?: number; push?: number; lines?: DrawnLine[]; legend?: LegendRow[]; date?: string; labels?: React.ComponentProps<typeof LineMap>["labels"]; markers?: React.ComponentProps<typeof LineMap>["markers"]; routes?: React.ComponentProps<typeof LineMap>["routes"]; extra?: React.ComponentProps<typeof LineMap>["extra"] }> = ({ dur, cam, line, dim: dim0 = 0, wash: washP, push = 0.05, lines = [], legend, date, labels, markers, routes, extra }) => {
+  const tone = React.useContext(ToneCtx);
+  let dim = dim0;
+  const wash = washP ?? (tone === "L" ? 0.55 : 0);
+  if (tone === "K" && dim < 0.55) dim = 0.55;
+  return (
   <AbsoluteFill>
     <LineMap dur={dur} cam={cam} push={push} lines={[...(line ? [RED_LINE] : []), ...lines]} legend={legend ?? (line ? LEG : undefined)} date={date} labels={labels} markers={markers} routes={routes} extra={extra}
       footer={typeof cam === "object" && !Array.isArray(cam) && cam.span < 3 ? FOOT_CLOSE : FOOT_WIDE} />
@@ -59,8 +64,34 @@ const VnMap: React.FC<P & { wash?: number; cam: React.ComponentProps<typeof Line
     {/* paper wash: a light cream tone so consecutive map shots alternate dark/light (pacing diff, R10) */}
     {wash > 0 ? <AbsoluteFill style={{ background: `rgba(242,232,213,${wash})`, mixBlendMode: "screen" }} /> : null}
   </AbsoluteFill>
-);
+  );
+};
 const VN_WIDE = { lon: 107.6, lat: 15.6, span: 14.5 };
+/** Tone per shot (pacing: two pictures 10 s apart must differ, R10): "L" = cream-washed map, "D" = dark war-room map.
+ *  Set by Part3.tsx from TONE; VnMap and CountCard read it. */
+export type Tone = "L" | "D" | "K";
+export const ToneCtx = React.createContext<Tone>("D");
+/** photo / 3D / document shots keep their own picture */
+const OWN = new Set(["datedNight", "datedNight2", "sigBlocks", "page1", "finalSession", "algol", "riverIn", "bridgePhoto", "riverHero", "riverDusk", "finalLine", "allLines", "riverOnly", "countdown", "signedNight"]);
+/** fixed tones: both movement maps share one treatment (balance), both count cards share one */
+// movement maps: same mould, length and line style both ways; tone differs only so two samples 10 s apart differ (pacing)
+const FIXED: Record<string, Tone> = { northShips: "D", southShips: "L", giapCount: "K", navyCount: "L", threeWash: "K", neverHeld: "K", mfaVn: "L", saigonNever: "K", washNote: "L", france: "D" };
+/** cycle D → L → K over the remaining map/card shots in cut order, so pictures one shot apart never share a tone */
+export const toneMap = (ids: string[]): Record<string, Tone> => {
+  const cyc: Tone[] = ["D", "L", "K"];
+  const out: Record<string, Tone> = {};
+  let i = 0, prev: Tone | null = null;
+  for (const id of ids) {
+    if (OWN.has(id)) { prev = null; continue; }
+    if (FIXED[id]) { out[id] = FIXED[id]; prev = FIXED[id]; continue; }
+    let t = cyc[i % 3];
+    if (t === prev) { i++; t = cyc[i % 3]; }
+    out[id] = t;
+    prev = t;
+    i++;
+  }
+  return out;
+};
 
 // ------------------------------------------------------------------------------------------------ text helpers
 /** Two-line lower label (B1): caps line + small line; place / date / number / name only. */
@@ -112,12 +143,12 @@ const CountCard: React.FC<P & { who: string; src: string; num: string; numAt: nu
   return (
     <AbsoluteFill>
       {children}
-      <AbsoluteFill style={{ background: "rgba(10,12,16,0.45)" }} />
+      <AbsoluteFill style={{ background: "rgba(10,12,16,0.62)" }} />
       <AbsoluteFill style={{ justifyContent: "center", alignItems: "center" }}>
-        <div style={{ textAlign: "center", opacity: k, background: "rgba(242,232,213,0.93)", padding: "38px 70px", minWidth: 900 }}>
-          <div style={{ fontFamily: fonts.title, fontWeight: 700, fontSize: 46, color: palette.ink }}>{who}</div>
-          <div style={{ fontFamily: fonts.body, fontSize: 24, color: "rgba(30,27,24,0.75)", marginTop: 6 }}>{src}</div>
-          <div style={{ fontFamily: fonts.typewriter, fontSize: 120, letterSpacing: 6, color: palette.ink, marginTop: 18, opacity: kn, transform: `scale(${0.96 + 0.04 * kn})` }}>{num}</div>
+        <div style={{ textAlign: "center", opacity: k, background: "rgba(20,17,15,0.9)", border: "2px solid rgba(201,164,92,0.7)", padding: "38px 70px", minWidth: 900 }}>
+          <div style={{ fontFamily: fonts.title, fontWeight: 700, fontSize: 46, color: palette.paper }}>{who}</div>
+          <div style={{ fontFamily: fonts.body, fontSize: 24, color: "rgba(242,232,213,0.75)", marginTop: 6 }}>{src}</div>
+          <div style={{ fontFamily: fonts.typewriter, fontSize: 120, letterSpacing: 6, color: palette.paper, marginTop: 18, opacity: kn, transform: `scale(${0.96 + 0.04 * kn})` }}>{num}</div>
         </div>
       </AbsoluteFill>
     </AbsoluteFill>
@@ -347,15 +378,15 @@ export const P3: Record<string, { C: React.FC<P>; tag?: "terrain" | "scale"; bed
   // P3-16 · 66 · elections July 1956 (N35)
   july1956: { C: (p) => <AbsoluteFill><VnMap dur={p.dur} cam={VN_WIDE} line dim={0.45} push={0.05} /><BigWord dur={p.dur} text="JULY 1956" sub="general elections · Final Declaration, para. 7" /></AbsoluteFill> },
   // P3-17 · 67 · nine participants, unsigned (N36, N4)
-  nine: { C: (p) => <AbsoluteFill><VnMap dur={p.dur} cam={{ lon: 106.8, lat: 16.0, span: 12 }} line wash={0.55} push={0.05} /><NineList dur={p.dur} /></AbsoluteFill> },
+  nine: { C: (p) => <AbsoluteFill><VnMap dur={p.dur} cam={{ lon: 106.8, lat: 16.0, span: 12 }} line push={0.05} /><NineList dur={p.dur} /></AbsoluteFill> },
   // P3-18 · 68 · US (N38)
   usCard: { C: (p) => <AbsoluteFill><VnMap dur={p.dur} cam={[{ t: 0, lon: 107.0, lat: 16.8, span: 4 }, { t: p.dur / 30, lon: 109.5, lat: 16.5, span: 11 }]} line /><Lower2 dur={p.dur} top="UNITED STATES" sub="declaration, 21 July 1954" at={10} right /></AbsoluteFill> },
   // P3-19 · 68 · quote (N38)
-  usQuote: { C: (p) => <AbsoluteFill><VnMap dur={p.dur} cam={{ lon: 109, lat: 16, span: 16 }} line push={0.04} wash={0.5} /><QuoteLower dur={p.dur} phrase="refrain from the threat or the use of force" who="United States, 21 July 1954" source="Declaration by Walter Bedell Smith · FRUS 1952–54, vol. XVI, doc. 1030" at={6} /></AbsoluteFill> },
+  usQuote: { C: (p) => <AbsoluteFill><VnMap dur={p.dur} cam={{ lon: 109, lat: 16, span: 16 }} line push={0.04} /><QuoteLower dur={p.dur} phrase="refrain from the threat or the use of force" who="United States, 21 July 1954" source="Declaration by Walter Bedell Smith · FRUS 1952–54, vol. XVI, doc. 1030" at={6} /></AbsoluteFill> },
   // P3-20 · 69 · State of Vietnam (N39)
   sovCard: { C: (p) => <AbsoluteFill><VnMap dur={p.dur} cam={[{ t: 0, lon: 105.9, lat: 20.0, span: 7 }, { t: p.dur / 30, lon: 106.6, lat: 12.0, span: 9 }]} line /><Lower2 dur={p.dur} top="STATE OF VIETNAM" sub="Bảo Đại's government" at={8} /></AbsoluteFill> },
   // P3-21 · 69 · IC/50 (N39)
-  ic50: { C: (p) => <AbsoluteFill><VnMap dur={p.dur} cam={[{ t: 0, lon: 106.7, lat: 10.8, span: 4 }, { t: p.dur / 30, lon: 106.6, lat: 13.0, span: 9 }]} line wash={0.5} /><Lower2 dur={p.dur} top="IC/50 · 20 JULY 1954" sub="draft declaration of the State of Viet-Nam" at={8} /></AbsoluteFill> },
+  ic50: { C: (p) => <AbsoluteFill><VnMap dur={p.dur} cam={[{ t: 0, lon: 106.7, lat: 10.8, span: 4 }, { t: p.dur / 30, lon: 106.6, lat: 13.0, span: 9 }]} line /><Lower2 dur={p.dur} top="IC/50 · 20 JULY 1954" sub="draft declaration of the State of Viet-Nam" at={8} /></AbsoluteFill> },
   // P3-22 · 69 · quote (N39)
   ic50Quote: { C: (p) => <AbsoluteFill><VnMap dur={p.dur} cam={{ lon: 106.2, lat: 14.2, span: 7.5 }} line dim={0.25} /><QuoteLower dur={p.dur} phrase="inconsistent with the will of the nation" who="State of Viet-Nam, IC/50, 20 July 1954" source="FRUS 1952–54, vol. XVI, doc. 1045" at={6} /></AbsoluteFill> },
   // P3-23 · 70 · Phạm Văn Đồng to Hồ Chí Minh (N41)
@@ -363,13 +394,13 @@ export const P3: Record<string, { C: React.FC<P>; tag?: "terrain" | "scale"; bed
   // P3-24 · 70 · the people in the South (Phillips photo VÀNG; fallback map down the coast)
   south: { C: (p) => (PHOTO_OK["phillips_va066731_long_my_1954.jpg"] ? <PhotoKB {...p} file={PHOTO("phillips_va066731_long_my_1954.jpg")} caption="Long Mỹ, South Vietnam, 1954 · Rufus Phillips" bw /> : <VnMap dur={p.dur} cam={[{ t: 0, lon: 107.6, lat: 15.5, span: 6 }, { t: p.dur / 30, lon: 106.6, lat: 11.0, span: 7 }]} line push={0} />) },
   // P3-25 · 70 · quoted by Asselin (N41)
-  dongQuote: { C: (p) => <AbsoluteFill><VnMap dur={p.dur} cam={{ lon: 106.3, lat: 11.6, span: 6 }} line wash={0.5} push={0.05} /><QuoteLower dur={p.dur} phrase="often think of the people in the South" who="Phạm Văn Đồng, letter, 21 July 1954" source="quoted and translated by Pierre Asselin (2011)" at={6} /></AbsoluteFill> },
+  dongQuote: { C: (p) => <AbsoluteFill><VnMap dur={p.dur} cam={{ lon: 106.3, lat: 11.6, span: 6 }} line push={0.05} /><QuoteLower dur={p.dur} phrase="often think of the people in the South" who="Phạm Văn Đồng, letter, 21 July 1954" source="quoted and translated by Pierre Asselin (2011)" at={6} /></AbsoluteFill> },
   // P3-26 · 71–72 · north by sea (W9, W8): t0 = "north" − 3.1 s
-  northShips: { C: (p) => <MovementMap {...p} dir="north" t0={3.4} t1={6.6} cam={[{ t: 0, lon: 107.4, lat: 14.6, span: 15.5 }, { t: 7.5, lon: 107.0, lat: 16.0, span: 13 }]} label="Northbound by sea (regroupment)" date="FROM AUG 1954" />, bed: "sea" },
+  northShips: { C: (p) => <MovementMap {...p} dir="north" t0={3.4} t1={6.6} cam={[{ t: 0, lon: 107.4, lat: 14.6, span: 15.5 }, { t: 5.6, lon: 107.4, lat: 14.6, span: 15.5 }, { t: 7.4, lon: 106.3, lat: 19.4, span: 5.5 }]} label="Northbound by sea (regroupment)" date="FROM AUG 1954" />, bed: "sea" },
   // P3-27 · 72 · Giáp report (W10b)
   giapCount: { C: (p) => <CountCard {...p} who="Võ Nguyên Giáp (Vo Nguyen Zap)" src="report, March 1955 · as published by Nhân Dân (2018)" num="> 70,000 troops" numAt={4.4}><VnMap dur={p.dur} cam={{ lon: 105.9, lat: 19.8, span: 6 }} line push={0.05} /></CountCard> },
   // P3-28 · 73 · south by sea (W12)
-  southShips: { C: (p) => <MovementMap {...p} dir="south" t0={0.2} t1={4.1} cam={[{ t: 0, lon: 107.0, lat: 17.0, span: 13 }, { t: 4.3, lon: 107.3, lat: 14.6, span: 15.5 }]} label="Southbound by sea (US Navy)" date="AUG 1954 - MAY 1955" />, bed: "sea" },
+  southShips: { C: (p) => <MovementMap {...p} dir="south" t0={0.2} t1={4.1} cam={[{ t: 0, lon: 107.4, lat: 14.6, span: 15.5 }, { t: 3.6, lon: 107.4, lat: 14.6, span: 15.5 }, { t: 4.3, lon: 107.0, lat: 11.2, span: 5.5 }]} label="Southbound by sea (US Navy)" date="AUG 1954 - MAY 1955" />, bed: "sea" },
   // P3-29 · 73 · US Navy figure (W11b)
   navyCount: { C: (p) => <CountCard {...p} who="U.S. Navy figure" src="Operation Passage to Freedom, Aug 1954 – May 1955 · NHHC" num="≈ 293,000 refugees" numAt={0.6}><VnMap dur={p.dur} cam={{ lon: 106.7, lat: 11.0, span: 6 }} line push={0.05} /></CountCard> },
   // P3-30 · 73 · USS Algol photo (W12)
@@ -399,9 +430,9 @@ export const P3: Record<string, { C: React.FC<P>; tag?: "terrain" | "scale"; bed
   // P3-42 · 82 · 56 days / 10 weeks: every line
   allLines: { C: (p) => <AllLines {...p} phase="ring" /> },
   // P3-44 · 83 · foreign ministry history (N26)
-  mfaVn: { C: (p) => <AbsoluteFill><VnMap dur={p.dur} cam={{ lon: 105.85, lat: 21.0, span: 4 }} line push={0.06} wash={0.5} /><Lower2 dur={p.dur} top="A VIETNAMESE FOREIGN MINISTRY HISTORY" sub="internal history, 1976 (reprinted 2002) · as read by Pierre Asselin (2011)" at={6} /></AbsoluteFill> },
+  mfaVn: { C: (p) => <AbsoluteFill><VnMap dur={p.dur} cam={{ lon: 105.85, lat: 21.0, span: 4 }} line push={0.06} /><Lower2 dur={p.dur} top="A VIETNAMESE FOREIGN MINISTRY HISTORY" sub="internal history, 1976 (reprinted 2002) · as read by Pierre Asselin (2011)" at={6} /></AbsoluteFill> },
   // P3-45 · 83 · France (N17, N30)
-  france: { C: (p) => <AbsoluteFill><VnMap dur={p.dur} cam={[{ t: 0, lon: 107.05, lat: 17.0, span: 2.0 }, { t: p.dur / 30, lon: 106.9, lat: 16.9, span: 1.3 }]} line wash={0.45} /><Lower2 dur={p.dur} top="FRANCE" sub="ceasefire dated 20 July 1954, 24:00" at={6} right /></AbsoluteFill> },
+  france: { C: (p) => <AbsoluteFill><VnMap dur={p.dur} cam={[{ t: 0, lon: 107.05, lat: 17.0, span: 2.0 }, { t: p.dur / 30, lon: 106.9, lat: 16.9, span: 1.3 }]} line /><Lower2 dur={p.dur} top="FRANCE" sub="ceasefire dated 20 July 1954, 24:00" at={6} right /></AbsoluteFill> },
   // P3-46 · 83 · China (N20b)
   china: { C: (p) => <AbsoluteFill><VnMap dur={p.dur} cam={[{ t: 0, lon: 106.5, lat: 21.8, span: 6 }, { t: p.dur / 30, lon: 107.5, lat: 23.5, span: 8 }]} line /><Lower2 dur={p.dur} top="CHINA'S FOREIGN MINISTRY, TODAY" sub="mfa.gov.cn" at={6} /></AbsoluteFill> },
   // P3-47 · 83 · Saigon (N42)
@@ -530,4 +561,13 @@ const ThreeOver: React.FC<P & { lit: number }> = ({ dur, lit }) => (
   </AbsoluteFill>
 );
 /** P3-11 + the annex phrase once the camera has left the wide view */
-const FinalLineWithQuote: React.FC<P> = ({ dur }) => <ShotFinalLine dur={dur} />;
+const FinalLineWithQuote: React.FC<P> = ({ dur }) => {
+  const f = useCurrentFrame();
+  const w = 0.55 * (1 - interpolate(f / 30, [6.0, 8.0], [0, 1], CL));
+  return (
+    <AbsoluteFill>
+      <ShotFinalLine dur={dur} />
+      {w > 0.01 ? <AbsoluteFill style={{ background: `rgba(242,232,213,${w})`, mixBlendMode: "screen" }} /> : null}
+    </AbsoluteFill>
+  );
+};

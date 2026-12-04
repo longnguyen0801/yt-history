@@ -10,6 +10,9 @@ import { fonts } from "../../../components/brand/theme";
 import { P3_SHOTS } from "./shots";
 import { layoutP3, TOTAL_P3 } from "./cuts";
 import { P3Sound, voiceK } from "./sound";
+import { ToneCtx, toneMap } from "./shotsP3";
+import { CUTS } from "./cuts";
+const TONE = toneMap(CUTS.map((c) => c.id));
 
 /** "3D reconstruction" label for the first ~3.5 s of each 3D shot (CLAUDE.md; owner 2/12/2026). */
 const ReconTag: React.FC<{ text: string }> = ({ text }) => {
@@ -39,7 +42,9 @@ export const B03Part3: React.FC<{ quality: QualityName; only?: string }> = ({ qu
             <Sequence key={s.id + s.from} from={only ? 0 : s.from} durationInFrames={s.dur + (s.overlap ?? 0)} name={s.id}>
               <AbsoluteFill style={{ opacity: s.fadeIn ? interpolate(frame - s.from, [0, s.fadeIn], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }) : 1 }}>
                 <ClipDurContext.Provider value={s.dur}>
-                  <def.C dur={s.dur} />
+                  <ToneCtx.Provider value={TONE[s.id] ?? "D"}>
+                    <def.C dur={s.dur} />
+                  </ToneCtx.Provider>
                 </ClipDurContext.Provider>
                 {def.tag ? <ReconTag text={TAGS[def.tag]} /> : null}
               </AbsoluteFill>
