@@ -29,8 +29,12 @@ const GTEX = { grass: TEX.grass, dirt: TEX.mud, rock: TEX.rock };
 const SF_SIZE: [number, number] = [280, 280], SF_CENTER: [number, number] = [0, -40];
 const SF_SEGS_H: [number, number] = [220, 220], SF_SEGS_S: [number, number] = [130, 130];
 const HL_RING1 = ring(0, 0, 4.5, 16, 0), HL_RING2 = ring(-9, -4, 3.2, 12, 0);
-const BW_A: [number, number] = [-7, 4.55], BW_B: [number, number] = [7, 4.55];
-const EAST_L: [number, number][] = [[-7.2, 4.4], [-8.5, 0.5], [-8.6, -4]], EAST_R: [number, number][] = [[7.2, 4.4], [8.4, 0.8], [8.8, -3.5]];
+export const EAST_WALL_Z = -21.2;
+const EAST_WALL: { a: [number, number]; b: [number, number] }[] = [
+  { a: [-7.5, EAST_WALL_Z], b: [-3.4, EAST_WALL_Z] },
+  { a: [-3.6, EAST_WALL_Z], b: [0.9, EAST_WALL_Z] },
+  { a: [0.7, EAST_WALL_Z], b: [5.5, EAST_WALL_Z] },
+];
 const NO_MIST: number[] = [];
 const KN_G = { size: [240, 240] as [number, number], c: [0, 0] as [number, number], segH: [300, 300] as [number, number], segS: [220, 220] as [number, number] };
 const sm = (x: number) => {
@@ -184,6 +188,8 @@ export type Rusher = { x: number; z: number; i: number; v: number; ry?: number }
 export type Defender = { x: number; z: number; seed: number; every: number; kit?: boolean };
 const TOP: V3 = [0, 0, -32];
 export const TOP_Y = assaultH(TOP[0], TOP[2]);
+/** a defender's feet: on the strongpoint top (Him Lam) or on the brow behind the east parapet */
+const defY = (d: { x: number; z: number }) => (d.z > -24 ? assaultH(d.x, d.z) + 0.15 : TOP_Y + 0.15);
 
 /** an earth bank in front of a low camera: a ridge of height h along a line through (x, z) */
 export type Bank = { x: number; z: number; len: number; rot: number; h: number };
@@ -261,7 +267,7 @@ export const SlopeFight: React.FC<{
     for (const d of defenders) {
       const kind = trooperGun("french", d.seed);
       for (const ts of shotTimes(kind, d.every, d.seed, span[0], span[1])) {
-        const a: V3 = [d.x - 0.03, TOP_Y + 0.15 + 1.38, d.z + 1.05];
+        const a: V3 = [d.x - 0.03, defY(d) + 1.38, d.z + 1.05];
         const tg = rushers(ts);
         const aim = tg[Math.floor(r() * tg.length)];
         if (!aim) continue;
@@ -282,7 +288,7 @@ export const SlopeFight: React.FC<{
         if (lineBlocked(f, rushers(ts))) continue;
         const a: V3 = [f.x, assaultH(f.x, f.z) + 1.4, f.z - 0.9];
         const b: V3 = [(r() - 0.5) * 12, TOP_Y + 1.4 + r() * 2.5, TOP[2] + 3 + (r() - 0.5) * 3];
-        const men: V3[] = [...rushers(ts).map((p): V3 => [p.x, assaultH(p.x, p.z), p.z]), ...defenders.map((d): V3 => [d.x, TOP_Y + 0.15, d.z])];
+        const men: V3[] = [...rushers(ts).map((p): V3 => [p.x, assaultH(p.x, p.z), p.z]), ...defenders.map((d): V3 => [d.x, defY(d), d.z])];
         if (!tracerClear(a, b, men)) continue;
         if (cams.some((c) => lensHit(a, b, c))) continue;
         out.push({ a, b, t0: ts, c: "#FFE6A8" });
@@ -308,21 +314,29 @@ export const SlopeFight: React.FC<{
         ) : (
           <>
             {/* a parapet across the crest, pillow bags (bug 33), shoulder-low so the riflemen fire over it (bug 46) */}
-            <BagWall a={BW_A} b={BW_B} courses={5} seed={161} color="#B4A07A" />
-            <Sandbags path={EAST_L} courses={4} seed={163} />
-            <Sandbags path={EAST_R} courses={4} seed={164} />
+
             <Dugout pos={[-2.5, 0, -2.5]} seed={165} w={5} />
             <Dugout pos={[4.5, 0, -4]} seed={166} rotY={-0.4} />
           </>
         )}
       </group>
+      {/* east hill (round 1): the riflemen's parapet stands on the BROW (z −21.2), where the slope starts to fall, so a
+          camera behind it can see down the slope (from the flat top the brow hid the attackers); pillow bags in short
+          straight runs, each set on its own ground height */}
+      {variant === "east"
+        ? EAST_WALL.map((w, i) => (
+            <group key={"ew" + i} position={[0, assaultH((w.a[0] + w.b[0]) / 2, w.a[1]) - 0.12, 0]}>
+              <BagWall a={w.a} b={w.b} courses={5} seed={161 + i} color="#B4A07A" />
+            </group>
+          ))
+        : null}
       {(variant === "himlam" ? [-20, -14] : []).map((z, k) => (
         <group key={z} position={[0, assaultH(0, z), 0]}>
           <Wire a={[-22 + k * 3, z]} b={[22 - k * 2, z]} />
         </group>
       ))}
       {defenders.map((d, k) => (
-        <Trooper key={"d" + k} side="french" pos={[d.x, TOP_Y + 0.15, d.z]} rotY={0} clip="Idle_Loop" t={t} seed={d.seed} pose="aim" shootEvery={d.every} kit={d.kit ?? true} />
+        <Trooper key={"d" + k} side="french" pos={[d.x, defY(d), d.z]} rotY={0} clip="Idle_Loop" t={t} seed={d.seed} pose="aim" shootEvery={d.every} kit={d.kit ?? true} />
       ))}
       {/* rifles across the chest while rushing (pose "port"), never empty-handed (bug 44) */}
       {ru.map((p) => (

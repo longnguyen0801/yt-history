@@ -11,7 +11,7 @@ import { Blaze } from "../../../../components/battle3d/fx";
 import { FlareOpts, flareLevel } from "../../../../components/battle3d/weather";
 import { assaultH } from "../../../b01/demo/sets3d3";
 import { FrenchHQSet, lookInterior } from "../../../b01/demo/sets3d4";
-import { lookNightC, lookDuskC, SlopeFight, Rusher, Defender, Bank, bankBump, TOP_Y, SapSet, SAP_FLOOR, EmptyKnoll, A1Terrain, useA1Hill, MineColumn, MINE_AT, HideLampBodies, FlareC, skyTexC } from "./setsC";
+import { lookNightC, lookDuskC, SlopeFight, Rusher, Defender, Bank, bankBump, SapSet, SAP_FLOOR, EmptyKnoll, A1Terrain, useA1Hill, MineColumn, MINE_AT, HideLampBodies, FlareC, skyTexC } from "./setsC";
 
 const FLOOR_C = 482;
 const onSlope = (x: number, z: number, up: number, bank?: Bank): V3 => [x, assaultH(x, z) + bankBump(bank, x, z) + up, z];
@@ -68,7 +68,7 @@ export const ShotHimLamNight: React.FC<{ dur: number }> = ({ dur }) => {
   const t = HL_T0 + f / 30;
   const shake = (fr: number) => HL_BLASTS.reduce((k, b) => (HL_T0 + fr / 30 >= b.at ? Math.max(k, 0.06 * b.size * Math.exp(-(HL_T0 + fr / 30 - b.at) * 5)) : k), 0);
   return (
-    <AbsoluteFill style={{ filter: "brightness(1.22)" }}>
+    <AbsoluteFill>
       <Stage look={lookNightC({ focus: 14, exposure: 3.9, hemi: { sky: "#5A6C8E", ground: "#20242C", intensity: 1.3 } })} cam={HL_CAM} dur={dur} shake={shake}>
         <SlopeFight t={t} variant="himlam" night flares={HL_FLARES} rushers={hlRushers} defenders={HL_DEF} blasts={HL_BLASTS} cams={HL_CAMS} bank={HL_BANK} span={HL_SPAN} tracer={HL_TRACER} flareGlow={0.35} fg={HL_FG} />
       </Stage>
@@ -134,20 +134,20 @@ const EA_RY = Math.atan2(EA_DIR[0], EA_DIR[1]);
 const eaRushers = (t: number): Rusher[] =>
   Array.from({ length: 7 }).map((_, i) => {
     const x0 = -10 + i * 1.7 + Math.sin(i * 5) * 0.5;
-    const z0 = -8 + (i % 3) * 1.0 + (i % 2) * 0.6;
+    const z0 = -2 + (i % 3) * 1.0 + (i % 2) * 0.6;
     const v = 1.9 + (i % 3) * 0.12;
     return { x: x0 + EA_DIR[0] * v * t, z: z0 + EA_DIR[1] * v * t, i, v, ry: EA_RY };
   });
 const EA_DEF: Defender[] = [
-  { x: 3.5, z: -27.95, seed: 70, every: 1.2, kit: false },
-  { x: -2.5, z: -27.95, seed: 74, every: 1.45 },
-  { x: 8.5, z: -27.95, seed: 78, every: 1.3 },
+  { x: 4.8, z: -21.7, seed: 70, every: 1.2, kit: false },
+  { x: -1.5, z: -21.7, seed: 74, every: 1.45 },
+  { x: -5.5, z: -21.7, seed: 78, every: 1.3 },
 ];
 // distant shells on the upper slope and the crest line, far from everyone (blasts away from people)
 const EA_BLASTS = [
-  { at: EA_T0 + 0.3, x: -13, z: -22, size: 0.8 },
-  { at: EA_T0 + 1.3, x: -18, z: -25, size: 0.9 },
-  { at: EA_T0 + 2.1, x: -12, z: -17, size: 0.75 },
+  { at: EA_T0 + 0.3, x: 14, z: -26, size: 0.8 },
+  { at: EA_T0 + 1.3, x: -17, z: -28, size: 0.9 },
+  { at: EA_T0 + 2.1, x: 16, z: -20, size: 0.75 },
 ];
 // #37 R15: prototype assault main = behind the attackers at (11, +1.7, 19) looking up; shoulder = over a firer's shoulder;
 // defender = in front of a defender's face. NEW: low (0.9 m) on the attackers' RIGHT flank, profile/3/4 front, runners
@@ -155,10 +155,10 @@ const EA_BLASTS = [
 // round 1: low (0.7 m) just behind the line, looking straight UP the slope (crest level in frame), men 4–10 m away crossing
 // left → right, grass at the lens
 const EA_CAM: CamKeys = {
-  from: onSlope(-1.5, -5.6, 0.7),
-  to: onSlope(-1.2, -6.5, 0.72),
-  lookFrom: [-2.5, 22.2, -32],
-  lookTo: [-2.3, 22.4, -33],
+  from: onSlope(-1.5, 2.6, 0.7),
+  to: onSlope(-1.2, 1.7, 0.72),
+  lookFrom: [-2.5, 19.5, -32],
+  lookTo: [-2.3, 19.7, -33],
   fov: 50,
   sway: 0.35,
   focus: 7,
@@ -166,23 +166,24 @@ const EA_CAM: CamKeys = {
 };
 // #38 R15: the prototype's defender camera stood IN FRONT of a defender looking back at his face; NEW: behind and over the
 // LEFT shoulder of a rifleman at a loophole, looking DOWN the slope at the attackers (target in frame, R16)
-const RV_D = EA_DEF[0];
-const RV_Y = TOP_Y + 0.15;
+
+
 // round 1: raised and off to his left, 5 m back: his head, shoulder, rifle and hands small in the upper-right corner, the
 // attackers 17–20 m below him in the lower half of the frame; no pack (kit off)
 const RV_CAM: CamKeys = {
-  from: [RV_D.x + 0.8, RV_Y + 2.2, RV_D.z - 3.0],
-  to: [RV_D.x + 0.78, RV_Y + 2.18, RV_D.z - 2.85],
-  lookFrom: [4.5, assaultH(4.5, -16) + 2.2, -16],
-  lookTo: [4.5, assaultH(4.5, -17) + 2.2, -17],
-  fov: 36,
+  // behind his LEFT side, past the end of the parapet (x > 5.5) so the line of sight down the slope clears the bags
+  from: [6.8, assaultH(6.8, -25.0) + 1.7, -25.0],
+  to: [6.75, assaultH(6.75, -24.8) + 1.7, -24.8],
+  lookFrom: [3.2, assaultH(3.2, -12) + 1.8, -12],
+  lookTo: [3.2, assaultH(3.2, -12.5) + 1.8, -12.5],
+  fov: 40,
   sway: 0.15,
   focus: 30,
   aperture: 0.12,
 };
 const EA_CAMS: V3[] = [EA_CAM.from, EA_CAM.to, RV_CAM.from, RV_CAM.to];
 const EA_SPAN: [number, number] = [EA_T0 - 0.5, EA_T0 + 140 / 30 + 0.3];
-const EA_FG: V3[] = [[-2.3, 1.8, -6.5], [-0.5, 1.6, -6.8]];
+const EA_FG: V3[] = [[-2.3, 1.8, 1.7], [-0.5, 1.6, 1.4]];
 const EastSet: React.FC<{ t: number }> = ({ t }) => (
   <SlopeFight t={t} variant="east" rushers={eaRushers} defenders={EA_DEF} blasts={EA_BLASTS} cams={EA_CAMS} span={EA_SPAN} fg={EA_FG} />
 );
@@ -191,7 +192,7 @@ export const ShotEastAssault: React.FC<{ dur: number }> = ({ dur }) => {
   const f = useCurrentFrame();
   return (
     <AbsoluteFill>
-      <Stage look={lookDuskC({ focus: 7, exposure: 0.95 })} cam={EA_CAM} dur={dur} shake={(fr) => eaShake(EA_T0 + fr / 30)}>
+      <Stage look={lookDuskC({ focus: 7, exposure: 1.3 })} cam={EA_CAM} dur={dur} shake={(fr) => eaShake(EA_T0 + fr / 30)}>
         <EastSet t={EA_T0 + f / 30} />
       </Stage>
     </AbsoluteFill>
