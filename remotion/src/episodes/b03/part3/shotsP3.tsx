@@ -6,7 +6,9 @@ import { AbsoluteFill, Easing, interpolate, staticFile, useCurrentFrame, Img } f
 import { fonts, palette } from "../../../components/brand/theme";
 import { LineMap, L13, L16, L17, L18, DEMARCATION, DEMARCATION_RIVER, BO_HO_SU, LAO_BORDER_AT_BHS, FOOT_CLOSE, FOOT_WIDE, type DrawnLine } from "./lineMap";
 import { env, ease, PhotoKB, QuoteLower, ThreeDates } from "./cards";
-import { CountdownCard, Clock300 } from "./clocks";
+import { Clock300 } from "./clocks";
+import { CountdownCard } from "../../../components/cards/CountdownCard";
+import { EuropeLocator } from "../part2/europeLocator";
 import { ShotFinalLine } from "./maps";
 import { RiverDescent } from "./river3d";
 import { smoothLoop, TRENCH_RING_PTS, Z_NORTH, Z_DELTA_HOLE, Z_CENTRE, Z_SOUTH } from "../lines";
@@ -292,11 +294,11 @@ const Zones: React.FC<{ P: (p: LonLat) => [number, number]; k: number }> = ({ P,
 // ------------------------------------------------------------------------------------------------ the registry
 export const P3: Record<string, { C: React.FC<P>; tag?: "terrain" | "scale"; bed?: "map" | "room" | "outdoor" | "sea" }> = {
   // P3-01 · 57 · countdown reaches 20 JULY · 24:00 (N17, N30)
-  countdown: { C: (p) => <CountdownCard {...p} steps={[["19 JULY", 0], ["20 JULY", 0.75]]} time="· 24:00" timeAt={1.2} redAt={1.9}><VnMap dur={p.dur} cam={{ lon: 106.5, lat: 16.5, span: 12 }} push={0.04} /></CountdownCard> },
+  countdown: { C: (p) => <CountdownCard dur={p.dur} variant="lacquer" today="20 JULY" fromDay="19 JULY" time="24:00" moveAt={[0.1, 0.6]} ringAt={0.7} plateBlur={false} plate={<VnMap dur={p.dur} cam={{ lon: 106.5, lat: 16.5, span: 12 }} push={0.04} />} /> },
   // P3-02/03 · 58 · dated 2400 hours; signed during the night (N30). Part 2's table set when available; meanwhile Geneva place card.
   datedNight: { C: (p) => <PlaceCard {...p} text="GENEVA · 20 JULY 1954" sub="“2400 hours on the 20th of July 1954” · Agreement, Art. 47 (FRUS XVI, doc. 1035)"><Photo dur={p.dur} file="eth_genf_cornavin_prieure_1954-05-02_016187.jpg" what="ETH 016187 Geneva aerial, 2 May 1954" caption="Geneva, 2 May 1954 · W. Friedli / ETH-Bibliothek, CC BY-SA 4.0" from={[1.04, 40, 50]} to={[1.16, 55, 45]} /></PlaceCard> },
   // P3-04 · 58 · signed during that night
-  signedNight: { C: (p) => <PlaceCard {...p} text="NIGHT OF 20-21 JULY"><VnMap dur={p.dur} cam={{ lon: 106.0, lat: 17.0, span: 9 }} push={0.06} dim={0.15} /></PlaceCard> },
+  signedNight: { C: (p) => <EuropeLocator dur={p.dur} cam={{ lon: 5.5, lat: 46.6, span: 9 }} red="geneva" grey={["paris", "bern"]} date="NIGHT OF 20-21 JULY 1954" redAt={0.4} /> },
   // P3-05 · 59 · Tạ Quang Bửu (N29)
   buu: {
     C: (p) => (
