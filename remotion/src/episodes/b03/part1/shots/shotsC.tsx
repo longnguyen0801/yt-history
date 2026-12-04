@@ -368,8 +368,8 @@ export const ShotA1Column: React.FC<{ dur: number }> = ({ dur }) => {
 // medium over the desk, close on the radio operator's face from his front-LEFT at 1.1 m, fov 38. NEW: from his RIGHT side
 // along the sandbag wall (bags as foreground), lower, longer lens (fov 28), slow track; warmer, dimmer afternoon light.
 // (QA r2) replaced: the 18:00-Paris line falls after the command post was taken, and an officer on the phone read as de
-// Castries. Now: no people. Dusk of 7 May at the entrance of an abandoned French Union dugout, a field radio left on the
-// iron table inside, thin smoke drifting past the doorway, the daylight fading over the shot. Slow push to the door.
+// Castries. Now: no people. Dusk of 7 May at the entrance of an abandoned French Union dugout, a bare iron table inside
+// (no radio: destroyed per the source), thin smoke drifting past the doorway, the daylight fading over the shot. Slow push to the door.
 const DG_CAM: CamKeys = { from: [0.9, 1.45, 6.2], to: [0.35, 1.3, 3.2], lookFrom: [0, 0.95, -2.2], lookTo: [0, 0.85, -2.5], fov: 38, sway: 0.15, focus: 4.5, aperture: 0.12 };
 export const ShotBunkerMay7: React.FC<{ dur: number }> = ({ dur }) => {
   const f = useCurrentFrame();

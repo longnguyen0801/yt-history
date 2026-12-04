@@ -15,7 +15,7 @@ import { Blast, Blaze, SmokeColumn, Tracer } from "../../../../components/battle
 import { InstancedGlb, DemTerrain } from "../../../../components/battle3d/dem";
 import { SplatGround } from "../../../../components/battle3d/ground";
 import { Trooper, gaitTime, shotTimes, trooperGun } from "../../../../components/battle3d/troops";
-import { Sandbags, ring, Wire, Dugout, RadioSet } from "../../../../components/battle3d/kit";
+import { Sandbags, ring, Wire, Dugout } from "../../../../components/battle3d/kit";
 import { PbrMat, useTexSet } from "../../../../components/battle3d/assets";
 import { useQuality } from "../../../../components/battle3d/quality";
 import { assaultH, lineBlocked, tracerClear } from "../../../b01/demo/sets3d3";
@@ -1299,7 +1299,7 @@ export const AbandonedDugout: React.FC<{ t: number; dur: number }> = ({ t, dur }
         <planeGeometry args={[1.3, 3.6]} />
         <meshStandardMaterial color="#4A3E30" roughness={1} />
       </mesh>
-      {/* the iron table inside, a field radio left on it (generic box, no model name), a sheet of paper */}
+      {/* the bare iron table inside (QA r2: the radios were destroyed per the source, and paper is unsourced: neither is drawn, R9) */}
       <group position={[0.1, 0, -2.6]}>
         <mesh position={[0, 0.74, 0]} castShadow receiveShadow>
           <boxGeometry args={[1.0, 0.035, 0.6]} />
@@ -1311,11 +1311,6 @@ export const AbandonedDugout: React.FC<{ t: number; dur: number }> = ({ t, dur }
             <meshStandardMaterial color="#3A3D36" roughness={0.6} />
           </mesh>
         )))}
-        <RadioSet pos={[-0.12, 0.76, -0.05]} rotY={0.25} />
-        <mesh position={[0.3, 0.762, 0.12]} rotation={[-Math.PI / 2, 0, 0.3]}>
-          <planeGeometry args={[0.21, 0.29]} />
-          <meshStandardMaterial color="#C8C0A8" roughness={1} />
-        </mesh>
       </group>
       {DG_LOOSE.map((path, i) => (
         <group key={"dl" + i} position={[0, dgH(path[0][0], path[0][1]) - 0.08, 0]}>
