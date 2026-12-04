@@ -6,16 +6,16 @@
 // Nobody is hit. No flags, no moon, no stars, no digging tools (no U row), no trucks.
 import React, { useMemo, useRef } from "react";
 import * as THREE from "three";
-import { useFrame } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 import { Look, V3 } from "../../../../components/battle3d/Stage";
 import { fbm, rng, smooth, pspTex, shade } from "../../../../components/battle3d/tex";
 import { SpriteCloud, SpriteLightContext, Particle } from "../../../../components/battle3d/sprites";
-import { FlareOpts, flareLevel, flarePos, flaresLevel, Rain, RainRipples } from "../../../../components/battle3d/weather";
+import { FlareOpts, flareLevel, flarePos, flaresLevel, RainRipples } from "../../../../components/battle3d/weather";
 import { Blast, Blaze, SmokeColumn, Tracer } from "../../../../components/battle3d/fx";
 import { InstancedGlb, DemTerrain } from "../../../../components/battle3d/dem";
 import { SplatGround } from "../../../../components/battle3d/ground";
 import { Trooper, gaitTime, shotTimes, trooperGun } from "../../../../components/battle3d/troops";
-import { Sandbags, ring, Wire, Dugout } from "../../../../components/battle3d/kit";
+import { Sandbags, ring, Wire, Dugout, RadioSet } from "../../../../components/battle3d/kit";
 import { PbrMat, useTexSet } from "../../../../components/battle3d/assets";
 import { useQuality } from "../../../../components/battle3d/quality";
 import { assaultH, lineBlocked, tracerClear } from "../../../b01/demo/sets3d3";
@@ -29,6 +29,7 @@ const GTEX = { grass: TEX.grass, dirt: TEX.mud, rock: TEX.rock };
 const SF_SIZE: [number, number] = [280, 280], SF_CENTER: [number, number] = [0, -40];
 const SF_SEGS_H: [number, number] = [220, 220], SF_SEGS_S: [number, number] = [130, 130];
 const HL_RING1 = ring(0, 0, 4.5, 16, 0), HL_RING2 = ring(-9, -4, 3.2, 12, 0);
+const HL_RING1_SEG = HL_RING1.slice(0, -1).map((p, i) => [p, HL_RING1[i + 1]] as [[number, number], [number, number]]);
 export const EAST_WALL_Z = -21.2;
 const EAST_WALL: { a: [number, number]; b: [number, number] }[] = [
   { a: [-7.5, EAST_WALL_Z], b: [-3.4, EAST_WALL_Z] },
@@ -185,7 +186,7 @@ export const lookDuskC = (o: Partial<Look> = {}): Look => ({
 // =============================================================================================
 // 1. Assault slope (prototype ground `assaultH`), parametric: night (Him Lam) or dusk (eastern hill).
 export type Rusher = { x: number; z: number; i: number; v: number; ry?: number };
-export type Defender = { x: number; z: number; seed: number; every: number; kit?: boolean };
+export type Defender = { x: number; z: number; seed: number; every: number; kit?: boolean; pitch?: number };
 const TOP: V3 = [0, 0, -32];
 export const TOP_Y = assaultH(TOP[0], TOP[2]);
 /** a defender's feet: on the strongpoint top (Him Lam) or on the brow behind the east parapet */
@@ -221,13 +222,15 @@ export const SlopeFight: React.FC<{
   fg?: V3[];
   /** flare glow scale (smaller, softer halos on high-exposure night shots) */
   flareGlow?: number;
-}> = ({ t, variant, night, flares = [], rushers, defenders, firers = [], blasts = [], cams, bank, span, tracer = [0.07, 7], fg = [], flareGlow = 1 }) => {
+  /** scale of the flares' light (night pools rather than flat daylight) */
+  flarePower?: number;
+}> = ({ t, variant, night, flares = [], rushers, defenders, firers = [], blasts = [], cams, bank, span, tracer = [0.07, 7], fg = [], flareGlow = 1, flarePower = 1 }) => {
   const q = useQuality();
   const lvl = flaresLevel(flares, t);
   const smoke = new THREE.Color(0.09, 0.1, 0.14).add(new THREE.Color(0.1, 0.085, 0.06).multiplyScalar(Math.min(1.5, lvl)));
   const hfn = useMemo(() => (x: number, z: number) => assaultH(x, z) + bankBump(bank, x, z), [bank]);
   const tint = useMemo(
-    () => (x: number, z: number) => new THREE.Color().setHSL(variant === "east" ? 0.11 : 0.13, 0.2, (night ? 0.15 : 0.36) + fbm(x * 0.03, z * 0.03, 3) * 0.1),
+    () => (x: number, z: number) => new THREE.Color().setHSL(variant === "east" ? 0.11 : 0.13, 0.2, (night ? 0.08 : 0.36) + fbm(x * 0.03, z * 0.03, 3) * 0.1),
     [variant, night],
   );
   const splat = useMemo(
@@ -306,7 +309,10 @@ export const SlopeFight: React.FC<{
       <group position={[TOP[0], TOP_Y, TOP[2]]}>
         {variant === "himlam" ? (
           <>
-            <Sandbags path={HL_RING1} courses={5} seed={61} />
+            {/* (QA r2) pillow bags in the ring the close cut looks at (box bags read as cardboard, error #33) */}
+            {HL_RING1_SEG.map((g, i) => (
+              <BagWall key={"hr" + i} a={g[0]} b={g[1]} courses={6} seed={61 + i} color="#B4A27A" />
+            ))}
             <Sandbags path={HL_RING2} courses={4} seed={62} />
             <Dugout pos={[0, 0, -2]} seed={63} />
             <Dugout pos={[-9, 0, -5]} seed={64} rotY={0.6} />
@@ -336,7 +342,15 @@ export const SlopeFight: React.FC<{
         </group>
       ))}
       {defenders.map((d, k) => (
-        <Trooper key={"d" + k} side="french" pos={[d.x, defY(d), d.z]} rotY={0} clip="Idle_Loop" t={t} seed={d.seed} pose="aim" shootEvery={d.every} kit={d.kit ?? true} />
+        d.pitch ? (
+          // (QA r2) aiming DOWN the slope: the figure is pitched forward about the hips so the rifle's sight line meets the
+          // attackers below (the engine "aim" pose holds the rifle level in the body frame); feet stay behind the parapet
+          <group key={"d" + k} position={[d.x, defY(d) + 0.95 - 0.03, d.z]} rotation={[d.pitch, 0, 0]}>
+            <Trooper side="french" pos={[0, -0.95, 0]} rotY={0} clip="Idle_Loop" t={t} seed={d.seed} pose="aim" shootEvery={d.every} kit={d.kit ?? true} />
+          </group>
+        ) : (
+          <Trooper key={"d" + k} side="french" pos={[d.x, defY(d), d.z]} rotY={0} clip="Idle_Loop" t={t} seed={d.seed} pose="aim" shootEvery={d.every} kit={d.kit ?? true} />
+        )
       ))}
       {/* rifles across the chest while rushing (pose "port"), never empty-handed (bug 44) */}
       {ru.map((p) => (
@@ -345,7 +359,7 @@ export const SlopeFight: React.FC<{
       {firers.map((f) => (
         <Trooper key={"f" + f.seed} side="pavn" pos={[f.x, assaultH(f.x, f.z), f.z]} rotY={Math.PI} clip="Idle_Loop" t={t} seed={f.seed} pose="aim" shootEvery={lineBlocked(f, ru) ? undefined : 1.3} />
       ))}
-      {rounds.map((tr, i) => (
+      {(variant === "east" ? [] : rounds).map((tr, i) => (
         <Tracer key={i} a={tr.a} b={tr.b} t={t - tr.t0} color={tr.c} width={tracer[0]} len={tracer[1]} speed={200} />
       ))}
       <SmokeColumn at={[-60, assaultH(-60, -80), -80]} t={t} height={45} width={16} seed={4} />
@@ -354,7 +368,7 @@ export const SlopeFight: React.FC<{
         <Blast key={i} at={[b.x, assaultH(b.x, b.z), b.z]} t={t - b.at} size={b.size * 1.3} seed={100 + i} dirt="#7A6448" light={night ? 0.25 : 0.6} />
       ))}
       {flares.map((f, i) => (
-        <FlareC key={i} {...f} t={t - f.t0} power={i === 2 ? 2300 : 1900} shadow={i === 0} glowK={flareGlow} />
+        <FlareC key={i} {...f} t={t - f.t0} power={(i === 2 ? 2300 : 1900) * flarePower} shadow={i === 0} glowK={flareGlow} />
       ))}
       {night ? <Blaze at={[-9, TOP_Y + 0.6, -37]} t={t} size={1.1} seed={1} light={1.2} /> : null}
       {fg.map((g, i) => (
@@ -423,6 +437,7 @@ const SAP_G = {
 };
 const SAP_RIPPLES = [{ x0: -26, x1: 6.5 - 0.3, z0: -0.35, z1: 0.35, y: -1.6 + 0.04 }];
 const SAP_RING = ring(0, 0, 5, 16, 0);
+const SAP_RAIN_BOX: V3 = [22, 12, 22], SAP_RAIN_VEL: V3 = [1.2, -9, 0.4];
 /** earth wall of the trench: a strip of quads from the lip down to the floor, roughened */
 /** a plane whose UVs are in units of `m` metres (texture repeat = 1 then tiles every m metres) */
 const metricPlane = (w: number, h: number, m: number) => {
@@ -563,7 +578,7 @@ export const SapSet: React.FC<{ t: number; cams: V3[] }> = ({ t, cams }) => {
       {/* rain water standing in the bottom: matte dark sheet (A33: no glare), ripples */}
       <mesh position={[(SAP_HEAD - 30) / 2, SAP_FLOOR + 0.03, 0]} rotation={[-Math.PI / 2, 0, 0]}>
         <planeGeometry args={[SAP_HEAD + 30, lip * 1.7]} />
-        <meshStandardMaterial color="#4A4C4A" roughness={0.75} metalness={0} envMapIntensity={0.25} transparent opacity={0.8} depthWrite={false} polygonOffset polygonOffsetFactor={-2} />
+        <meshStandardMaterial color="#4E463C" roughness={0.95} metalness={0} envMapIntensity={0.05} transparent opacity={0.88} depthWrite={false} polygonOffset polygonOffsetFactor={-2} />
       </mesh>
       <RainRipples t={t} areas={SAP_RIPPLES} n={150} seed={3} size={0.7} />
       {/* French wire and a sandbag position far across the strip, half lost in the rain */}
@@ -581,7 +596,7 @@ export const SapSet: React.FC<{ t: number; cams: V3[] }> = ({ t, cams }) => {
       {/* on the strip at the edge of the cut, on his knees, both hands on the plate he has lifted */}
       <Trooper side="pavn" pos={[kneelPlate[0], 0.06, 2.2]} rotY={Math.PI} clip="Fixing_Kneeling" t={kneelT(t, 0.55)} seed={24} />
       <Plate pos={kneelPlate} rot={[0.22, Math.PI / 2, 0]} />
-      <Rain t={t} count={46000} box={[22, 12, 22]} vel={[1.2, -9, 0.4]} len={0.42} width={0.009} opacity={0.26} color="#C4CCD2" />
+      <RainC t={t} clear={2.2} count={30000} box={SAP_RAIN_BOX} vel={SAP_RAIN_VEL} len={0.22} width={0.005} opacity={0.13} color="#C8CED4" />
     </group>
   );
 };
@@ -824,7 +839,7 @@ export const A1Terrain: React.FC = () => {
   const { dem, ax, az, H, top } = useA1Hill();
   const around = A1_PATCH;
   const sunk = useMemo(() => (x: number, z: number, e: number) => (Math.abs(x - ax) < around / 2 - 140 && Math.abs(z - az) < around / 2 - 140 ? e - 8 : e), [ax, az, around]);
-  const tint = useMemo(() => (x: number, z: number, _y: number, slope: number) => new THREE.Color().setHSL(0.09, 0.22, 0.26 + fbm(x * 0.02, z * 0.02, 3) * 0.1 - slope * 0.05), []);
+  const tint = useMemo(() => (x: number, z: number, _y: number, slope: number) => new THREE.Color().setHSL(0.08, 0.18, 0.12 + fbm(x * 0.02, z * 0.02, 3) * 0.05 - slope * 0.03), []);
   const splat = useMemo(() => (x: number, z: number, _y: number, slope: number): [number, number, number] => {
     // the shelled hill: mostly bare churned earth near the top, scrub lower down
     const r = Math.hypot(x - top[0], z - top[2]);
@@ -959,11 +974,11 @@ export const MineColumn: React.FC<{ at: V3; t: number; wind?: V3; light?: number
       const clod = i < 260;
       return { vx: Math.cos(a) * hs, vz: Math.sin(a) * hs, vy, k: clod ? 0.32 + r() * 0.1 : 0.45 + r() * 0.3, s: clod ? 1.8 + r() * 2.0 : 0.6 + r() * 1.3, d: r() * 0.18, v: Math.floor(r() * 4), sh: 0.6 + r() * 0.6, rot: r() * 6, clod };
     });
-    const body = Array.from({ length: 240 }).map(() => {
-      const a = r() * Math.PI * 2, vy = 18 + r() * 40;
-      return { vx: Math.cos(a) * vy * 0.08, vz: Math.sin(a) * vy * 0.08, vy, s: 7 + r() * 9, d: 0.05 + r() * 0.3, v: Math.floor(r() * 4), rot: r() * 6, sh: 0.7 + r() * 0.5 };
+    const body = Array.from({ length: 560 }).map(() => {
+      const a = r() * Math.PI * 2, vy = 20 + r() * 52;
+      return { vx: Math.cos(a) * vy * 0.06, vz: Math.sin(a) * vy * 0.06, vy, s: 5 + r() * 7, d: 0.05 + r() * 0.3, v: Math.floor(r() * 4), rot: r() * 6, sh: 0.7 + r() * 0.5 };
     });
-    const base = Array.from({ length: 90 }).map(() => ({ a: r() * Math.PI * 2, sp: 10 + r() * 22, s: 9 + r() * 12, d: 0.15 + r() * 0.5, v: Math.floor(r() * 4), rot: r() * 6 }));
+    const base = Array.from({ length: 60 }).map(() => ({ a: r() * Math.PI * 2, sp: 8 + r() * 16, s: 7 + r() * 8, d: 0.15 + r() * 0.5, v: Math.floor(r() * 4), rot: r() * 6 }));
     return { soil, body, base };
   }, []);
   if (t < -0.01) return null;
@@ -989,22 +1004,25 @@ export const MineColumn: React.FC<{ at: V3; t: number; wind?: V3; light?: number
   for (const q of P.body) {
     const st = tt - q.d;
     if (st <= 0) continue;
-    const p = pos(q.vx, q.vy, q.vz, 1.1, st);
-    const u = Math.min(1, st / 7);
-    bodyItems.push({ p: [p[0] + wind[0] * st * 0.8, Math.max(at[1] + 2, p[1]), p[2] + wind[2] * st * 0.8], size: q.s * (1 + st * 0.35), rot: q.rot + st * 0.05, alpha: Math.min(1, st * 3) * (1 - u) * 0.55, variant: q.v, col: new THREE.Color("#3A2E25").multiplyScalar(q.sh * light) });
+    const p = pos(q.vx, q.vy, q.vz, 0.55, st);
+    if (p[1] < at[1] - 4 && st > 0.6) continue;
+    const u = Math.min(1, st / 8);
+    // lit warm from below only during the flash (the flash is this light, not a sprite)
+    const fl = flash * Math.exp(-Math.max(0, p[1] - at[1]) / 25);
+    const c = new THREE.Color("#33281F").multiplyScalar(q.sh * light).lerp(new THREE.Color("#C88A50"), Math.min(0.7, fl * 0.9));
+    bodyItems.push({ p: [p[0], Math.max(at[1] + 1, p[1]), p[2]], size: q.s * (1 + st * 0.3), rot: q.rot + st * 0.05, alpha: Math.min(1, st * 5) * (1 - u) * 0.8, variant: q.v, col: c });
   }
   for (const q of P.base) {
     const st = tt - q.d;
     if (st <= 0) continue;
     const rr = q.sp * (1 - Math.exp(-st * 0.9));
     const u = Math.min(1, st / 6);
-    bodyItems.push({ p: [at[0] + Math.cos(q.a) * rr + wind[0] * st, at[1] + 1.5 + st * 0.8, at[2] + Math.sin(q.a) * rr + wind[2] * st], size: q.s * (1 + st * 0.3), rot: q.rot, alpha: Math.min(1, st * 3) * (1 - u) * 0.4, variant: q.v, col: new THREE.Color("#4A3C30").multiplyScalar(light) });
+    bodyItems.push({ p: [at[0] + Math.cos(q.a) * rr + wind[0] * st, at[1] + 1.5 + st * 0.8, at[2] + Math.sin(q.a) * rr + wind[2] * st], size: q.s * (1 + st * 0.3), rot: q.rot, alpha: Math.min(1, st * 3) * (1 - u) * 0.3, variant: q.v, col: new THREE.Color("#2E251E").multiplyScalar(light) });
   }
   return (
     <group>
-      {flash > 0.02 ? <pointLight position={[at[0], at[1] + 4, at[2]]} intensity={2.4e4 * flash} distance={0} decay={2} color="#FFC890" /> : null}
-      {flash > 0.02 ? <Glow p={[at[0], at[1] + 2, at[2]]} size={22} color="#FFD9A8" k={1.6 * flash} /> : null}
-      <SpriteCloud items={bodyItems} kind="smoke" max={330} selfLit />
+      {flash > 0.02 ? <pointLight position={[at[0], at[1] + 3, at[2]]} intensity={9e3 * flash} distance={120} decay={2} color="#FFB878" /> : null}
+      <SpriteCloud items={bodyItems} kind="smoke" max={620} selfLit />
       <SpriteCloud items={soilItems} kind="smoke" max={1500} selfLit />
     </group>
   );
@@ -1057,7 +1075,7 @@ export const Glow: React.FC<{ p: V3; size: number; color: string; k: number }> =
 
 /** The engine Flare (weather.tsx) with its 10 m fire-sprite halo replaced by round glows (no square edge). Same motion,
  *  light level curve, trail and point light. */
-export const FlareC: React.FC<FlareOpts & { t: number; power?: number; shadow?: boolean; trail?: number; glowK?: number }> = ({ t, power = 2600, shadow = false, trail = 14, glowK = 1, ...o }) => {
+export const FlareC: React.FC<FlareOpts & { t: number; power?: number; shadow?: boolean; trail?: number; glowK?: number; canopy?: boolean }> = ({ t, power = 2600, shadow = false, trail = 14, glowK = 1, canopy = true, ...o }) => {
   const k = flareLevel(o, t);
   const p = flarePos(o, t);
   const seed = o.seed ?? 1;
@@ -1087,7 +1105,7 @@ export const FlareC: React.FC<FlareOpts & { t: number; power?: number; shadow?: 
     <group>
       {k > 0 ? (
         <>
-          <group position={[p[0], p[1] + 2.2, p[2]]}>
+          <group position={[p[0], p[1] + 2.2, p[2]]} visible={canopy}>
             <mesh scale={[1, 0.5, 1]}>
               <sphereGeometry args={[0.8, 12, 4, 0, Math.PI * 2, 0, Math.PI / 2]} />
               <meshStandardMaterial color="#8A8676" roughness={1} side={THREE.DoubleSide} />
@@ -1104,6 +1122,208 @@ export const FlareC: React.FC<FlareOpts & { t: number; power?: number; shadow?: 
         </>
       ) : null}
       {smoke.length ? <SpriteCloud items={smoke} kind="smoke" max={64} selfLit /> : null}
+    </group>
+  );
+};
+
+// ---------------------------------------------------------------------------------------------
+// Rain (copy of weather.tsx Rain, QA round 2: thinner, softer streaks and NONE within `clear` m of the lens)
+const rainVertC = /* glsl */ `
+attribute vec4 iOff; // xyz in [0,1), w random
+uniform vec3 uCam, uBox, uVel; uniform float uTime, uLen, uWidth, uClear;
+varying float vA; varying vec2 vQ;
+void main(){
+  vec3 vel = uVel * (0.85 + 0.3 * iOff.w);
+  vec3 p = iOff.xyz * uBox + vel * uTime;
+  vec3 rel = mod(p - uCam + uBox * 0.5, uBox) - uBox * 0.5;
+  vec3 head = uCam + rel;
+  vec3 dir = normalize(vel);
+  vec3 wp = head - dir * uLen * (0.7 + 0.6 * iOff.w) * position.y;
+  vec3 toCam = normalize(uCam - wp);
+  vec3 side = normalize(cross(dir, toCam));
+  wp += side * position.x * uWidth;
+  float d = length(rel);
+  // fade out right at the lens (no giant streaks) and towards the edge of the box (no visible box)
+  vA = smoothstep(uClear, uClear + 1.0, d) * (1.0 - smoothstep(0.32, 0.5, d / uBox.x));
+  vQ = position.xy;
+  gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0);
+}`;
+const rainFragC = /* glsl */ `
+uniform vec3 uColor; uniform float uOpacity;
+varying float vA; varying vec2 vQ;
+void main(){
+  float across = 1.0 - pow(abs(vQ.x) * 2.0, 2.0);
+  float along = (1.0 - vQ.y) * smoothstep(0.0, 0.15, vQ.y) + 0.25;
+  float a = uOpacity * vA * across * along;
+  if (a < 0.003) discard;
+  gl_FragColor = vec4(uColor, a);
+}`;
+
+export const RainC: React.FC<{
+  /** no streak nearer than this to the lens (m); fades in over the next metre */
+  clear?: number;
+  t: number;
+  /** number of streaks in the box (density) */
+  count?: number;
+  /** box size around the camera, m */
+  box?: V3;
+  /** fall velocity, m/s (wind tilts it) */
+  vel?: V3;
+  /** streak length (motion blur), m */
+  len?: number;
+  width?: number;
+  color?: string;
+  opacity?: number;
+}> = ({ clear = 2.0, t, count = 9000, box = [26, 16, 26], vel = [1.2, -9, 0.6], len = 0.75, width = 0.012, color = "#B9C4CC", opacity = 0.32 }) => {
+  const { camera } = useThree();
+  const mesh = useMemo(() => {
+    const g = new THREE.InstancedBufferGeometry();
+    const base = new THREE.PlaneGeometry(1, 1);
+    base.translate(0, 0.5, 0); // y in [0,1]: 0 = head, 1 = tail
+    g.index = base.index;
+    g.setAttribute("position", base.attributes.position);
+    const r = rng(4242);
+    const off = new Float32Array(count * 4);
+    for (let i = 0; i < count * 4; i++) off[i] = r();
+    g.setAttribute("iOff", new THREE.InstancedBufferAttribute(off, 4));
+    g.instanceCount = count;
+    const m = new THREE.ShaderMaterial({
+      vertexShader: rainVertC,
+      fragmentShader: rainFragC,
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide, // the streak quad faces the camera only up to sign: never cull it
+      uniforms: {
+        uCam: { value: new THREE.Vector3() },
+        uBox: { value: new THREE.Vector3() },
+        uVel: { value: new THREE.Vector3() },
+        uTime: { value: 0 },
+        uLen: { value: 0.75 },
+        uWidth: { value: 0.012 },
+        uColor: { value: new THREE.Color() },
+        uOpacity: { value: 0.3 },
+        uClear: { value: 2.0 },
+      },
+    });
+    const o = new THREE.Mesh(g, m);
+    o.frustumCulled = false;
+    o.layers.set(LAYER_FX);
+    o.renderOrder = 9;
+    return o;
+  }, [count]);
+  const u = (mesh.material as THREE.ShaderMaterial).uniforms;
+  u.uBox.value.set(...box);
+  u.uVel.value.set(...vel);
+  u.uTime.value = t;
+  u.uLen.value = len;
+  u.uWidth.value = width;
+  (u.uColor.value as THREE.Color).set(color);
+  u.uOpacity.value = opacity;
+  u.uClear.value = clear;
+  // the camera is placed by the Stage rig (priority -1); read it after that, before the pipeline renders (priority 1)
+  useFrame(() => {
+    u.uCam.value.copy(camera.position);
+  }, 0);
+  return <primitive object={mesh} />;
+};
+
+// =============================================================================================
+// #45 (QA r2): the entrance of an abandoned French Union dugout at dusk on 7 May, nobody there. Sandbag face with a timber
+// door frame (I1, I3), an iron table inside with a field radio set left on it (I4, I5: model not sourced, a generic box), thin
+// smoke drifting past the doorway, the daylight fading. No people, no flag, no lamp (I5b unverified).
+const DG_FACE_L: [number, number] = [-3.2, 0], DG_FACE_L2: [number, number] = [-0.62, 0];
+const DG_FACE_R: [number, number] = [0.62, 0], DG_FACE_R2: [number, number] = [3.2, 0];
+const DG_TOP_A: [number, number] = [-0.7, 0], DG_TOP_B: [number, number] = [0.7, 0];
+const DG_SIDE_L: [number, number] = [-0.62, -0.05], DG_SIDE_L2: [number, number] = [-0.62, -3.4];
+const DG_SIDE_R: [number, number] = [0.62, -0.05], DG_SIDE_R2: [number, number] = [0.62, -3.4];
+const DG_GROUND_SIZE: [number, number] = [60, 60], DG_GROUND_C: [number, number] = [0, 15], DG_GROUND_SEG: [number, number] = [90, 90];
+const dgH = (x: number, z: number) => (fbm(x * 0.15, z * 0.15, 41) - 0.5) * 0.25 + (z < 0.4 && !(Math.abs(x) < 0.8 && z > -3.6) ? 2.2 * smooth(0.4, -1.2, z) * smooth(4.5, 2.6, Math.abs(x)) : 0);
+const DG_LOOSE = (() => {
+  const r = rng(4242);
+  return Array.from({ length: 9 }).map(() => {
+    const x = (r() - 0.5) * 7, z = 1.2 + r() * 4, a = r() * Math.PI;
+    return [[x, z], [x + Math.cos(a) * 0.6, z + Math.sin(a) * 0.6]] as [number, number][];
+  });
+})();
+export const AbandonedDugout: React.FC<{ t: number; dur: number }> = ({ t, dur }) => {
+  const q = useQuality();
+  const tint = useMemo(() => (x: number, z: number) => new THREE.Color().setHSL(0.09, 0.2, 0.3 + fbm(x * 0.1, z * 0.1, 3) * 0.08), []);
+  const splat = useMemo(() => (_x: number, z: number): [number, number, number] => [z > 3 ? 0.4 : 0.1, z > 3 ? 0.6 : 0.9, 0], []);
+  const grass = useMemo(() => {
+    const r = rng(17);
+    return Array.from({ length: Math.round(220 * q.trees) })
+      .map(() => {
+        const x = (r() - 0.5) * 30, z = 3 + r() * 25;
+        return { x, y: dgH(x, z), z, s: 0.6 + r() * 0.5 };
+      })
+      .filter((p) => Math.abs(p.x) > 1.8 || p.z > 9);
+  }, [q.trees]);
+  // smoke drifting from the right across the doorway, emitted evenly (no beads)
+  const smoke: Particle[] = Array.from({ length: 40 }).map((_, i) => {
+    const ph = i / 40;
+    const age = ((t / 9 + ph) % 1) * 9;
+    const x = 7 - age * 1.6, y = 1.0 + age * 0.25 + Math.sin(i * 3.1) * 0.3, z = 1.4 + Math.sin(i * 1.7) * 0.8;
+    return { p: [x, y, z] as V3, size: 1.4 + age * 0.35, rot: i, alpha: Math.min(1, age * 1.5) * Math.max(0, 1 - age / 9) * 0.22, variant: i % 4, col: new THREE.Color("#8C8478") };
+  });
+  void dur;
+  return (
+    <group>
+      <SplatGround fn={dgH} size={DG_GROUND_SIZE} center={DG_GROUND_C} segs={DG_GROUND_SEG} tint={tint} splat={splat} tex={GTEX} texScale={1 / 2} />
+      {/* the sandbag face, the door gap, sandbags over the lintel */}
+      <BagWall a={DG_FACE_L} b={DG_FACE_L2} courses={10} seed={31} color="#A8966E" />
+      <BagWall a={DG_FACE_R} b={DG_FACE_R2} courses={10} seed={32} color="#A8966E" />
+      <BagWall a={DG_TOP_A} b={DG_TOP_B} courses={2} seed={33} y0={1.82} color="#A8966E" />
+      <BagWall a={DG_SIDE_L} b={DG_SIDE_L2} courses={10} seed={34} color="#8C7C5C" />
+      <BagWall a={DG_SIDE_R} b={DG_SIDE_R2} courses={10} seed={35} color="#8C7C5C" />
+      {/* timber frame and lintel */}
+      {[-0.58, 0.58].map((x) => (
+        <mesh key={x} position={[x, 0.92, 0.12]} castShadow>
+          <boxGeometry args={[0.14, 1.84, 0.14]} />
+          <meshStandardMaterial color="#5A4632" roughness={1} />
+        </mesh>
+      ))}
+      <mesh position={[0, 1.84, 0.12]} castShadow>
+        <boxGeometry args={[1.5, 0.16, 0.16]} />
+        <meshStandardMaterial color="#54412E" roughness={1} />
+      </mesh>
+      {/* roof of the passage and the room: dark, so the inside is a cave of shade */}
+      <mesh position={[0, 2.0, -1.8]}>
+        <boxGeometry args={[1.6, 0.2, 3.6]} />
+        <meshStandardMaterial color="#2A231C" roughness={1} />
+      </mesh>
+      <mesh position={[0, 1.0, -3.6]}>
+        <boxGeometry args={[3, 2.2, 0.2]} />
+        <meshStandardMaterial color="#3A3026" roughness={1} />
+      </mesh>
+      <mesh position={[0, 0.01, -1.7]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+        <planeGeometry args={[1.3, 3.6]} />
+        <meshStandardMaterial color="#4A3E30" roughness={1} />
+      </mesh>
+      {/* the iron table inside, a field radio left on it (generic box, no model name), a sheet of paper */}
+      <group position={[0.1, 0, -2.6]}>
+        <mesh position={[0, 0.74, 0]} castShadow receiveShadow>
+          <boxGeometry args={[1.0, 0.035, 0.6]} />
+          <meshStandardMaterial color="#4A4E44" roughness={0.6} />
+        </mesh>
+        {[-1, 1].map((sx) => [-1, 1].map((sz) => (
+          <mesh key={`${sx}${sz}`} position={[sx * 0.45, 0.37, sz * 0.26]}>
+            <cylinderGeometry args={[0.02, 0.02, 0.74, 8]} />
+            <meshStandardMaterial color="#3A3D36" roughness={0.6} />
+          </mesh>
+        )))}
+        <RadioSet pos={[-0.12, 0.76, -0.05]} rotY={0.25} />
+        <mesh position={[0.3, 0.762, 0.12]} rotation={[-Math.PI / 2, 0, 0.3]}>
+          <planeGeometry args={[0.21, 0.29]} />
+          <meshStandardMaterial color="#C8C0A8" roughness={1} />
+        </mesh>
+      </group>
+      {DG_LOOSE.map((path, i) => (
+        <group key={"dl" + i} position={[0, dgH(path[0][0], path[0][1]) - 0.08, 0]}>
+          <BagWall a={path[0]} b={path[1]} courses={1} seed={70 + i} color="#9C8C6A" />
+        </group>
+      ))}
+      <InstancedGlb file={M("grass_tuft")} points={grass} tint="#8E8E66" />
+      <SpriteCloud items={smoke} kind="smoke" max={40} />
     </group>
   );
 };

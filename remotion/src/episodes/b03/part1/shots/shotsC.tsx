@@ -10,8 +10,7 @@ import { SpriteLightContext } from "../../../../components/battle3d/sprites";
 import { Blaze } from "../../../../components/battle3d/fx";
 import { FlareOpts, flareLevel } from "../../../../components/battle3d/weather";
 import { assaultH } from "../../../b01/demo/sets3d3";
-import { FrenchHQSet, lookInterior } from "../../../b01/demo/sets3d4";
-import { lookNightC, lookDuskC, SlopeFight, Rusher, Defender, Bank, bankBump, SapSet, SAP_FLOOR, EmptyKnoll, A1Terrain, useA1Hill, MineColumn, MINE_AT, HideLampBodies, FlareC, skyTexC } from "./setsC";
+import { lookNightC, lookDuskC, SlopeFight, Rusher, Defender, Bank, bankBump, TOP_Y, SapSet, SAP_FLOOR, EmptyKnoll, A1Terrain, useA1Hill, MineColumn, MINE_AT, FlareC, skyTexC, AbandonedDugout } from "./setsC";
 
 const FLOOR_C = 482;
 const onSlope = (x: number, z: number, up: number, bank?: Bank): V3 => [x, assaultH(x, z) + bankBump(bank, x, z) + up, z];
@@ -41,12 +40,12 @@ const HL_FLARES: (FlareOpts & { t0: number })[] = [
   { at: [14.2, 47.6, -9], t0: -3.5, seed: 6, drift: [1.1, 0, 0.5] },
   // a third flare hanging behind the lens (out of frame, W1: flares over the slope): it lights the attackers' near sides
   // and faces so they read as people, not silhouettes (R3)
-  { at: [-40, 52, 34], t0: -6, seed: 8, drift: [1.0, 0, 0.3] },
+  { at: [-36, 30, 30], t0: -6, seed: 8, drift: [1.0, 0, 0.3] },
 ];
 const HL_BLASTS = [
   { at: HL_T0 + 0.5, x: -8, z: -38, size: 1.0 },
   { at: HL_T0 + 1.6, x: 8, z: -40, size: 1.1 },
-  { at: HL_T0 + 2.5, x: -12, z: -31, size: 0.9 },
+  { at: HL_T0 + 2.5, x: 12, z: -38, size: 0.9 },
 ];
 const HL_CAM: CamKeys = {
   from: onSlope(-25.4, 15.2, 1.2, HL_BANK),
@@ -57,8 +56,11 @@ const HL_CAM: CamKeys = {
   sway: 0.35,
   focus: 22,
   aperture: 0.1,
+  // (QA r2) cut at 1.8 s to the strongpoint seen from 10 m down the slope: sandbag ring and the riflemen firing over it,
+  // silhouetted against the flare-lit sky (new: the prototype's close camera stood in front of a defender's face)
+  cuts: [{ at: 54, cam: { from: onSlope(-4.2, -24.6, 0.6), to: onSlope(-4.0, -25.0, 0.62), lookFrom: [0.2, TOP_Y + 1.5, -29.5], lookTo: [0.1, TOP_Y + 1.6, -29.5], fov: 36, sway: 0.25, focus: 8, aperture: 0.14 } }],
 };
-const HL_CAMS: V3[] = [HL_CAM.from, HL_CAM.to];
+const HL_CAMS: V3[] = [HL_CAM.from, HL_CAM.to, onSlope(-4.2, -24.6, 0.6), onSlope(-4.0, -25.0, 0.62)];
 const HL_SPAN: [number, number] = [HL_T0 - 0.5, HL_T0 + 96 / 30 + 0.2];
 const HL_TRACER: [number, number] = [0.17, 11];
 // grass right at the lens, lower right ([x, scale, z])
@@ -69,8 +71,8 @@ export const ShotHimLamNight: React.FC<{ dur: number }> = ({ dur }) => {
   const shake = (fr: number) => HL_BLASTS.reduce((k, b) => (HL_T0 + fr / 30 >= b.at ? Math.max(k, 0.06 * b.size * Math.exp(-(HL_T0 + fr / 30 - b.at) * 5)) : k), 0);
   return (
     <AbsoluteFill>
-      <Stage look={lookNightC({ focus: 14, exposure: 3.9, hemi: { sky: "#5A6C8E", ground: "#20242C", intensity: 1.3 } })} cam={HL_CAM} dur={dur} shake={shake}>
-        <SlopeFight t={t} variant="himlam" night flares={HL_FLARES} rushers={hlRushers} defenders={HL_DEF} blasts={HL_BLASTS} cams={HL_CAMS} bank={HL_BANK} span={HL_SPAN} tracer={HL_TRACER} flareGlow={0.35} fg={HL_FG} />
+      <Stage look={lookNightC({ focus: 14, exposure: 3.5, hemi: { sky: "#4A5A78", ground: "#101318", intensity: 0.45 } })} cam={HL_CAM} dur={dur} shake={shake}>
+        <SlopeFight t={t} variant="himlam" night flares={HL_FLARES} rushers={hlRushers} defenders={HL_DEF} blasts={HL_BLASTS} cams={HL_CAMS} bank={HL_BANK} span={HL_SPAN} tracer={HL_TRACER} flareGlow={0.35} flarePower={0.45} fg={HL_FG} />
       </Stage>
     </AbsoluteFill>
   );
@@ -139,15 +141,17 @@ const eaRushers = (t: number): Rusher[] =>
     return { x: x0 + EA_DIR[0] * v * t, z: z0 + EA_DIR[1] * v * t, i, v, ry: EA_RY };
   });
 const EA_DEF: Defender[] = [
-  { x: 4.8, z: -21.7, seed: 70, every: 1.2, kit: false },
+  { x: 4.8, z: -21.7, seed: 70, every: 1.2, kit: false, pitch: 0.36 },
   { x: -1.5, z: -21.7, seed: 74, every: 1.45 },
   { x: -5.5, z: -21.7, seed: 78, every: 1.3 },
 ];
 // distant shells on the upper slope and the crest line, far from everyone (blasts away from people)
 const EA_BLASTS = [
-  { at: EA_T0 + 0.3, x: 14, z: -26, size: 0.8 },
-  { at: EA_T0 + 1.3, x: -17, z: -28, size: 0.9 },
-  { at: EA_T0 + 2.1, x: 16, z: -20, size: 0.75 },
+  // (QA r2) all on the hilltop behind the brow, ≥ 15 m from every man
+  // and out at the frame edges, clear of the line of men in screen space too
+  { at: EA_T0 + 0.3, x: 21, z: -30, size: 0.8 },
+  { at: EA_T0 + 1.3, x: -22, z: -31, size: 0.9 },
+  { at: EA_T0 + 2.1, x: 18, z: -36, size: 0.75 },
 ];
 // #37 R15: prototype assault main = behind the attackers at (11, +1.7, 19) looking up; shoulder = over a firer's shoulder;
 // defender = in front of a defender's face. NEW: low (0.9 m) on the attackers' RIGHT flank, profile/3/4 front, runners
@@ -183,7 +187,7 @@ const RV_CAM: CamKeys = {
 };
 const EA_CAMS: V3[] = [EA_CAM.from, EA_CAM.to, RV_CAM.from, RV_CAM.to];
 const EA_SPAN: [number, number] = [EA_T0 - 0.5, EA_T0 + 140 / 30 + 0.3];
-const EA_FG: V3[] = [[-2.3, 1.8, 1.7], [-0.5, 1.6, 1.4]];
+const EA_FG: V3[] = [[-2.9, 1.05, 1.5]];
 const EastSet: React.FC<{ t: number }> = ({ t }) => (
   <SlopeFight t={t} variant="east" rushers={eaRushers} defenders={EA_DEF} blasts={EA_BLASTS} cams={EA_CAMS} span={EA_SPAN} fg={EA_FG} />
 );
@@ -192,7 +196,7 @@ export const ShotEastAssault: React.FC<{ dur: number }> = ({ dur }) => {
   const f = useCurrentFrame();
   return (
     <AbsoluteFill>
-      <Stage look={lookDuskC({ focus: 7, exposure: 1.3 })} cam={EA_CAM} dur={dur} shake={(fr) => eaShake(EA_T0 + fr / 30)}>
+      <Stage look={lookDuskC({ focus: 7, exposure: 1.2 })} cam={EA_CAM} dur={dur} shake={(fr) => eaShake(EA_T0 + fr / 30)}>
         <EastSet t={EA_T0 + f / 30} />
       </Stage>
     </AbsoluteFill>
@@ -221,7 +225,7 @@ const SAP_CAM: CamKeys = {
   from: [-17.0, SAP_FLOOR + 1.55, -0.18],
   to: [-16.3, SAP_FLOOR + 1.92, -0.12],
   lookFrom: [3, -0.35, 1.3],
-  lookTo: [3, -0.75, 0.9],
+  lookTo: [1.5, -0.55, 1.5],
   glide: 66,
   ease: "inout",
   fov: 50,
@@ -276,15 +280,15 @@ export const ShotAirstripSap: React.FC<{ dur: number }> = ({ dur }) => {
 // Round 1: A1 is a local hill (smoothed DEM ×1.4, useA1Hill) seen low against a flare-lit night haze; the far mountains
 // fade into the haze. The mine: a short soft flash, then a tall dark earth column (MineColumn), no fireball.
 const nightA1 = lookNightC({
-  sky: skyTexC("#04070D", "#101826", "#2C3648", "#1C2434", 14),
+  sky: skyTexC("#060A12", "#18223A", "#3A4864", "#26304A", 14),
   fogDensity: 0.0003,
-  fog: "#2A3446",
+  fog: "#34405A",
   exposure: 3.4,
   far: 40000,
   near: 1,
   // cool skyglow key from behind the hill (rims the crest), soft cool fill
-  sun: { pos: [3000, 1500, 400], color: "#9AACCC", intensity: 0.3, shadow: 0 },
-  hemi: { sky: "#5A6A88", ground: "#141820", intensity: 0.55 },
+  sun: { pos: [3000, 1500, 400], color: "#9AACCC", intensity: 0.12, shadow: 0 },
+  hemi: { sky: "#5A6A88", ground: "#141820", intensity: 0.22 },
   ao: 0,
   bloom: 0.6,
   inkFade: [300, 3000],
@@ -305,7 +309,7 @@ const A1Scene: React.FC<{ tm: number; flares: (FlareOpts & { t: number; power: n
     <SpriteLightContext.Provider value={{ smoke }}>
       <A1Terrain />
       {flares.map(({ t, power, ...o }, i) => (
-        <FlareC key={i} {...o} t={t} power={power} trail={22} glowK={0.5} />
+        <FlareC key={i} {...o} t={t} power={power} trail={22} glowK={0.4} canopy={false} />
       ))}
       <MineColumn at={[top[0] + 6, top[1] - 1, top[2] + 4]} t={tm} light={light} />
       {fireK > 0
@@ -345,8 +349,8 @@ export const ShotA1Column: React.FC<{ dur: number }> = ({ dur }) => {
   }, [H, top]);
   const t = f / 30;
   const flares = [
-    { at: [top[0] + 200, top[1] + 120, top[2] - 140] as V3, burn: 30, fall: 2.2, seed: 5, drift: [1.2, 0, 0.5] as V3, t: 8 + t, power: 110000 },
-    { at: [top[0] - 170, top[1] + 110, top[2] + 210] as V3, burn: 30, fall: 2.2, seed: 7, drift: [1.0, 0, 0.4] as V3, t: 14 + t, power: 20000 },
+    { at: [top[0] + 200, top[1] + 120, top[2] - 140] as V3, burn: 30, fall: 2.2, seed: 5, drift: [1.2, 0, 0.5] as V3, t: 8 + t, power: 60000 },
+    { at: [top[0] - 170, top[1] + 110, top[2] + 210] as V3, burn: 30, fall: 2.2, seed: 7, drift: [1.0, 0, 0.4] as V3, t: 14 + t, power: 9000 },
   ];
   return (
     <AbsoluteFill style={{ filter: "brightness(1.18)" }}>
@@ -363,22 +367,32 @@ export const ShotA1Column: React.FC<{ dur: number }> = ({ dur }) => {
 // hidden (HideLampBodies), the light stays as an unseen source. R15: prototype hqFrench = wide from the front-right corner,
 // medium over the desk, close on the radio operator's face from his front-LEFT at 1.1 m, fov 38. NEW: from his RIGHT side
 // along the sandbag wall (bags as foreground), lower, longer lens (fov 28), slow track; warmer, dimmer afternoon light.
-const BK_CAM: CamKeys = {
-  from: [-1.62, 1.22, 0.3],
-  to: [-1.58, 1.24, 0.05],
-  lookFrom: [-1.5, 1.42, -1.72],
-  lookTo: [-1.52, 1.44, -1.74],
-  fov: 30,
-  sway: 0.2,
-  focus: 1.9,
-  aperture: 0.35,
+// (QA r2) replaced: the 18:00-Paris line falls after the command post was taken, and an officer on the phone read as de
+// Castries. Now: no people. Dusk of 7 May at the entrance of an abandoned French Union dugout, a field radio left on the
+// iron table inside, thin smoke drifting past the doorway, the daylight fading over the shot. Slow push to the door.
+const DG_CAM: CamKeys = { from: [0.9, 1.45, 6.2], to: [0.35, 1.3, 3.2], lookFrom: [0, 0.95, -2.2], lookTo: [0, 0.85, -2.5], fov: 38, sway: 0.15, focus: 4.5, aperture: 0.12 };
+export const ShotBunkerMay7: React.FC<{ dur: number }> = ({ dur }) => {
+  const f = useCurrentFrame();
+  const fade = 1 - 0.35 * Math.min(1, f / dur);
+  return (
+    <AbsoluteFill>
+      <Stage
+        look={lookDuskC({
+          sky: skyTexC("#3E4E68", "#B08A70", "#D4A27C", "#E0B894"),
+          fog: "#9C8070",
+          fogDensity: 0.004,
+          sun: { pos: [-40, 9, 60], color: "#FF9E64", intensity: 1.8 * fade, shadow: 12, target: [0, 1, -1] },
+          hemi: { sky: "#8C90A0", ground: "#3A3028", intensity: 0.8 * fade },
+          exposure: 1.25,
+          focus: 4.5,
+          aperture: 0.12,
+          inkFade: [8, 60],
+        })}
+        cam={DG_CAM}
+        dur={dur}
+      >
+        <AbandonedDugout t={f / 30} dur={dur} />
+      </Stage>
+    </AbsoluteFill>
+  );
 };
-export const ShotBunkerMay7: React.FC<{ dur: number }> = ({ dur }) => (
-  <AbsoluteFill style={{ filter: "brightness(1.16)" }}>
-    <Stage look={lookInterior({ exposure: 6.0, saturation: 0.8, sun: { pos: [2, 6, -9], color: "#F2D8B0", intensity: 1.7, shadow: 7, target: [0, 0, -1] } })} cam={BK_CAM} dur={dur} shake={(f) => { const s = (f - 82) / 30; return s > 0 && s < 1.2 ? 0.02 * Math.exp(-s * 4) : 0; }}>
-      <HideLampBodies>
-        <FrenchHQSet />
-      </HideLampBodies>
-    </Stage>
-  </AbsoluteFill>
-);
