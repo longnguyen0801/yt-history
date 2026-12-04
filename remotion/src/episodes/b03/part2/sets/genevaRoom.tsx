@@ -13,6 +13,7 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import { rng, fbm } from "../../../../components/battle3d/tex";
 import { V3, Look, LAYER_FX } from "../../../../components/battle3d/Stage";
 import { useStaticJson } from "../../../../components/battle3d/map/mapKit";
+import { Delegates, DelegateOpts, DSeat } from "./delegates";
 
 // ---------------------------------------------------------------- canvas textures
 const cache = new Map<string, THREE.Texture>();
@@ -353,6 +354,16 @@ export const seatPoint = (s: Seat, u: number, v: number, y = TOPY): V3 => {
   return [ex + r[0] * u + f[0] * v, y, ez + r[1] * u + f[1] * v];
 };
 
+/** two secretaries' side desks against the far wall (z1), chair behind each facing the room */
+export const SIDE_DESKS = [{ x: -6.9, z: 4.95 }, { x: 5.3, z: 4.95 }];
+const SIDE_SEATS: DSeat[] = SIDE_DESKS.map((d, k) => ({ i: 100 + k, x: d.x, z: d.z + 0.3 + 0.36, rotY: 0, table: true }));
+/** every chair a delegate may take (table seats, advisers' rows, side desks) */
+export const DELEGATE_SEATS: DSeat[] = [...SEATS.map((s) => ({ i: s.i, x: s.x, z: s.z, rotY: s.rotY, table: s.kind !== "back" })), ...SIDE_SEATS];
+/** delegates' anchors: u = metres to the SITTER'S right (seatPoint's `u` runs to his left; the props were laid out with it:
+ *  pad and paper stack lie on the sitter's right, pencil and glass on his left) */
+export const seatPointD = (s: DSeat, u: number, v: number, y = TOPY): V3 => seatPoint({ x: s.x, z: s.z, rotY: s.rotY, kind: "arm", i: s.i }, -u, v, y);
+export const LISTEN_AT: V3 = [-6.6, 1.25, 0];
+
 // ---------------------------------------------------------------- materials
 const mat = (o: THREE.MeshStandardMaterialParameters) => new THREE.MeshStandardMaterial({ roughness: 0.7, metalness: 0, ...o });
 const woodGrain = (key: string, rep: [number, number] = [1, 1]) =>
@@ -653,6 +664,8 @@ export type RoomOpts = {
   sheet?: boolean;
   /** coast + borders GeoJSON for the sheet: load OUTSIDE the canvas (useSheetData) so the still waits for it */
   sheetData?: GJ[] | null;
+  /** (opt-in) seated anonymous delegates; undefined = empty room (sets/delegates.tsx) */
+  delegates?: DelegateOpts;
 };
 const PAGE_KEYS = ["a", "b", "c"];
 const FOLDER_COLS = ["#6C7680", "#A8946A", "#70706A", "#8C8A7A"]; // slate, buff, grey, stone (no red)
@@ -801,7 +814,7 @@ const Chairs: React.FC<{ pulled: number[] }> = ({ pulled }) => {
   const up = useMemo(() => mat({ color: "#5A4A38", roughness: 0.55, map: weaveTex("leather", [3, 3], 4) }), []);
   const items = useMemo(
     () =>
-      SEATS.map((s): InstItem => {
+      [...SEATS, ...SIDE_SEATS.map((d) => ({ ...d, kind: "back" as const }))].map((s): InstItem => {
         if (!pulled.includes(s.i)) return { p: [s.x, 0, s.z], rotY: s.rotY };
         const { f } = seatFrame(s.rotY);
         const k = pulled.indexOf(s.i);
@@ -1060,6 +1073,42 @@ const Desk: React.FC<{ lamp: number; sheet: boolean; data?: GJ[] | null }> = ({ 
   );
 };
 
+/** plain dark-wood writing tables for the secretaries (top flush at TOPY), a stack of typed sheets and a pad on each */
+const SideDesks: React.FC = () => {
+  const wood = useMemo(() => woodMat("#3E2818", 0.35, [2, 1]), []);
+  const page = useMemo(() => mat({ map: pageTex("side"), roughness: 0.85 }), []);
+  const edge = useMemo(() => mat({ color: "#E2DCCC", roughness: 0.9 }), []);
+  const pad = useMemo(() => mat({ map: padTex(), roughness: 0.88 }), []);
+  return (
+    <group>
+      {SIDE_DESKS.map((d, i) => (
+        <group key={i} position={[d.x, 0, d.z]}>
+          <mesh position={[0, TOPY - 0.02, 0]} material={wood} castShadow receiveShadow>
+            <boxGeometry args={[1.2, 0.04, 0.6]} />
+          </mesh>
+          <mesh position={[0, TOPY - 0.075, -0.27]} material={wood} castShadow>
+            <boxGeometry args={[1.12, 0.07, 0.02]} />
+          </mesh>
+          {[[-0.56, -0.26], [0.56, -0.26], [-0.56, 0.26], [0.56, 0.26]].map(([x, z], k) => (
+            <mesh key={k} position={[x, (TOPY - 0.04) / 2, z]} material={wood} castShadow>
+              <boxGeometry args={[0.045, TOPY - 0.04, 0.045]} />
+            </mesh>
+          ))}
+          <mesh position={[-0.3, TOPY + 0.004, 0.02]} rotation-y={0.08} material={edge} castShadow receiveShadow>
+            <boxGeometry args={[0.21, 0.008, 0.297]} />
+          </mesh>
+          <mesh position={[-0.3, TOPY + 0.0086, 0.02]} rotation={[-Math.PI / 2, 0, 0.08]} material={page}>
+            <planeGeometry args={[0.21, 0.297]} />
+          </mesh>
+          <mesh position={[0.05, TOPY + 0.0006, 0.12]} rotation={[-Math.PI / 2, 0, Math.PI - 0.05]} material={pad}>
+            <planeGeometry args={[0.15, 0.21]} />
+          </mesh>
+        </group>
+      ))}
+    </group>
+  );
+};
+
 // ---------------------------------------------------------------- sun shafts (soft volumes through each window)
 const shaftVert = /* glsl */ `
 attribute float along;
@@ -1307,6 +1356,8 @@ export const GenevaRoom: React.FC<{ preset: Preset; t: number; k?: number; shaft
       <Chairs pulled={pulled} />
       <Settings opts={opts} />
       <Desk lamp={lamp} sheet={!!opts.sheet} data={opts.sheetData} />
+      <SideDesks />
+      {opts.delegates ? <Delegates t={t} seats={DELEGATE_SEATS} opts={opts.delegates} seatPoint={seatPointD} topY={TOPY} listenAt={LISTEN_AT} /> : null}
       <Shafts dir={sunDir(preset, k).negate()} k={shaftK} t={t} color={preset === "afternoon" ? "#FFE2B8" : "#E6EEF4"} />
       {children}
     </group>

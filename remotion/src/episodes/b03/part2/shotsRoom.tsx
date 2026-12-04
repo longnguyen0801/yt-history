@@ -17,19 +17,20 @@ import { AbsoluteFill, interpolate, useCurrentFrame, useVideoConfig, Easing } fr
 import { Stage, CamKeys, Look, V3 } from "../../../components/battle3d/Stage";
 import { fonts } from "../../../components/brand/theme";
 import { GenevaRoom, roomLook, Preset, RoomOpts, SEATS, seatPoint, DESK, LAMP, useSheetData, GJ } from "./sets/genevaRoom";
+import { DelegateOpts } from "./sets/delegates";
 
 export type RoomShotProps = { dur: number; label?: boolean };
 
 const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
 
 /** small label bottom-right, frames 4–14 in, holds, gone by ~4 s (or before the shot ends) */
-export const RoomTag: React.FC<{ dur: number }> = ({ dur }) => {
+export const RoomTag: React.FC<{ dur: number; people?: boolean }> = ({ dur, people }) => {
   const f = useCurrentFrame();
   const end = Math.min(120, dur - 6);
   const k = interpolate(f, [4, 14, end - 20, end], [0, 1, 1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
   return k <= 0 ? null : (
     <div style={{ position: "absolute", right: 40, bottom: 30, opacity: k, fontFamily: fonts.body, fontSize: 24, color: "rgba(242,232,213,0.92)", textShadow: "0 1px 4px rgba(0,0,0,0.85), 0 0 12px rgba(0,0,0,0.5)" }}>
-      3D illustration · generic room · not the real conference room
+      {people ? "3D illustration · generic figures · not the real conference room" : "3D illustration · generic room · not the real conference room"}
     </div>
   );
 };
@@ -42,6 +43,8 @@ type Def = {
   shafts?: (k: number) => number | undefined;
   /** sun creep value (default = shot progress k); lets a short shot move the sun patch over its subject */
   sunK?: (k: number) => number;
+  /** seated anonymous delegates (opt-in, sets/delegates.tsx) */
+  people?: DelegateOpts;
   /** CSS filter on the shot wrapper (luma lift, SKILL Part 1 lesson) */
   filter?: string;
 };
@@ -57,10 +60,10 @@ const RoomShot: React.FC<RoomShotProps & { def: Def; defLabel: boolean; sheetDat
     <AbsoluteFill style={{ background: "#000" }}>
       <AbsoluteFill style={{ filter: def.filter }}>
         <Stage look={look} cam={def.cam(frame, dur)} dur={dur}>
-          <GenevaRoom preset={def.preset} t={t} k={sk} opts={{ ...(def.opts ? def.opts(k) : {}), sheetData }} shafts={def.shafts ? def.shafts(k) : undefined} />
+          <GenevaRoom preset={def.preset} t={t} k={sk} opts={{ ...(def.opts ? def.opts(k) : {}), sheetData, delegates: def.people }} shafts={def.shafts ? def.shafts(k) : undefined} />
         </Stage>
       </AbsoluteFill>
-      {label ?? defLabel ? <RoomTag dur={dur} /> : null}
+      {label ?? defLabel ? <RoomTag dur={dur} people={!!def.people} /> : null}
     </AbsoluteFill>
   );
 };
@@ -70,6 +73,7 @@ const lerp3 = (a: V3, b: V3, e: number): V3 => [a[0] + (b[0] - a[0]) * e, a[1] +
 
 // ---------------------------------------------------------------- A: wide, low eye level, from the open end's far corner
 const DEF_A: Def = {
+  people: { fill: 0.8, seed: 1 },
   preset: "afternoon",
   look: () => ({ focus: 7, aperture: 0.035, exposure: 1.9 }),
   cam: () => ({ from: [6.7, 1.3, 4.75], to: [5.55, 1.24, 4.05], lookFrom: [-5.6, 0.9, -1.0], lookTo: [-5.6, 0.88, -0.6], fov: 50, ease: "inout", sway: 0.25 }),
@@ -80,13 +84,15 @@ export const RoomA: React.FC<RoomShotProps> = (p) => <RoomShot {...p} def={DEF_A
 const B_SEAT = SEATS[3]; // near (window) arm
 const B_STACK = seatPoint(B_SEAT, -0.36, 0.3);
 const DEF_B: Def = {
+  people: { fill: 0.9, seed: 2 },
   preset: "afternoon",
   look: () => ({ focus: 1.25, aperture: 0.32, exposure: 2.05, near: 0.02 }),
   cam: () => ({
-    from: [B_STACK[0] + 0.55, 1.1, B_STACK[2] + 1.05],
-    to: [B_STACK[0] + 0.42, 1.06, B_STACK[2] + 0.95],
-    lookFrom: [B_STACK[0] - 0.05, 0.86, B_STACK[2] - 0.35],
-    lookTo: [B_STACK[0] - 0.06, 0.85, B_STACK[2] - 0.35],
+    // framed at chest height: hands, pencils and papers in focus, faces out of the top of the frame (no face close-ups)
+    from: [B_STACK[0] + 0.55, 0.97, B_STACK[2] + 1.05],
+    to: [B_STACK[0] + 0.42, 0.95, B_STACK[2] + 0.95],
+    lookFrom: [B_STACK[0] - 0.05, 0.76, B_STACK[2] - 0.35],
+    lookTo: [B_STACK[0] - 0.06, 0.755, B_STACK[2] - 0.35],
     fov: 27,
     ease: "inout",
     sway: 0.08,
@@ -100,6 +106,7 @@ export const RoomB: React.FC<RoomShotProps> = (p) => <RoomShot {...p} def={DEF_B
 
 // ---------------------------------------------------------------- A2: high corner, defocused plate
 const DEF_A2: Def = {
+  people: { fill: 0.78, seed: 3 },
   preset: "afternoon",
   look: () => ({ focus: 1.5, aperture: 0.55, exposure: 1.3, vignette: 0.5 }),
   cam: () => ({ from: [-8.35, 4.7, 5.35], to: [-8.0, 4.5, 5.0], lookFrom: [0.8, 0.5, -1.2], lookTo: [0.6, 0.5, -1.0], fov: 56, ease: "inout", sway: 0.2 }),
@@ -108,6 +115,7 @@ export const RoomA2: React.FC<RoomShotProps> = (p) => <RoomShot {...p} def={DEF_
 
 // ---------------------------------------------------------------- C: far end of the table, low truck, evening flat light
 const DEF_C: Def = {
+  people: { fill: 0.75, seed: 4 },
   preset: "evening",
   look: () => ({ focus: 6, aperture: 0.05, exposure: 2.8 }),
   cam: () => ({ from: [-8.35, 1.12, 1.05], to: [-8.25, 1.12, -0.35], lookFrom: [4.5, 0.85, 0.6], lookTo: [4.5, 0.85, -0.3], fov: 40, ease: "inout", sway: 0.15 }),
@@ -146,6 +154,7 @@ export const RoomG: React.FC<RoomShotProps> = (p) => <RoomShot {...p} def={DEF_G
 // ---------------------------------------------------------------- H: two chairs pulled back from the table, side angle
 const H_PULLED = [10, 11];
 const DEF_H: Def = {
+  people: { fill: 1, emptySeats: H_PULLED, seed: 5 },
   preset: "afternoon",
   look: () => ({ focus: 2.8, aperture: 0.14, exposure: 1.45 }),
   cam: () => ({ from: [6.35, 1.0, -3.98], to: [5.95, 0.97, -3.88], lookFrom: [3.2, 0.56, -3.45], lookTo: [3.15, 0.56, -3.45], fov: 38, ease: "inout", sway: 0.12 }),
@@ -182,4 +191,20 @@ const DEF_I: Def = {
 };
 export const RoomI: React.FC<RoomShotProps> = (p) => <RoomShot {...p} def={DEF_I} defLabel />;
 
-export const ROOM_SHOTS: Record<string, React.FC<RoomShotProps>> = { RoomA, RoomB, RoomA2, RoomC, RoomD, RoomG, RoomH, RoomE, RoomF, RoomI };
+// ---------------------------------------------------------------- lab only: side view of seated delegates (R1 hand check)
+const DEF_CHECK: Def = {
+  preset: "afternoon",
+  people: { fill: 1, seed: 2, emptySeats: [4, 5, 6] },
+  look: () => ({ focus: 1.6, aperture: 0.02, exposure: 2.0, near: 0.02 }),
+  // frames 0-99: front view from inside the U; 100-199: side view from the aisle at seat 3; 200+: top view of the hands
+  cam: () => ({
+    from: [SEATS[3].x, 1.15, -0.9], to: [SEATS[3].x, 1.15, -0.9], lookFrom: [SEATS[3].x, 0.95, -3.0], fov: 40, sway: 0,
+    cuts: [
+      { at: 100, cam: { from: [SEATS[3].x + 1.5, 1.0, -3.15], to: [SEATS[3].x + 1.5, 1.0, -3.15], lookFrom: [SEATS[3].x, 0.85, -3.0], fov: 38, sway: 0 } },
+      { at: 200, cam: { from: [SEATS[3].x, 1.9, -2.3], to: [SEATS[3].x, 1.9, -2.3], lookFrom: [SEATS[3].x, 0.77, -2.75], fov: 40, sway: 0 } },
+    ],
+  }),
+};
+const RoomCheck: React.FC<RoomShotProps> = (p) => <RoomShot {...p} def={DEF_CHECK} defLabel={false} />;
+
+export const ROOM_SHOTS: Record<string, React.FC<RoomShotProps>> = { RoomA, RoomB, RoomA2, RoomC, RoomD, RoomG, RoomH, RoomE, RoomF, RoomI, RoomCheck };
