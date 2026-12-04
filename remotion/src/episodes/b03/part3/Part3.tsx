@@ -43,7 +43,11 @@ export const B03Part3: React.FC<{ quality: QualityName; only?: string }> = ({ qu
               <AbsoluteFill style={{ opacity: s.fadeIn ? interpolate(frame - s.from, [0, s.fadeIn], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }) : 1 }}>
                 <ClipDurContext.Provider value={s.dur}>
                   <ToneCtx.Provider value={TONE[s.id] ?? "D"}>
-                    <def.C dur={s.dur} />
+                    {/* every shot's clock starts 1 frame in: WarRoomMap is fully transparent on its own frame 0 (black blink at each
+                        cut; Part 1 fix 16cde5c). Harmless for 3D/photo shots (1 frame = 33 ms). */}
+                    <Sequence from={-1} layout="none">
+                      <def.C dur={s.dur + 1} />
+                    </Sequence>
                   </ToneCtx.Provider>
                 </ClipDurContext.Provider>
                 {def.tag ? <ReconTag text={TAGS[def.tag]} /> : null}
