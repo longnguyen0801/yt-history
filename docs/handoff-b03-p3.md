@@ -11,6 +11,8 @@ Nhánh `claude/b03-part3-d7d390`. **Chủ kênh duyệt Phần 3 ở bản stand
 - Tài liệu: `episodes/b03-geneva-1954/shots-p3.md` (kế hoạch), `assets-p3.csv`, `sources.md` (+W15, N29b), `docs/qa-b03-p3-r3.md` (checker).
 
 ## Render
+- **Bản `high` cuối: `remotion/out/b03p3/b03p3-high-final.mp4`** (4/12/2026 23:19, 265 MB, render 16 phút, concurrency 2; −14,0 LUFS, đỉnh −2,5 dBFS; flash ĐẠT; không có khung đen lẻ). Gồm cảnh người (lên tàu hai chiều, dân bên sông Bến Hải), đại biểu Phần 2 ac8c8ae, thẻ Giáp luma 62, N29b đã đối chiếu.
+- Tiếng bản high: `volume=1.3dB,aresample=192000,alimiter=limit=0.74:level=false,aresample=48000`.
 - Bản cuối: `remotion/out/b03p3/b03p3-standard-r4-final.mp4` (1080p standard, −14,0 LUFS, đỉnh −1,5 dBFS), xem thử `b03p3-preview-720p-r4.mp4` (26 MB).
 - Lệnh: `npx remotion render out/bundle-p3 B03Part3 out/... --gl=angle --concurrency=2 --crf=18 --props='{"quality":"standard","only":""}'` (~8 phút). Mỗi lần chỉ một render toàn phần trên máy.
 - Tiếng: `volume=+1.3dB,alimiter=limit=0.74` (loudnorm hai lượt rơi về dynamic).
@@ -22,10 +24,8 @@ Nhịp hình 92 %, phút đầu 100 % · flash ĐẠT · không khoảng lặng 
 5 ảnh đã tải (I1, I17, ETH 016187, ETH 017792, USS Algol; 017792 cuối cùng không dùng vì thẻ ngày không được đặt trên ảnh khác ngày); dựng cầu 1952; giữ ảnh Hải quân Mỹ ở chiều vào Nam; không in câu hỏi cuối; Bồ Hồ Sư theo GeoNames; 2 trang tài liệu (I1 Điều 2 "trois cents (300) jours", Điều 1 "(voir carte N° 1)"); không đổi tông bản đồ để lách đo nhịp; hai chiều tàu cùng cách thể hiện, khác địa lý; ba thẻ ngày ba nền.
 
 ## Còn mở
-- Phần 3 không có người (không có ảnh mở của các phái đoàn; không dựng lại người thật).
+- Không chạy thử 300 khung high trước (lệnh gấp của điều phối 23:03); render high chạy trọn không lỗi bộ nhớ.
 - Vệt ảnh địa hình châu thổ hình chữ nhật của `warRoomMap.tsx` dùng chung ở bản đồ miền Bắc tầm trung (INBOX 4/12 20:30): việc của bản đồ chung.
-- N29b: mở lại FRUS d1035 kiểm từng chữ khối chữ ký trước bản `high`.
-- Bản `high`: chưa render (chờ duyệt cả ba phần).
 
 ## Việc cho lượt `high`
 - Thẻ số Võ Nguyên Giáp (`giapCount`, ~2:25): median luma 52 (< 60). Làm thẻ trong hơn / nền bản đồ sáng hơn, giữ cùng khuôn với thẻ Hải quân Mỹ (cân bằng).
