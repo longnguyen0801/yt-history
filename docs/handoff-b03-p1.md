@@ -45,3 +45,17 @@ Branch `claude/b03-part1-ce40b6` (worktree `.claude/worktrees/b03-part1-ce40b6`)
 - Geneva pull-out: 2–3 slightly soft frames mid-zoom.
 - Map props in 3D sets (INBOX 4/12, table/wall maps ≥ 117.5°E with the archipelagos): checked, Part 1 has none. The only bunker shot (#45 p1-bunkerMay7, `AbandonedDugout`) is an exterior with a bare iron table, no paper or maps; `FrenchHQSet` is not used.
 - Black first frame on map shots was patched in r1 and fixed in code (2D shots start their clock 1 frame in).
+
+## `high` render (4/12 evening, after the owner approved Part 1)
+- `remotion/out/b03p1/b03p1-high-final.mp4` (not in git): 1920×1080, 6,315 frames, 210.50 s, 673 MB (CRF 16, AAC 320k).
+  Script `remotion/scripts/b03_p1_render_high.sh`: 6 video segments of 1,200 frames (fresh process each, concurrency 2),
+  audio once as WAV, concat + mux. Wall time ≈ 9.5 min (21:42–21:52).
+- 300-frame memory test at `high`, concurrency 1, before the full render: p1-a1Column 81 s (≈ 0.27 s/frame),
+  p1-himLamNight 32 s (≈ 0.11 s/frame); no per-frame rebuild.
+- Audio: −14.0 LUFS, LRA 4.0 LU, true peak −1.6 dBTP. The plain `alimiter` master let true peaks through at `high`
+  (+0.1 dBTP); the master now oversamples: `volume=G dB,aresample=192000,alimiter=limit=0.74:attack=1:level=false,aresample=48000`.
+- `flash_check.py` PASSES (at most 1 flash per second). `pacing_check.py` PASSES: 100 % of windows, first minute 100 %.
+  Median luma 111.7, p10 88.9 (standard r3: 112.8 / 89.8).
+- The `high` level adds extra figures (crowd 1 vs 0.6), trees and a finer DEM, so framing differs slightly from standard
+  at the same frame. Stills at 15/50/85 % of every 3D shot were checked against the approved r3: no new problems.
+  The bursts in eastAssault sit where they do in r3, behind the line.

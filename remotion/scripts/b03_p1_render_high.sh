@@ -27,5 +27,5 @@ I=$(ffmpeg -nostats -i "$O/audio.wav" -af ebur128 -f null - 2>&1 | grep -A1 "Int
 G=$(python3 -c "print(round(-14 - ($I) + 0.6, 2))")
 echo "measured I=$I LUFS, gain $G dB"
 ffmpeg -v error -y -i "$O/video.mp4" -i "$O/audio.wav" -map 0:v -map 1:a -c:v copy \
-  -af "volume=${G}dB,alimiter=limit=0.74:level=false" -c:a aac -b:a 320k -ar 48000 -shortest out/b03p1/b03p1-high-final.mp4
+  -af "volume=${G}dB,aresample=192000,alimiter=limit=0.74:attack=1:level=false,aresample=48000" -c:a aac -b:a 320k -ar 48000 -shortest out/b03p1/b03p1-high-final.mp4
 echo "done $(date +%H:%M:%S)"
