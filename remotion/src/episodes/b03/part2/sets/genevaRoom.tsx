@@ -845,13 +845,17 @@ const linesOf = (fc: GJ): LL[][] => {
   }
   return out;
 };
-/** aged printed sheet of Indochina: coast and modern borders only. NO zone or demarcation lines, NO graticule, NO text,
- *  NO sea names. Extent 100.0–110.0 E, 8.3–23.6 N (the Paracels and Spratlys lie outside this crop). */
-export const SHEET = { w: 0.42, d: 0.6, lon0: 100.0, lon1: 110.0, lat0: 8.3, lat1: 23.6 };
+/** aged printed sheet of Indochina and the East Sea: coast and modern borders, NO zone or demarcation lines, NO graticule.
+ *  Owner 4/12/2026 (P2 1:24): the sheet must show Hoàng Sa and Trường Sa, labelled "Hoàng Sa (Vietnam)", "Trường Sa (Vietnam)",
+ *  and the sea "East Sea" (CLAUDE.md channel safety). Extent 100.3–117.5 E, 6.9–23.6 N (square, ~equal scale at 15°N). */
+export const SHEET = { w: 0.56, d: 0.56, lon0: 100.3, lon1: 117.5, lat0: 6.9, lat1: 23.6 };
+// approximate island positions (± 0.2°), drawn as small dots, as on the shared war-room map
+const PARACELS: LL[] = [[111.62, 16.53], [112.33, 16.83], [111.2, 15.78], [112.03, 16.0], [111.75, 16.25], [112.73, 16.67], [111.5, 16.45], [112.25, 16.95]];
+const SPRATLYS: LL[] = [[114.35, 11.43], [114.9, 10.38], [112.9, 8.65], [115.8, 10.72], [113.85, 9.9], [116.0, 9.3], [114.4, 8.88], [111.92, 8.65], [114.28, 10.92], [115.3, 9.95], [113.2, 9.5]];
 const sheetTex = (coast: LL[][], borders: LL[][]) => {
-  const key = "gr-sheet";
-  return ctex(key, 1260, 1800, (g, r) => {
-    const W = 1260, H = 1800;
+  const key = "gr-sheet-v3";
+  return ctex(key, 1600, 1600, (g, r) => {
+    const W = 1600, H = 1600;
     // paper: aged, sepia, darker edges, foxing
     g.fillStyle = "#E3D3B0";
     g.fillRect(0, 0, W, H);
@@ -927,6 +931,22 @@ const sheetTex = (coast: LL[][], borders: LL[][]) => {
       g.stroke();
     }
     g.setLineDash([]);
+    // archipelagos and sea name (owner rule: always on maps)
+    g.fillStyle = "rgba(42,30,20,0.95)";
+    for (const p of [...PARACELS, ...SPRATLYS]) {
+      const [x, y] = P(p);
+      g.beginPath();
+      g.arc(x, y, 7, 0, Math.PI * 2);
+      g.fill();
+    }
+    g.textAlign = "center";
+    g.fillStyle = "rgba(30,20,12,1)";
+    g.font = "700 46px Georgia, 'Times New Roman', serif";
+    { const [x, y] = P([112.0, 17.45]); g.fillText("Hoàng Sa (Vietnam)", x, y); }
+    { const [x, y] = P([114.0, 12.15]); g.fillText("Trường Sa (Vietnam)", x, y); }
+    g.font = "italic 700 64px Georgia, 'Times New Roman', serif";
+    g.fillStyle = "rgba(40,56,72,0.95)";
+    { const [x, y] = P([114.2, 14.6]); g.fillText("East Sea", x, y); }
     g.restore();
     // print wear: ink slightly broken
     for (let i = 0; i < 2500; i++) {

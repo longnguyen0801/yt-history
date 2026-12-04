@@ -25,7 +25,7 @@ const ReconTag: React.FC<{ text: string }> = ({ text }) => {
     </div>
   );
 };
-const TAGS = { terrain: "3D reconstruction · terrain: Copernicus DEM (present day) · not to scale", scale: "3D reconstruction · not to scale" } as const;
+const TAGS = { terrain: "3D reconstruction · terrain: Copernicus DEM (present day) · not to scale", scale: "3D reconstruction · not to scale", figures: "3D reconstruction · generic figures · not to scale" } as const;
 
 export const B03Part3: React.FC<{ quality: QualityName; only?: string }> = ({ quality, only }) => {
   const frame = useCurrentFrame();

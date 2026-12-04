@@ -319,7 +319,7 @@ const daySky = (tone: "day" | "late" | "dusk" = "day") => {
   skyTexs[tone] = t;
   return t;
 };
-const SkyEnv: React.FC<{ tone?: "day" | "late" | "dusk" }> = ({ tone = "day" }) => {
+export const SkyEnv: React.FC<{ tone?: "day" | "late" | "dusk"; bgK?: number }> = ({ tone = "day", bgK = 1 }) => {
   const { gl, scene } = useThree();
   const env = useMemo(() => {
     const src = daySky(tone).clone();
@@ -340,8 +340,10 @@ const SkyEnv: React.FC<{ tone?: "day" | "late" | "dusk" }> = ({ tone = "day" }) 
   scene.environmentIntensity = 0.9;
   scene.background = bg;
   // Stage attaches a flat <color> background: put the gradient sky back before every render (it was a flat grey)
+  scene.backgroundIntensity = bgK;
   useFrame(() => {
     scene.background = bg;
+    scene.backgroundIntensity = bgK;
   }, -3);
   return null;
 };
@@ -373,6 +375,8 @@ const LOOK0: Look = {
   bloomThreshold: 1.3,
   godRays: 0,
 };
+/** (4/12 people scenes) the day sun position of the descent look */
+export const SUN_DAY = LOOK0.sun!.pos;
 
 const sunAt = (azDeg: number, altDeg: number) => {
   const az = THREE.MathUtils.degToRad(azDeg), al = THREE.MathUtils.degToRad(altDeg);
@@ -391,7 +395,7 @@ const lookForRaw = (v: number): Look =>
 const LOOKS: Record<number, Look> = {};
 const lookFor = (v: number): Look => (LOOKS[v] ??= lookForRaw(v));
 
-const ReadySignal: React.FC<{ handle: number }> = ({ handle }) => {
+export const ReadySignal: React.FC<{ handle: number }> = ({ handle }) => {
   const { invalidate } = useThree();
   useLayoutEffect(() => {
     invalidate();
@@ -414,7 +418,9 @@ const ReadySignal: React.FC<{ handle: number }> = ({ handle }) => {
   return null;
 };
 
-const Terrain: React.FC<{ trees?: boolean; paddyK?: number; mirror?: Look }> = ({ trees = true, paddyK = 1, mirror }) => {
+/** (4/12 people scenes) what an extra layer gets: terrain height (carved, metres), water level by the bridge, river points */
+export type TerrainCtx = { ground: (x: number, z: number) => number; level: number };
+const Terrain: React.FC<{ trees?: boolean; paddyK?: number; mirror?: Look; clearX?: number; clearZ?: number; clearR?: number; extra?: (c: TerrainCtx) => React.ReactNode }> = ({ trees = true, paddyK = 1, mirror, clearX = 0, clearZ = 0, clearR = 0, extra }) => {
   const dem = useDem(DEM_HI, 512);
   const wide = useDem(DEM_WIDE, 512);
   const r = useMemo(() => riverPts(dem), [dem]);
@@ -499,8 +505,8 @@ const Terrain: React.FC<{ trees?: boolean; paddyK?: number; mirror?: Look }> = (
       }
     }
     const [bx, bz] = toLocal(107.0517, 17.0044);
-    return out.filter((q) => Math.hypot(q.x - bx, q.z - bz) > 160);
-  }, [dem, trees, r, carve, seaHi]);
+    return out.filter((q) => Math.hypot(q.x - bx, q.z - bz) > 160 && (!clearR || Math.hypot(q.x - clearX, q.z - clearZ) > clearR));
+  }, [dem, trees, r, carve, seaHi, clearX, clearZ, clearR]);
   return (
     <>
       <DayDem dem={dem} segs={900} modElev={carveHi} sea={seaHi} />
@@ -529,6 +535,7 @@ const Terrain: React.FC<{ trees?: boolean; paddyK?: number; mirror?: Look }> = (
       )}
       <PaddyPatch dem={dem} cx={PATCH.cx - 1800} cz={PATCH.cz + 300} sx={5600} sz={5000} lift={0.15} elev={carveE} segs={PADDY_SEGS} opacity={paddyK} />
       <BridgeAtHL r={r} ground={carveE} />
+      {extra ? extra({ ground: carveE, level: levelAt(r, 9600) + 0.05 }) : null}
       <group ref={(g) => g?.traverse((o) => (o.renderOrder = 2))}>
         <Trees pts={pts} scale={1.1} />
       </group>
@@ -553,7 +560,7 @@ const BridgeAtHL: React.FC<{ r: RPt[]; ground: (x: number, z: number) => number 
 // ---------------------------------------------------------------- camera: from a map-like view straight down to the river
 const HL = toLocal(HIEN_LUONG[0], HIEN_LUONG[1]);
 /** the old (1952) bridge, OSM way 87429694 */
-const BR = toLocal(107.0517, 17.0044);
+export const BR = toLocal(107.0517, 17.0044);
 /** river centreline (local), resampled every 40 m, mouth → upstream, with distance s (no DEM needed: camera planning) */
 const CENTRE = (() => {
   const raw = BENHAI_RIVER.map(([lo, la]) => toLocal(lo, la));
@@ -565,7 +572,7 @@ const CENTRE = (() => {
   }
   return out;
 })();
-const atS = (s: number) => {
+export const atS = (s: number) => {
   for (let i = 1; i < CENTRE.length; i++)
     if (CENTRE[i].s >= s) {
       const a = CENTRE[i - 1], b = CENTRE[i], u = (s - a.s) / Math.max(1e-6, b.s - a.s);
@@ -573,7 +580,7 @@ const atS = (s: number) => {
     }
   return new THREE.Vector3(CENTRE[CENTRE.length - 1].x, 0, CENTRE[CENTRE.length - 1].z);
 };
-const S_HL = (() => {
+export const S_HL = (() => {
   let best = 1e12, bs = 0;
   for (const c of CENTRE) {
     const d = Math.hypot(c.x - HL[0], c.z - HL[1]);
@@ -675,19 +682,29 @@ const pose = (v: number, dur: number) => (t: number): CamPose => {
   return { pos, look, fov: 42 + 6 * k };
 };
 
-export const RiverDescent: React.FC<{ dur: number; v?: number }> = ({ dur, v = 0 }) => {
+export const RiverDescent: React.FC<{
+  dur: number;
+  v?: number;
+  /** (4/12 people scenes) own camera path, look (module constants!), tree clearing and an extra layer on the terrain */
+  camPose?: (dur: number) => (t: number) => CamPose;
+  look?: Look;
+  clear?: { x: number; z: number; r: number };
+  extra?: (c: TerrainCtx) => React.ReactNode;
+  children?: React.ReactNode;
+}> = ({ dur, v = 0, camPose, look, clear, extra, children }) => {
   const [handle] = useState(() => delayRender("benhai terrain", { timeoutInMilliseconds: 180000 }));
   const { fps } = useVideoConfig();
-  const p = useMemo(() => pose(v, dur / fps), [v, dur, fps]);
+  const p = useMemo(() => (camPose ? camPose(dur / fps) : pose(v, dur / fps)), [v, dur, fps, camPose]);
   const p0 = p(0);
   const frame = useCurrentFrame();
   // the fine paddy pattern only near the ground (from above it read as a pasted square)
   const paddyK = interpolate(p(frame / fps).pos.y, [700, 2200], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
   return (
     <AbsoluteFill style={{ background: "#B8C2C8" }}>
-      <Stage look={lookFor(v)} cam={{ from: p0.pos.toArray() as V3, to: p0.pos.toArray() as V3, lookFrom: p0.look.toArray() as V3, fov: p0.fov, sway: 0 }} dur={dur}>
-        <SkyEnv tone={v === 1 || v === 6 || v === 7 || v === 8 ? "late" : v === 2 || v === 5 || v === 11 ? "dusk" : "day"} />
-        <Terrain paddyK={paddyK} mirror={lookFor(v)} />
+      <Stage look={look ?? lookFor(v)} cam={{ from: p0.pos.toArray() as V3, to: p0.pos.toArray() as V3, lookFrom: p0.look.toArray() as V3, fov: p0.fov, sway: 0 }} dur={dur}>
+        <SkyEnv bgK={look ? 0.72 : 1} tone={look ? "day" : v === 1 || v === 6 || v === 7 || v === 8 ? "late" : v === 2 || v === 5 || v === 11 ? "dusk" : "day"} />
+        <Terrain paddyK={paddyK} mirror={look ?? lookFor(v)} clearX={clear?.x} clearZ={clear?.z} clearR={clear?.r} extra={extra} />
+        {children}
         <SyncCam pose={p} />
         <ReadySignal handle={handle} />
       </Stage>

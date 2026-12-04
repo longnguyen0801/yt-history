@@ -89,7 +89,7 @@ export const RoomAftD: React.FC<{ dur: number }> = ({ dur }) => <DayShot dur={du
 const MORN_E: DayDef = { preset: "morning", look: { focus: 6, aperture: 0.05, exposure: 1.7 }, cam: { from: [-8.4, 3.2, -0.6], to: [-8.1, 3.0, 0.3], lookFrom: [3.0, 0.6, -2.5], lookTo: [3.0, 0.6, -2.2], fov: 52, ease: "inout", sway: 0.12 }, lamp: 0, squared: true };
 export const RoomMornE: React.FC<{ dur: number }> = ({ dur }) => <DayShot dur={dur} def={MORN_E} />;
 // evening (flat light, no sun), mid-room low between the arms looking toward the windows (seg 83, foreign-ministry history card)
-const EVE_F: DayDef = { preset: "evening", look: { focus: 4.5, aperture: 0.05, exposure: 2.8 }, cam: { from: [0.6, 1.0, 1.2], to: [0.0, 1.0, 0.9], lookFrom: [-2.5, 1.6, -6.0], lookTo: [-2.8, 1.6, -6.0], fov: 46, ease: "inout", sway: 0.1 }, lamp: 0 };
+const EVE_F: DayDef = { preset: "evening", look: { focus: 4.5, aperture: 0.05, exposure: 2.8 }, cam: { from: [0.6, 1.0, 1.2], to: [0.0, 1.0, 0.9], lookFrom: [-2.5, 1.6, -6.0], lookTo: [-2.8, 1.6, -6.0], fov: 46, ease: "inout", sway: 0.1 }, lamp: 0 , people: 0.7, seed: 19 };
 export const RoomEveF: React.FC<{ dur: number }> = ({ dur }) => <DayShot dur={dur} def={EVE_F} />;
 // afternoon, from the window wall across the arm of the table toward the base table, sun shafts (seg 65, final session card)
 const AFT_G: DayDef = { preset: "afternoon", look: { focus: 5, aperture: 0.05, exposure: 1.9 }, cam: { from: [2.2, 1.6, -5.2], to: [1.2, 1.55, -5.0], lookFrom: [-6.0, 0.9, 1.2], lookTo: [-6.0, 0.9, 0.8], fov: 50, ease: "inout", sway: 0.12 }, lamp: 0 , people: 0.85, seed: 17 };

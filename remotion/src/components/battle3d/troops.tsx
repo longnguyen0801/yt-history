@@ -552,6 +552,8 @@ export type DressOpts = {
   neck?: string;
   /** (3/12/2026, aircrew QA) the cloth keeps its hue under strong light (HUE_HOLD_GLSL): no white suits, no tan gloves */
   hold?: boolean;
+  /** (4/12/2026, b03 P3) bare feet: no sandals drawn (sources: "mostly barefoot") */
+  barefoot?: boolean;
 };
 export const dress = (o: THREE.Object3D, side: Side, seed: number, smoothBody = false, opts: DressOpts = {}) => {
   const r = rng(seed * 13 + 5);
@@ -838,6 +840,8 @@ export const dress = (o: THREE.Object3D, side: Side, seed: number, smoothBody = 
       const yaw = Math.atan2(b.x - f.x, b.z - f.z);
       if (U.boot === "boot") {
         segment(o, { bone: `calf_${s}`, to: `foot_${s}`, r: 0.066, color: U.boots, from: 0.7, till: 1.0, rough: 0.6 });
+      } else if (opts.barefoot) {
+        // bare feet: the painted skin is the foot
       } else if (!sandal(o, s, surf, U.boots)) {
         piece(o, `foot_${s}`, new THREE.BoxGeometry(0.1, 0.02, 0.26), U.boots, mid.clone().setY(0.012), [0, yaw, 0]);
       }
@@ -1524,7 +1528,9 @@ export const Trooper: React.FC<{
   /** (3/12/2026, civilians.tsx) own pose run every frame after the clip and `lean` (IK helpers exported above);
    *  replaces `pose`. Pass a memoised function. */
   customPose?: (o: THREE.Object3D, t: number) => void;
-}> = ({ side, pos, rotY = 0, clip, t, seed = 1, hat = true, scale = 1, pose, lean = 0, shootEvery, reach, holds, kit = true, look, lookK = 0.7, holdRef, dressOpts, clipB, blend, poseK = 1, customPose }) => {
+  /** (4/12/2026, b03 P3) with `kit`: false = pack and bedroll only, no slung rifle (e.g. regroupment north, rifles unsourced) */
+  rifle?: boolean;
+}> = ({ side, pos, rotY = 0, clip, t, seed = 1, hat = true, scale = 1, pose, lean = 0, shootEvery, reach, holds, kit = true, look, lookK = 0.7, holdRef, dressOpts, clipB, blend, poseK = 1, customPose, rifle: slungRifle = true }) => {
   const soldierKit = (dressOpts?.kit ?? "soldier1954") === "soldier1954";
   const r = rng(seed * 7 + 3);
   const cloth = SKIN[seed % SKIN.length]; // the mannequin is the body; the uniform is dressed on top
@@ -1616,11 +1622,11 @@ export const Trooper: React.FC<{
         sg.position.y = 0.05;
         rifle.add(sg);
         rifle.rotation.z = side === "french" ? 0.28 : -0.28; // (review 4) steeper: the barrel clears the helmet brim
-        if (pose !== "aim" && pose !== "port") hang(o, "spine_03", rifle, [0, -0.1, -0.34]);
+        if (pose !== "aim" && pose !== "port" && slungRifle) hang(o, "spine_03", rifle, [0, -0.1, -0.34]);
       }
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [side, seed, hat, pose, holds, kit, dressOpts, !!customPose],
+    [side, seed, hat, pose, holds, kit, dressOpts, !!customPose, slungRifle],
   );
   const poseFn = useCallback(
     (o: THREE.Object3D, tt: number) => {

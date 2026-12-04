@@ -72,8 +72,8 @@ const smooth = (a: number, b: number, x: number) => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
   return t * t * (3 - 2 * t);
 };
-type Cut = { hem: number; cuff: number; padded: number; quilt?: number; flare?: number; wide?: number };
-const CUTS: Record<"padded" | "paddedW" | "daican" | "sweater" | "coat" | "work" | "suit" | "utility", Cut> = {
+export type Cut = { hem: number; cuff: number; padded: number; quilt?: number; flare?: number; wide?: number };
+export const CUTS: Record<"padded" | "paddedW" | "daican" | "sweater" | "coat" | "work" | "suit" | "utility", Cut> = {
   // men's padded cotton jacket (áo bông): to the upper thigh, thick, stitched channels
   padded: { hem: 0.76, cuff: 0.67, padded: 1.25, quilt: 18, flare: 0.04, wide: 1.1 },
   // women's padded jacket: shorter (to the hip), fitted waist, wide black trousers below
@@ -112,7 +112,7 @@ const drape = (cut: Cut, p: THREE.Vector3) => {
   const side = 1 - smooth(0.09, 0.15, Math.abs(p.x));
   return p.z < -0.03 ? Math.min(0.03, d * 0.2) * side : 0;
 };
-const garmentOf = (cut: Cut, extras: Garment["extras"]): Garment => ({
+export const garmentOf = (cut: Cut, extras: Garment["extras"]): Garment => ({
   region: (bone: string, p: THREE.Vector3, def: Region): Region => {
     // jacket hangs over the trousers down to the hem; sleeves cover the wrist (cuff)
     if (def === "trousers" && /^(pelvis|thigh|root)/.test(bone) && p.y > cut.hem) return "jacket";
@@ -135,7 +135,7 @@ const frontAt = (surf: Surf, y: number, cut: Cut) => {
 const boneAtY = (y: number) => (y < 1.0 ? "pelvis" : y < 1.12 ? "spine_01" : y < 1.25 ? "spine_02" : "spine_03");
 
 /** buttoned front opening from the collar to the hem: a seam line (one tube per spine bone so it bends) and buttons */
-const placket = (o: THREE.Object3D, surf: Surf, cut: Cut, J: string, buttons: number, button = "#2A2723") => {
+export const placket = (o: THREE.Object3D, surf: Surf, cut: Cut, J: string, buttons: number, button = "#2A2723") => {
   const top = 1.45, bot = cut.hem + 0.03;
   const pts: THREE.Vector3[] = [];
   for (let y = top; y >= bot - 1e-6; y -= 0.025) pts.push(new THREE.Vector3(0.006, y, frontAt(surf, y, cut)));
@@ -395,7 +395,7 @@ const fourPockets = (o: THREE.Object3D, surf: Surf, cut: Cut, J: string) => {
   }
 };
 /** turned-down collar of a jacket */
-const foldCollar = (o: THREE.Object3D, J: string) => {
+export const foldCollar = (o: THREE.Object3D, J: string) => {
   const col = new THREE.Mesh(new THREE.TorusGeometry(0.082, 0.015, 6, 20), cm(shade(J, 0.9).getStyle()));
   col.rotation.x = Math.PI / 2 - 0.25;
   col.scale.set(1.1, 1.25, 1);
@@ -494,7 +494,7 @@ const SUIT_THIGH_POCKETS: NonNullable<Garment["pockets"]> = [1, -1].map((sx) => 
  *  the furthest-back point of the seat (bridging the cleft, ±4 cm) and slopes gently forward down to the thighs: back
  *  cloth recessed behind that curtain (cleft, the crease under the buttocks, upper thigh backs) is pulled back onto it;
  *  points deeper than ~6 cm (hip sides, inner thighs) are left alone. Smoothing afterwards rounds it into cloth. */
-const seatCurtain = (pts: THREE.Vector3[]) => {
+export const seatCurtain = (pts: THREE.Vector3[]) => {
   const col = new Map<number, { z: number; y: number }>();
   for (const p of pts) {
     if (p.y < 0.8 || p.y > 1.0 || Math.abs(p.x) > 0.2 || p.z > 0) continue;

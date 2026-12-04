@@ -11,7 +11,8 @@ import { CountdownCard } from "../../../components/cards/CountdownCard";
 import { EuropeLocator } from "../part2/europeLocator";
 import { ShotFinalLine } from "./maps";
 import { RiverDescent } from "./river3d";
-import { RoomNightP3a, RoomNightP3b, RoomAftA, RoomAftB, RoomAftC, RoomAftD, RoomNightC, RoomNightD, RoomMornE, RoomEveF, RoomAftG } from "./roomP3";
+import { BankLife } from "./banklife";
+import { RoomNightP3a, RoomNightP3b, RoomAftA, RoomAftB, RoomAftC, RoomNightC, RoomNightD, RoomEveF, RoomAftG } from "./roomP3";
 import { smoothLoop, TRENCH_RING_PTS, Z_NORTH, Z_DELTA_HOLE, Z_CENTRE, Z_SOUTH } from "../lines";
 import type { LegendRow, LonLat } from "../../../components/battle3d/map/warRoomMap";
 
@@ -340,7 +341,7 @@ const Zones: React.FC<{ P: (p: LonLat) => [number, number]; k: number; strong?: 
 };
 
 // ------------------------------------------------------------------------------------------------ the registry
-export const P3: Record<string, { C: React.FC<P>; tag?: "terrain" | "scale"; bed?: "map" | "room" | "outdoor" | "sea" }> = {
+export const P3: Record<string, { C: React.FC<P>; tag?: "terrain" | "scale" | "figures"; bed?: "map" | "room" | "outdoor" | "sea" }> = {
   // P3-01 · 57 · countdown reaches 20 JULY · 24:00 (N17, N30)
   countdown: { C: (p) => <CountdownCard dur={p.dur} variant="lacquer" today="20 JULY" fromDay="19 JULY" time="24:00" moveAt={[0.1, 0.6]} ringAt={0.7} plateBlur={false} plate={<VnMap dur={p.dur} cam={{ lon: 106.5, lat: 16.5, span: 12 }} push={0.04} />} /> },
   // P3-02/03 · 58 · dated 2400 hours; signed during the night (N30). Part 2's table set when available; meanwhile Geneva place card.
@@ -408,15 +409,15 @@ export const P3: Record<string, { C: React.FC<P>; tag?: "terrain" | "scale"; bed
   // P3-25 · 70 · quoted by Asselin (N41)
   dongQuote: { C: (p) => <AbsoluteFill><RoomNightC dur={p.dur} /><QuoteLower dur={p.dur} phrase="often think of the people in the South" who="Phạm Văn Đồng, letter, 21 July 1954" source="quoted and translated by Pierre Asselin (2011)" at={6} /></AbsoluteFill> },
   // P3-26 · 71–72 · north by sea (W9, W8): t0 = "north" − 3.1 s
-  northShips: { C: (p) => <MovementMap {...p} dir="north" t0={3.4} t1={6.6} cam={[{ t: 0, lon: 107.3, lat: 11.2, span: 9.5 }, { t: 3.4, lon: 107.3, lat: 11.4, span: 9.5 }, { t: 7.5, lon: 106.9, lat: 18.6, span: 8 }]} label="Northbound by sea (regroupment)" date="FROM AUG 1954" />, bed: "sea" },
+  northShips: { C: (p) => <MovementMap {...p} dir="north" t0={1.6} t1={4.5} cam={[{ t: 0, lon: 107.3, lat: 11.2, span: 9.5 }, { t: 1.6, lon: 107.3, lat: 11.4, span: 9.5 }, { t: 4.8, lon: 106.9, lat: 18.6, span: 8 }]} label="Northbound by sea (regroupment)" date="FROM AUG 1954" />, bed: "sea" },
   // P3-27 · 72 · Giáp report (W10b)
-  giapCount: { C: (p) => <CountCard {...p} who="Võ Nguyên Giáp (Vo Nguyen Zap)" src="report, March 1955 · as published by Nhân Dân (2018)" num="> 70,000 troops" numAt={4.4}><VnMap dur={p.dur} cam={{ lon: 106.1, lat: 19.75, span: 2.2 }} push={0.06} markers={[{ at: [105.92, 19.73], kind: "base", label: "Sầm Sơn", t0: 0 }]} /></CountCard> },
+  giapCount: { C: (p) => <CountCard {...p} who="Võ Nguyên Giáp (Vo Nguyen Zap)" src="report, March 1955 · as published by Nhân Dân (2018)" num="> 70,000 troops" numAt={4.0}><VnMap dur={p.dur} cam={{ lon: 106.1, lat: 19.75, span: 2.2 }} push={0.06} markers={[{ at: [105.92, 19.73], kind: "base", label: "Sầm Sơn", t0: 0 }]} /></CountCard> },
   // P3-28 · 73 · south by sea (W12)
-  southShips: { C: (p) => <MovementMap {...p} dir="south" t0={0.2} t1={4.1} cam={[{ t: 0, lon: 107.0, lat: 20.2, span: 5.5 }, { t: 4.3, lon: 107.6, lat: 12.0, span: 11 }]} label="Southbound by sea (US Navy)" date="AUG 1954 - MAY 1955" />, bed: "sea" },
+  southShips: { C: (p) => <MovementMap {...p} dir="south" t0={0.2} t1={3.0} cam={[{ t: 0, lon: 107.0, lat: 20.2, span: 5.5 }, { t: 3.3, lon: 107.6, lat: 12.0, span: 11 }]} label="Southbound by sea (US Navy)" date="AUG 1954 - MAY 1955" />, bed: "sea" },
   // P3-29 · 73 · US Navy figure (W11b)
-  navyCount: { C: (p) => <CountCard {...p} who="U.S. Navy figure" src="Operation Passage to Freedom, Aug 1954 – May 1955 · NHHC" num="≈ 293,000 refugees" numAt={0.6}><VnMap dur={p.dur} cam={{ lon: 106.75, lat: 10.85, span: 2.2 }} push={0.06} markers={[{ at: [106.72, 10.77], kind: "base", label: "Sài Gòn", t0: 0 }]} /></CountCard> },
+  navyCount: { C: (p) => <CountCard {...p} who="U.S. Navy figure" src="Operation Passage to Freedom, Aug 1954 – May 1955 · NHHC" num="≈ 293,000 refugees" numAt={0.7}><VnMap dur={p.dur} cam={{ lon: 106.75, lat: 10.85, span: 2.2 }} push={0.06} markers={[{ at: [106.72, 10.77], kind: "base", label: "Sài Gòn", t0: 0 }]} /></CountCard> },
   // P3-30 · 73 · USS Algol photo (W12)
-  algol: { C: (p) => <Photo dur={p.dur} file="usn_algol_rfs_l9011_1954-12.jpg" what="US Navy: RFS L9011 alongside USS Algol, 1954 (PD)" caption="U.S. Navy photo, 1954" bw from={[1.04, 30, 50]} to={[1.12, 62, 48]}><Lower2 dur={p.dur} top="OPERATION PASSAGE TO FREEDOM" sub="U.S. Navy name" at={58} /></Photo>, bed: "sea" },
+  algol: { C: (p) => <Photo dur={p.dur} file="usn_algol_rfs_l9011_1954-12.jpg" what="US Navy: RFS L9011 alongside USS Algol, 1954 (PD)" caption="U.S. Navy photo, 1954" bw from={[1.04, 30, 50]} to={[1.12, 62, 48]}><Lower2 dur={p.dur} top="OPERATION PASSAGE TO FREEDOM" sub="U.S. Navy name" at={6} /></Photo>, bed: "sea" },
   // P3-31 · 74 · 300 days → MAY 1955 (W8)
   clock300: { C: (p) => <Clock300 {...p} runFrom={0.3} runTo={2.4}><VnMap dur={p.dur} cam={{ lon: 106.9, lat: 16.6, span: 5 }} push={0.05} /></Clock300> },
   // P3-32 · 75 · map → soft round mask → 3D descent onto the river (W13, M3)
@@ -428,7 +429,7 @@ export const P3: Record<string, { C: React.FC<P>; tag?: "terrain" | "scale"; bed
   // P3-33 · 76 · Hiền Lương bridge photo (W14, I17)
   bridgePhoto: { C: (p) => <Photo dur={p.dur} file="benhai_river_hien_luong_2007.jpg" what="I17 Hiền Lương bridge, 2007 (Rolf Müller, CC BY-SA 3.0)" bw from={[1.05, 50, 55]} to={[1.16, 46, 55]}><Lower2 dur={p.dur} top="HIỀN LƯƠNG BRIDGE (Hee-en Loo-ung)" sub="photographed 2007 · Rolf Müller, CC BY-SA 3.0" at={6} /></Photo>, bed: "outdoor" },
   // P3-35/37/39/40 · 78–80 · three cards in date order (N44, N42, N43)
-  threeWash: { C: (p) => <ThreeOver {...p} lit={0} /> },
+  threeWash: { C: (p) => <ThreeOver {...p} lit={0} />, tag: "figures" },
   threeSaigon: { C: (p) => <ThreeOver {...p} lit={1} />, tag: "terrain" },
   threeHanoi: { C: (p) => <ThreeOver {...p} lit={2} /> },
   // P3-36 · 78 · quote (N44)
@@ -440,7 +441,7 @@ export const P3: Record<string, { C: React.FC<P>; tag?: "terrain" | "scale"; bed
   // P3-40 · 80 · quote (N43)
   dongElections: { C: (p) => <AbsoluteFill><RiverDescent dur={p.dur} v={6} /><QuoteLower dur={p.dur} phrase="free general elections all over Viet-Nam" who="Phạm Văn Đồng, 19 July 1955" source="FRUS 1955–57, vol. I, doc. 233, n. 3" at={6} /></AbsoluteFill>, tag: "terrain", bed: "outdoor" },
   // P3-41 · 81 · never held (photo VÀNG 1968; fallback: 3D river, still water)
-  neverHeld: { C: (p) => (PHOTO_OK["dmz_ben_hai_1968-03_sciacchitano.jpg"] ? <PhotoKB {...p} file={PHOTO("dmz_ben_hai_1968-03_sciacchitano.jpg")} caption="Bến Hải river, March 1968 · Sciacchitano, CC BY-SA 3.0" bw /> : <VnMap dur={p.dur} cam={{ lon: 107.0, lat: 16.98, span: 0.6 }} line push={0.08} />) , bed: "outdoor" },
+  neverHeld: { C: (p) => <BankLife dur={p.dur} />, tag: "figures", bed: "outdoor" },
   // P3-42 · 82 · 56 days / 10 weeks: every line
   allLines: { C: (p) => <AllLines {...p} phase="ring" /> },
   // P3-44 · 83 · foreign ministry history (N26)
@@ -450,7 +451,7 @@ export const P3: Record<string, { C: React.FC<P>; tag?: "terrain" | "scale"; bed
   // P3-46 · 83 · China (N20b)
   china: { C: (p) => <AbsoluteFill><VnMap dur={p.dur} cam={[{ t: 0, lon: 106.5, lat: 21.8, span: 6 }, { t: p.dur / 30, lon: 107.5, lat: 23.5, span: 8 }]} line /><Lower2 dur={p.dur} top="CHINA'S FOREIGN MINISTRY, TODAY" sub="mfa.gov.cn" at={6} /></AbsoluteFill> },
   // P3-47 · 83 · Saigon (N42)
-  saigonNever: { C: (p) => <AbsoluteFill><RoomAftD dur={p.dur} /><Lower2 dur={p.dur} top="STATE OF VIETNAM" sub="16 July 1955" at={5} /></AbsoluteFill> },
+  saigonNever: { C: (p) => <AbsoluteFill><BankLife dur={p.dur} v={2} /><Lower2 dur={p.dur} top="STATE OF VIETNAM" sub="16 July 1955" at={5} /></AbsoluteFill>, tag: "figures", bed: "outdoor" },
   // P3-48 · 83 · Washington (N38)
   washNote: { C: (p) => <AbsoluteFill><VnMap dur={p.dur} cam={[{ t: 0, lon: 108, lat: 16, span: 14 }, { t: p.dur / 30, lon: 122, lat: 17, span: 48 }]} line push={0} /><Lower2 dur={p.dur} top="UNITED STATES" sub="21 July 1954" at={5} /></AbsoluteFill> },
   // P3-49 · 84 · everything fades except the river
@@ -574,7 +575,7 @@ const THREE = [
 /** the three same-size cards over the wide map; `lit` = the card being told; cards appear in date order (the earlier ones stay) */
 const ThreeOver: React.FC<P & { lit: number }> = ({ dur, lit }) => (
   <AbsoluteFill>
-    {lit === 0 ? <RoomMornE dur={dur} /> : lit === 1 ? <RiverDescent dur={dur} v={8} /> : <VnMap dur={dur} cam={{ lon: 105.85, lat: 20.72, span: 1.8 }} push={0.06} markers={[{ at: [105.852, 21.028], kind: "city", label: "Hà Nội", t0: 0 }]} />}
+    {lit === 0 ? <BankLife dur={dur} v={1} /> : lit === 1 ? <RiverDescent dur={dur} v={8} /> : <VnMap dur={dur} cam={{ lon: 105.85, lat: 20.72, span: 1.8 }} push={0.06} markers={[{ at: [105.852, 21.028], kind: "city", label: "Hà Nội", t0: 0 }]} />}
     <AbsoluteFill style={{ background: "rgba(10,12,16,0.35)" }} />
     <ThreeDates dur={dur} cards={THREE.slice(0, lit + 1).map((c, i) => ({ ...c, at: i === lit ? 0.15 : 0 }))} lit={() => lit} />
   </AbsoluteFill>
