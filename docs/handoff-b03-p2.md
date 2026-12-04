@@ -17,7 +17,8 @@ Nhánh `claude/b03-part2-d0f27b`. Lời đọc đoạn 24–56 (5:28), đã thu,
 - `dem/b03p2/`: cắt DEM Copernicus GLO-30 (r19_hi, r19_wide, deongang_hi, tuyhoa_hi, p16_hi). `map/europe_50m.json` (Natural Earth, PD).
 
 ## Render
-- r3: `remotion/out/b03p2-standard-r3.mp4` (1080p standard), `b03p2-final-r3.mp4` (âm lượng: volume +4,1 dB + alimiter; loudnorm 2 lượt rơi vào "dynamic"), `b03p2-r3-720p.mp4`.
+- **r4 = bản chủ kênh DUYỆT (4/12/2026, "ok duyệt phần 2")**: `remotion/out/b03p2-final-r4.mp4` (1080p standard, đã chuẩn âm lượng; S10 khung 1503, S14 và S16 ghép đè sau sửa), `b03p2-r4-720p.mp4` (27 MB). Mới trong r4: đại biểu chung chung trong phòng họp (`sets/delegates.tsx`, `opts.delegates`), cờ 9 phái đoàn năm 1954 trên sơ đồ ghế (`flags1954.tsx`), tờ bản đồ trên bàn có Hoàng Sa/Trường Sa/East Sea.
+- r3 (trước đó): `remotion/out/b03p2-standard-r3.mp4` (1080p standard), `b03p2-final-r3.mp4` (âm lượng: volume +4,1 dB + alimiter; loudnorm 2 lượt rơi vào "dynamic"), `b03p2-r3-720p.mp4`.
 - Thời gian ~7,5 phút ở concurrency 2.
 
 ## Kiểm
@@ -30,4 +31,5 @@ Nhánh `claude/b03-part2-d0f27b`. Lời đọc đoạn 24–56 (5:28), đã thu,
 - Thẻ tên Dulles, Bedell Smith đặt trên ảnh không người. "East Sea" sát mép phải ở S18.
 
 ## Việc còn lại
-- Chủ kênh duyệt bản 720p; sửa theo góp ý; `high` chỉ render sau khi chủ kênh duyệt cả 3 phần.
+- Render `high` (B03Part2) cho bản ghép; nhớ ghép đè lại các khung đã sửa nếu khung đầu cảnh 3D bị đen (quét 16×9).
+- QA r3: `docs/qa-b03-p2-r3.md` (đạt). Ghi chú: S06 có 7 lá cờ màu đỏ dịu (phá luật 1 màu đỏ theo yêu cầu chủ kênh); hàng sau S12 có vài người giống nhau.
