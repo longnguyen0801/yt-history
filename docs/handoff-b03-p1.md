@@ -43,4 +43,5 @@ Branch `claude/b03-part1-ce40b6` (worktree `.claude/worktrees/b03-part1-ce40b6`)
 - vmColumn: soldiers look alike (same seeds).
 - Việt Bắc card shows "8 MAY" without the place until W5 (CVCE title) is opened.
 - Geneva pull-out: 2–3 slightly soft frames mid-zoom.
+- Map props in 3D sets (INBOX 4/12, table/wall maps ≥ 117.5°E with the archipelagos): checked, Part 1 has none. The only bunker shot (#45 p1-bunkerMay7, `AbandonedDugout`) is an exterior with a bare iron table, no paper or maps; `FrenchHQSet` is not used.
 - Black first frame on map shots was patched in r1 and fixed in code (2D shots start their clock 1 frame in).
