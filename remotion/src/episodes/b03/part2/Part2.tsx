@@ -35,6 +35,7 @@ const IMG = {
   cornavinUno: PH("eth_gare_cornavin_uno_1954-05-02_016189.jpg"),
   jardin: PH("eth_jardin_botanique_1954-05-02_016190.jpg"),
   cornavin: PH("eth_cornavin_1954-05-02_016188.jpg"),
+  bellevue: PH("eth_genf_bellevue_1954-09-03_017795.jpg"),
   bern: PH("eth_bern_altstadt_1954-04-04_016062.jpg"),
   concierge: PH("vandepoll_252-9318_concierge_krant_paris_1954.jpg"),
   post: PH("vandepoll_252-9307_concierge_post_paris_1954.jpg"),
@@ -64,7 +65,7 @@ const SHOTS: Shot[] = [
       names={[{ id: "su", text: "Molotov", at: 1.6, until: 5.4 }, { id: "uk", text: "Eden", at: 1.6, until: 5.4 }]} />
   ) },
   { id: "S07", a: 30.1, b: 34.3, design: "photo:gva178", r: (d) => (
-    <Photo dur={d} src={IMG.gva178} move={{ z0: 1.02, z1: 1.12 }}><NameTag name="John Foster Dulles" role="U.S. Secretary of State" at={2.3} until={3.9} /></Photo>
+    <Photo dur={d} src={IMG.gva178} move={{ x0: -14, y0: 6, z0: 1.45, x1: -16, y1: 7, z1: 1.55 }}><NameTag name="John Foster Dulles" role="U.S. Secretary of State" at={2.3} until={3.9} /></Photo>
   ) },
   { id: "S08", a: 34.3, b: 40.4, design: "datecard", r: (d) => <DateCard dur={d} plate={<PhotoPlate src={IMG.gva179} />} big="3 MAY" bigAt={0.5} sub="8 MAY · INDOCHINA TALKS OPEN" subAt={2.4} /> },
   { id: "S09a", a: 40.4, b: 45.6, design: "photo:jardinUno", r: (d) => (
@@ -92,13 +93,14 @@ const SHOTS: Shot[] = [
   { id: "S18", a: 120.4, b: 123.2, design: "linemap:empty", r: (d) => <LineMap dur={d} cam={CAM_VIETNAM} empty push={0.03} /> },
   { id: "S19", a: 123.2, b: 127.0, design: "europe", r: (d) => <EuropeLocator dur={d} cam={{ lon: 4.2, lat: 47.6, span: 15 }} red="paris" grey={["geneva", "bern"]} date="PARIS · 12 JUNE" /> },
   { id: "S20", a: 127.0, b: 130.8, design: "photo:concierge", r: (d) => <Photo dur={d} src={IMG.concierge} move={{ z0: 1.04, z1: 1.1 }} caption="Paris, 1954" capAt={[0.3, 3.4]} /> },
-  { id: "S21", a: 130.8, b: 140.0, design: "photo:bourbon", r: (d) => (
-    <Photo dur={d} src={IMG.bourbon} move={{ z0: 1.02, z1: 1.14 }} caption="Palais Bourbon (National Assembly), Paris · photographed 1935" capAt={[5.2, 8.9]}>
-      <NameTag name="Pierre Mendès France" role="new prime minister" at={1.7} until={4.8} />
-    </Photo>
+  { id: "S21", a: 130.8, b: 133.3, design: "photo:bourbon", r: (d) => (
+    <Photo dur={d} src={IMG.bourbon} move={{ x0: 4, y0: 24, z0: 1.7, x1: 2, y1: 24, z1: 1.74 }} caption="Palais Bourbon (National Assembly), Paris · photographed 1935" capAt={[0.3, 2.2]} />
+  ) },
+  { id: "S21b", a: 133.3, b: 140.0, design: "namestack:mf", r: (d) => (
+    <NameStack dur={d} plate={<PhotoPlate src={IMG.bourbon} />} head="PARIS · 17 JUNE" rows={[{ name: "Pierre Mendès France", role: "new prime minister", at: 0.3 }]} />
   ) },
   { id: "S22", a: 140.0, b: 149.4, design: "countdown", r: (d) => <CountdownCard dur={d} variant="cream" today="17 JUNE" ringAt={6.3} plate={<PhotoPlate src={IMG.post} />} /> },
-  { id: "S23", a: 149.4, b: 155.6, design: "photo:gva173", r: (d) => <Photo dur={d} src={IMG.gva173} move={{ x0: 2, x1: -2, z0: 1.1, z1: 1.1 }} /> },
+  { id: "S23", a: 149.4, b: 155.6, design: "photo:gva173", r: (d) => <Photo dur={d} src={IMG.gva173} move={{ x0: 16, y0: -14, z0: 1.5, x1: 13, y1: -14, z1: 1.5 }} /> },
   { id: "S24", a: 155.6, b: 163.4, design: "namestack", r: (d) => (
     <NameStack dur={d} plate={<S3D.RoomG dur={d} label={false} />} head="STATE OF VIETNAM · FROM 16 JUNE"
       rows={[{ name: "Trần Văn Đỗ (Chun Van Doh)", role: "foreign minister, head of delegation", at: 0.6 }, { name: "Ngô Đình Diệm (No Ding Zee-em)", role: "prime minister", at: 4.8 }]} />
@@ -150,7 +152,7 @@ const SHOTS: Shot[] = [
   { id: "S45", a: 289.0, b: 298.5, design: "accounts:c3", r: (d) => <ThreeAccounts dur={d} plate={<S3D.RoomF dur={d} label={false} />} litAt={[0, 0, 0]} view={{ mode: "close", i: 2 }} /> },
   { id: "S46", a: 298.5, b: 308.4, design: "accounts:w3", r: (d) => <ThreeAccounts dur={d} plate={<S3D.RoomF dur={d} label={false} />} litAt={[0, 0, 0]} view={{ mode: "wide", angle: "high" }} /> },
   { id: "S47", a: 308.4, b: 315.8, design: "quote:dulles", r: (d) => (
-    <QuoteCard dur={d} plate={<PhotoPlate src={IMG.cornavin} />} head="29 MARCH 1954 · NEW YORK" headAt={0.3} phrase="“should be met by united action”" phraseAt={1.8}
+    <QuoteCard dur={d} plate={<PhotoPlate src={IMG.bellevue} />} head="29 MARCH 1954 · NEW YORK" headAt={0.3} phrase="“should be met by united action”" phraseAt={1.8}
       source="John Foster Dulles, “The Threat of a Red Asia”, Overseas Press Club, New York · Department of State Bulletin, 12 April 1954" />
   ) },
   { id: "S48", a: 315.8, b: 320.87, design: "3d:RoomI", r: (d) => <S3D.RoomI dur={d} /> },

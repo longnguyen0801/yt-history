@@ -186,7 +186,10 @@ export const RemotionRoot: React.FC = () => {
       </Folder>
       <Composition id="B03Part2Standard" component={B03Part2} durationInFrames={P2_FRAMES} fps={30} width={1920} height={1080} defaultProps={{ quality: "standard" as const, only: "" }} />
         <Composition id="B03Part2" component={B03Part2} durationInFrames={P2_FRAMES} fps={30} width={1920} height={1080} defaultProps={{ quality: "high" as const, only: "" }} />
+        <Composition id="B03RoomLab" lazyComponent={() => import("./episodes/b03/part2/lab/RoomLab")} durationInFrames={300} fps={30} width={1920} height={1080} defaultProps={{ shot: "RoomA" }} />
+        <Composition id="B03CoastLab" lazyComponent={() => import("./episodes/b03/part2/lab/CoastLab")} durationInFrames={210} fps={30} width={1920} height={1080} defaultProps={{ shot: "CoastT18" }} />
         <Composition id="B03P2Lab" component={B03P2Lab} durationInFrames={600} fps={30} width={1920} height={1080} defaultProps={{ shot: "parallels" }} />
+        <Composition id="B03R19Lab" lazyComponent={() => import("./episodes/b03/part2/lab/R19Lab")} durationInFrames={180} fps={30} width={1920} height={1080} defaultProps={{ shot: "R19Side", quality: "standard" as const }} />
       </>
   );
 };
