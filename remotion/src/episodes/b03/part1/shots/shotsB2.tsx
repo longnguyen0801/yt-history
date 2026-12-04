@@ -7,6 +7,7 @@
 import React, { useMemo } from "react";
 import * as THREE from "three";
 import { AbsoluteFill, useCurrentFrame } from "remotion";
+import { useFrame } from "@react-three/fiber";
 import { Stage, CamKeys, Look, V3 } from "../../../../components/battle3d/Stage";
 import { InstancedGlb } from "../../../../components/battle3d/dem";
 import { Mist } from "../../../../components/battle3d/terrain";
@@ -14,7 +15,7 @@ import { useQuality } from "../../../../components/battle3d/quality";
 import { fbm, skyTex, smooth } from "../../../../components/battle3d/tex";
 import { lookClose } from "../../../b01/demo/DbpDemo";
 import { TEX, M } from "../../../b01/demo/sets3d";
-import { useRoadWorld, ForestRoadSet, Walkers, BikeFile, HaulRig, ThinWisp, CrownTrees, scatter, LEAF, PAVN_WARM, Pt , StableSplat } from "./setsB";
+import { useRoadWorld, ForestRoadSet, Walkers, BikeFile, HaulRig, ThinWisp, CrownTrees, PorterBikeRigDown, BIKE_DBG, scatter, LEAF, PAVN_WARM, Pt , StableSplat } from "./setsB";
 
 const useT = () => useCurrentFrame() / 30;
 const add = (a: V3, b: V3): V3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
@@ -164,10 +165,10 @@ const look29 = (): Look =>
     fog: "#C9CDBE",
     far: 600,
     sun: { pos: [-70, 90, 40], color: "#FFE2B8", intensity: 3.2, shadow: 60, target: [0, 0, 0] },
-    hemi: { sky: "#E4E2D4", ground: "#3F4C3A", intensity: 0.75 },
+    hemi: { sky: "#E4E2D4", ground: "#3F4C3A", intensity: 1.15 },
     godRays: 0,
     bloom: 0.12,
-    exposure: 1.3,
+    exposure: 3.4,
     focus: 24,
     aperture: 0.06,
     inkFade: [20, 200],
@@ -200,8 +201,8 @@ const Set29: React.FC<{ s0: number; sp: number }> = ({ s0, sp }) => {
     [w, q.name],
   );
   return (
-    <ForestRoadSet w={w} area={AREA29} canopy density={4.5} leaf="#147228" mist={0} roadW={0.9} clear={CLEAR29} bambooAway={1000}>
-      <InstancedGlb tint="#147228" file={M("tree_broadleaf_a")} points={band} seed={33} />
+    <ForestRoadSet w={w} area={AREA29} canopy density={4.5} leaf="#1A8A34" mist={0} roadW={0.9} clear={CLEAR29} bambooAway={1000}>
+      <InstancedGlb tint="#1A8A34" file={M("tree_broadleaf_a")} points={band} seed={33} />
       <Walkers w={w} t={t} n={5} s0={s0} gap={1.7} speed={sp} dirn={1} side="pavn" seed={7} />
       <Walkers w={w} t={t} n={3} s0={s0 - 9.2} gap={1.9} speed={sp} dirn={1} side="porter" seed={9} />
     </ForestRoadSet>
@@ -342,7 +343,7 @@ const look30 = (): Look =>
     hemi: { sky: "#E4E6E0", ground: "#4D5A66", intensity: 0.7 },
     godRays: 0,
     bloom: 0.12,
-    exposure: 0.78,
+    exposure: 1.0,
     focus: 7,
     aperture: 0.25,
     inkFade: [15, 200],
@@ -638,6 +639,33 @@ const Set47: React.FC = () => {
         <meshBasicMaterial color={new THREE.Color("#FFE2B0").multiplyScalar(2.2)} toneMapped={false} fog={false} />
       </mesh>
     </group>
+  );
+};
+
+const DbgMarks: React.FC = () => {
+  const a = React.useRef<THREE.Mesh>(null), b = React.useRef<THREE.Mesh>(null);
+  useFrame(() => {
+    if (BIKE_DBG.g && a.current) a.current.position.copy(BIKE_DBG.g);
+    if (BIKE_DBG.f && b.current) b.current.position.copy(BIKE_DBG.f);
+  }, -1);
+  return (
+    <>
+      <mesh ref={a}><sphereGeometry args={[0.012, 8, 6]} /><meshBasicMaterial color="#00ff00" depthTest={false} /></mesh>
+      <mesh ref={b}><sphereGeometry args={[0.012, 8, 6]} /><meshBasicMaterial color="#ff00ff" depthTest={false} /></mesh>
+    </>
+  );
+};
+// Lab (not a plan shot): the downhill porter rig seen from his left side at hand height (R1 check for #31).
+export const LabBikeHand: React.FC<{ dur: number }> = ({ dur }) => {
+  const cam: CamKeys = { from: [1.6, 1.05, 1.25], to: [1.6, 1.05, 1.25], lookFrom: [0.4, 0.98, 0.45], fov: 30, sway: 0, focus: 1.4, aperture: 0.3 };
+  return (
+    <AbsoluteFill>
+      <Stage look={look31()} cam={cam} dur={dur}>
+        <mesh rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[20, 20]} /><meshStandardMaterial color="#7A6A50" /></mesh>
+        <PorterBikeRigDown i={2} pos={[0, 0, 0]} rot={0} pitch={-0.13} travelled={useT() * 0.95} porterDy={0} />
+        <DbgMarks />
+      </Stage>
+    </AbsoluteFill>
   );
 };
 

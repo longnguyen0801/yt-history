@@ -8,7 +8,8 @@ import React, { useCallback, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { useCurrentFrame } from "remotion";
 import { Trooper, faceZ, gaitTime, ikArm, orientHand, curlFingers, boneLocal, DressOpts } from "../../../../components/battle3d/troops";
-import { LiveRope, fistCentre, shoulderTop, makePath } from "../../../../components/battle3d/kit2";
+import { LiveRope, fistCentre, shoulderTop, makePath, HaulBike } from "../../../../components/battle3d/kit2";
+import { PbrMat } from "../../../../components/battle3d/assets";
 import { Howitzer } from "../../../../components/battle3d/kit";
 import { InstancedGlb, useDem, demTreePoints } from "../../../../components/battle3d/dem";
 import { DemValley, FLOOR, TOWN, useDbpDem } from "../../../b01/demo/DemValley";
@@ -514,7 +515,84 @@ export const BikeFile: React.FC<{ w: RoadWorld; t: number; n: number; s0: number
 );
 // PorterBikeRig leans the porter 0.34 (uphill push); `lean` is accepted for API symmetry but the rig's own lean is kept
 // (it is tied to the hand anchors that were checked in the prototype close-ups).
-const PorterBikeRigLean: React.FC<{ i: number; pos: V3; rot: number; pitch: number; travelled: number; porterDy: number; lean?: number }> = ({ lean: _l, ...p }) => <PorterBikeRig {...p} />;
+const PorterBikeRigLean: React.FC<{ i: number; pos: V3; rot: number; pitch: number; travelled: number; porterDy: number; lean?: number }> = ({ lean: _l, pitch, ...p }) =>
+  pitch < -0.03 ? <PorterBikeRigDown pitch={pitch} {...p} /> : <PorterBikeRig pitch={pitch} {...p} />;
+
+/** Downhill variant of the prototype rig (fix round 1, #31 R1): going DOWN, the handlebar drops below the reach of the
+ *  prototype's porter placement and the left fist hovered ~5 cm over the grip. Here the porter walks 8 cm closer to the
+ *  bar (z +0.18) and stands upright-ish (lean 0.16: braking, not pushing uphill); hands on the same gripRef/sackRef. */
+/** Same hand placement as the engine's "bike" pose (left fist round the handlebar grip from above, right palm flat on the
+ *  sack), plus a closing step: after the IK the REAL fist centre is measured and the wrist target is shifted by the
+ *  error, twice (the engine pose left the fist ~10 cm over the grip on a downhill pitch: lab `labB-bikehand`). */
+export const BIKE_DBG: { g?: THREE.Vector3; f?: THREE.Vector3 } = {};
+const bikeHands = (grip: React.RefObject<THREE.Object3D | null>, sack: React.RefObject<THREE.Object3D | null>) => (o: THREE.Object3D) => {
+  const loc = (r: React.RefObject<THREE.Object3D | null>) => {
+    const a = r.current;
+    if (!a) return null;
+    a.updateWorldMatrix(true, false);
+    o.updateWorldMatrix(true, false);
+    return o.worldToLocal(a.getWorldPosition(new THREE.Vector3()));
+  };
+  const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+  const g = loc(grip), sk = loc(sack);
+  if (g) {
+    const D = V(0.12, -0.35, 1).normalize();
+    const wrist = g.clone().add(V(0, 0.03, 0)).addScaledVector(V(0, 1, 0.2).normalize(), 0.02).addScaledVector(D, -0.065);
+    for (let k = 0; k < 3; k++) {
+      ikArm(o, "l", wrist.toArray() as V3, [0.45, 0.8, 0.2], 0);
+      orientHand(o, "l", D, V(0, -1, -0.2));
+      curlFingers(o, "l", 0.95);
+      o.updateWorldMatrix(true, true);
+      const fc = fistCentre(o, "l");
+      if (!fc) break;
+      BIKE_DBG.f = fc.clone();
+      BIKE_DBG.g = grip.current ? grip.current.getWorldPosition(new THREE.Vector3()) : undefined;
+      const err = g.clone().sub(o.worldToLocal(fc.clone()));
+      if (err.length() < 0.008) break;
+      wrist.add(err);
+    }
+  }
+  if (sk) {
+    const D = V(-0.15, -0.12, 1).normalize();
+    const wrist = sk.clone().addScaledVector(D, -0.07).add(V(0, 0.03, 0));
+    ikArm(o, "r", wrist.toArray() as V3, [0.05, 1.0, -0.3], 0);
+    orientHand(o, "r", D, V(0, -1, 0));
+    curlFingers(o, "r", 0.18);
+  }
+};
+
+export const PorterBikeRigDown: React.FC<{ i: number; pos: V3; rot: number; pitch: number; travelled: number; porterDy: number }> = ({ i, pos, rot, pitch, travelled, porterDy }) => {
+  const gripRef = useRef<THREE.Object3D>(null);
+  const sackRef = useRef<THREE.Object3D>(null);
+  const pose = useMemo(() => bikeHands(gripRef, sackRef), []);
+  return (
+    <group position={pos} rotation={[0, rot, 0]}>
+      <group rotation={[-pitch, 0, 0]}>
+        <HaulBike
+          gripRef={gripRef}
+          sackRef={sackRef}
+          dist={travelled}
+          seed={i}
+          sack={
+            <>
+              {[0.24, -0.24].map((x, k) => (
+                <mesh key={k} position={[x * 1.05, x > 0 ? 0.8 : 0.66, -0.1]} rotation={[Math.PI / 2, 0, x * 0.3]} scale={[0.8, 1, 1.1]} castShadow receiveShadow>
+                  <capsuleGeometry args={[0.16, 0.48, 6, 12]} />
+                  <PbrMat set={TEX.hessian} repeat={2} color={(i + k) % 2 ? "#E8D9B0" : "#CDBE96"} />
+                </mesh>
+              ))}
+              <mesh position={[0, 0.98, -0.5]} rotation={[Math.PI / 2, 0, 0]} scale={[1.15, 1, 0.75]} castShadow receiveShadow>
+                <capsuleGeometry args={[0.14, 0.36, 6, 12]} />
+                <PbrMat set={TEX.hessian} repeat={2} color="#D9CBA4" />
+              </mesh>
+            </>
+          }
+        />
+      </group>
+      <Trooper side="porter" pos={[0.47, porterDy, 0.27]} rotY={0} clip="Walk_Loop" t={gaitTime("Walk_Loop", travelled)} seed={i} hat={i % 4 !== 3} customPose={pose} lean={0.3 + Math.sin(travelled * 4.6 + i) * 0.015} />
+    </group>
+  );
+};
 
 // =============================================================================================
 // Gun-haul rig on any slope: a 105 mm howitzer on tyres (F6; review 1/12: tyres, not spoked wheels) creeping along -z,
