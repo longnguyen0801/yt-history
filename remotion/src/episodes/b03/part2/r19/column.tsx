@@ -3,7 +3,7 @@
 import React from "react";
 import { columnS, COLUMN, BURN_IDX, T_BURN } from "./geo";
 import { R19 } from "./terrain";
-import { GUN, JEEP, OnRoad, Truck, Jeep, TowedGun, TRUCK } from "./vehicles";
+import { GUN, JEEP, OnRoad, Truck, Jeep, TowedGun, TRUCK, HalfTrack, HALFTRACK } from "./vehicles";
 import { TruckFire } from "./fx";
 import { placeOnRoad } from "./vehicles";
 
@@ -18,6 +18,14 @@ export const Column: React.FC<{ r: R19; t: number; drivers?: number[]; only?: nu
       out.push(
         <OnRoad key={i} road={r.road} s={s} a={JEEP.a} b={JEEP.b}>
           <Jeep dist={s} t={t} seed={4 + i * 5} />
+        </OnRoad>,
+      );
+      continue;
+    }
+    if (kind === "halftrack") {
+      out.push(
+        <OnRoad key={i} road={r.road} s={s} a={HALFTRACK.a} b={HALFTRACK.b}>
+          <HalfTrack dist={s} />
         </OnRoad>,
       );
       continue;

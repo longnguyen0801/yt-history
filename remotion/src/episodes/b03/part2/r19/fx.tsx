@@ -141,37 +141,47 @@ export const Tracers: React.FC<{ guns: MG[]; t: number; speed?: number; len?: nu
   );
 };
 
-/** Mortar / recoilless impact: a brief small flash and a brown dust column that billows, rises ~12 m and drifts (no black
- *  "dandelion", no debris spheres; error log #16). t = event clock. */
+/** Mortar / recoilless impact (R5, QA r1 "static brown balls"): a fountain of dust EMITTED CONTINUOUSLY over the first 0.7 s on a
+ *  fine time grid (sub-frame), each puff thrown up and out with drag, then rising slowly and drifting with the wind; puffs grow
+ *  (s0 + k·√age) and their alpha ∝ spacing/size, so the cloud is one soft volume that spreads and thins. Brief small flash. */
 export const DustBursts: React.FC<{ bursts: Burst[]; t: number }> = ({ bursts, t }) => {
   const smoke: Particle[] = [], fire: Particle[] = [];
+  const EMIT = 0.7, DT = 1 / 120, LIFE = 11;
   for (const b of bursts) {
-    const age = t - b.t0;
-    if (age < 0 || age > 12) continue;
+    const age0 = t - b.t0;
+    if (age0 < 0 || age0 > LIFE + EMIT) continue;
     const s = b.size;
-    for (let i = 0; i < 22; i++) {
-      const hA = h1(b.seed * 97 + i), hB = h1(b.seed * 53 + i * 3), hC = h1(b.seed * 11 + i * 7);
-      const delay = hC * 0.25;
-      const a = age - delay;
-      if (a <= 0) continue;
-      const ang = hA * 6.283, up = 0.35 + hB * 0.65;
-      const out = (1 - Math.exp(-a * 3.2)) * s * (2 + 3.5 * (1 - up));
-      const rise = s * (4 + 9 * up) * (1 - Math.exp(-a * 1.6)) + a * 0.25;
-      const u = a / 12;
+    const n = Math.round(EMIT / DT);
+    for (let i = 0; i < n; i++) {
+      const te = i * DT;
+      const a = age0 - te;
+      if (a <= 0) break;
+      const hA = h1(b.seed * 977 + i), hB = h1(b.seed * 331 + i * 3), hC = h1(b.seed * 113 + i * 7);
+      // early puffs are thrown high and fast, later ones low and wide (the fountain collapses into a spreading skirt)
+      const k = te / EMIT;
+      const ang = hA * 6.283;
+      const vUp = s * (16 * (1 - k) + 3) * (0.75 + 0.5 * hB), vOut = s * (4 + 9 * k) * (0.6 + 0.8 * hC);
+      const tau = 0.45;
+      const drag = tau * (1 - Math.exp(-a / tau));
+      const rise = vUp * drag + 0.35 * a;
+      const out = vOut * drag + 0.25 * a;
+      const u = a / LIFE;
+      const size = s * (1.0 + 1.6 * Math.sqrt(a)) * (0.85 + 0.3 * hB);
+      const spacing = (vUp + vOut) * Math.exp(-a / tau) * DT + 0.08 * s;
       smoke.push({
-        p: [b.at[0] + Math.cos(ang) * out + WIND[0] * a, b.at[1] + rise, b.at[2] + Math.sin(ang) * out + WIND[2] * a],
-        size: s * (2.2 + 4.5 * (1 - Math.exp(-a * 1.1)) + a * 0.35) * (0.8 + hB * 0.4),
-        rot: hA * 6 + a * 0.15,
-        alpha: Math.min(1, a * 8) * 0.62 * (1 - u) * (1 - u),
+        p: [b.at[0] + Math.cos(ang) * out + WIND[0] * a * 1.2, b.at[1] + 0.3 + rise, b.at[2] + Math.sin(ang) * out + WIND[2] * a * 1.2],
+        size,
+        rot: hA * 6 + a * 0.12 * (hC - 0.5),
+        alpha: Math.min(0.55, Math.min(1, a * 10) * (6 * spacing) / size + 0.06) * (1 - u) * (1 - u),
         variant: i % 4,
-        col: new THREE.Color("#9C8563").lerp(new THREE.Color("#6F5E46"), hB * 0.6),
+        col: new THREE.Color("#A08A68").lerp(new THREE.Color("#73624A"), hB * 0.7).multiplyScalar(1 - 0.15 * (1 - k)),
       });
     }
-    if (age < 0.12) fire.push({ p: [b.at[0], b.at[1] + 1.2 * s, b.at[2]], size: 5 * s, rot: b.seed, alpha: 1 - age / 0.12, variant: b.seed % 4, col: new THREE.Color("#FFD08A").multiplyScalar(4) });
+    if (age0 < 0.12) fire.push({ p: [b.at[0], b.at[1] + 1.2 * s, b.at[2]], size: 5 * s, rot: b.seed, alpha: 1 - age0 / 0.12, variant: b.seed % 4, col: new THREE.Color("#FFD08A").multiplyScalar(4) });
   }
   return (
     <group>
-      <SpriteCloud items={smoke} kind="smoke" max={600} />
+      <SpriteCloud items={smoke} kind="smoke" max={1800} />
       {fire.length ? <SpriteCloud items={fire} kind="fire" max={32} /> : null}
     </group>
   );
@@ -185,16 +195,21 @@ export const Backblasts: React.FC<{ shots: Backblast[]; t: number }> = ({ shots,
     const age = t - b.t0;
     if (age < 0 || age > 8) continue;
     const back = new THREE.Vector3(...b.dir).normalize().negate();
-    for (let i = 0; i < 16; i++) {
+    // jet emitted over 0.25 s on a sub-frame grid (continuous fan, not separate puffs), each puff decelerating with drag
+    for (let i = 0; i < 40; i++) {
+      const te = i / 160;
+      const a = age - te;
+      if (a <= 0) break;
       const hA = h1(i * 13 + Math.round(b.t0 * 100)), hB = h1(i * 7 + 3 + Math.round(b.t0 * 100));
-      const d = (1 - Math.exp(-age * 5)) * (3 + 9 * hA);
-      const spread = (hB - 0.5) * d * 0.7;
-      const u = age / 8;
+      const d = 0.35 * (30 + 25 * hA) * (1 - Math.exp(-a / 0.35));
+      const spread = (hB - 0.5) * d * 0.6;
+      const u = a / 8;
+      const size = 1.0 + 2.2 * Math.sqrt(a) + d * 0.18;
       smoke.push({
-        p: [b.at[0] + back.x * d - back.z * spread + WIND[0] * age, b.at[1] + 0.5 + d * 0.15 + age * 0.4, b.at[2] + back.z * d + back.x * spread + WIND[2] * age],
-        size: 1.6 + 3.2 * (1 - Math.exp(-age * 2)) + age * 0.3,
-        rot: hA * 6,
-        alpha: Math.min(1, age * 10) * 0.6 * (1 - u) * (1 - u),
+        p: [b.at[0] + back.x * d - back.z * spread + WIND[0] * a, b.at[1] + 0.4 + d * 0.12 + a * 0.4, b.at[2] + back.z * d + back.x * spread + WIND[2] * a],
+        size,
+        rot: hA * 6 + a * 0.1,
+        alpha: Math.min(0.5, Math.min(1, a * 12) * 1.6 / size + 0.05) * (1 - u) * (1 - u),
         variant: i % 4,
         col: new THREE.Color("#B9AE96").lerp(new THREE.Color("#8F8572"), hB),
       });
@@ -215,26 +230,29 @@ export const Backblasts: React.FC<{ shots: Backblast[]; t: number }> = ({ shots,
 export const TruckFire: React.FC<{ at: V3; t: number; t0?: number; scale?: number }> = ({ at, t, t0 = T_BURN, scale = 1 }) => {
   const age = t - t0;
   if (age < 0) return null;
-  const N = 220, life = 16;
+  // a rising, widening plume (R5): puffs emitted every DT from the burning load (sub-frame), hot fast climb that slows, widening
+  // with age, bent downwind; alpha ∝ spacing/size so the column thins as it spreads; dark at the base, greyer with height
+  const DT = 1 / 40, LIFE = 18;
   const smoke: Particle[] = [];
-  for (let i = 0; i < N; i++) {
-    const ph = i / N;
-    // particle i was emitted at te = t - a, on an even grid in time
-    const a = (((age + 1000) / life + ph) % 1) * life;
-    if (a > age) continue;
-    const u = a / life;
-    const hA = h1(i * 31 + 7), hB = h1(i * 17 + 3);
-    const rise = 3 + a * 6.0 * (1 - u * 0.45); // hot smoke from a burning load climbs fast, then slows
-    // low and wide, leaning downwind (SKILL: smoke columns low and wide, never a tornado)
-    const bend = a * a * 0.22;
-    const spread = 1.5 + a * 0.9;
+  const n0 = Math.max(0, Math.floor((age - LIFE) / DT)), n1 = Math.floor(age / DT);
+  for (let n = n0; n <= n1; n++) {
+    const a = age - n * DT;
+    if (a < 0) continue;
+    const u = a / LIFE;
+    const hA = h1(n * 31 + 7), hB = h1(n * 17 + 3);
+    const v0 = 8 * scale, tau = 3.5;
+    const rise = v0 * tau * (1 - Math.exp(-a / tau)) + 0.9 * a;
+    const vNow = v0 * Math.exp(-a / tau) + 0.9;
+    const size = scale * (2.2 + 1.5 * a) * (0.9 + 0.2 * hB);
+    const spread = 0.4 * size;
+    const bend = a * a * 0.09;
     smoke.push({
-      p: [at[0] + WIND[0] * (a * 2.0 + bend) + (hA - 0.5) * spread, at[1] + 2.5 * scale + rise * 0.8, at[2] + WIND[2] * (a * 2.0 + bend) + (hB - 0.5) * spread],
-      size: scale * (4.0 + a * 2.3) * (0.9 + hB * 0.2),
-      rot: hA * 6 + a * 0.08,
-      alpha: Math.min(1, a * 2) * Math.min(1, age * 0.8) * 0.34 * (1 - u),
-      variant: i % 4,
-      col: new THREE.Color("#3E3A35").lerp(new THREE.Color("#6E675C"), Math.min(1, u * 1.6)),
+      p: [at[0] + WIND[0] * (a * 1.5 + bend) + (hA - 0.5) * spread, at[1] + 2.2 * scale + rise, at[2] + WIND[2] * (a * 1.5 + bend) + (hB - 0.5) * spread],
+      size,
+      rot: hA * 6 + a * 0.06,
+      alpha: Math.min(0.6, (7 * vNow * DT) / size + 0.05) * Math.min(1, a * 3) * Math.min(1, age * 0.8) * (1 - u),
+      variant: n % 4,
+      col: new THREE.Color("#3A3632").lerp(new THREE.Color("#7A7266"), Math.min(1, u * 2.2)),
     });
   }
   const fire: Particle[] = [];
@@ -256,7 +274,7 @@ export const TruckFire: React.FC<{ at: V3; t: number; t0?: number; scale?: numbe
   return (
     <group>
       <SpriteCloud items={fire} kind="fire" max={18} />
-      <SpriteCloud items={smoke} kind="smoke" max={N} />
+      <SpriteCloud items={smoke} kind="smoke" max={760} />
       <pointLight position={[at[0], at[1] + 3 * scale, at[2]]} intensity={900 * grow * flick * scale} distance={0} decay={2} color="#FFB060" />
     </group>
   );

@@ -51,11 +51,11 @@ export const forestW = (x: number, z: number, relief: number, roadD: number) => 
   const n = fbm(x * 0.0011 + 5, z * 0.0011, 31, 4);
   const hill = smooth(18, 60, relief);
   // the ambush stretch: grass hills north of the road (Nhân Dân "đồi … cỏ tranh rậm rạp"), the jungle edge further back (Fall)
-  const cleared = smooth(55, 95, roadD) * smooth(260, 520, roadD);
+  const cleared = smooth(55, 95, roadD) * smooth(560, 820, roadD);
   const f = smooth(0.4, 0.5, n * 0.85 + hill * 0.4 + smooth(520, 1100, roadD) * 0.16);
   // no forest on the low ground south of the ambush stretch (where the far cameras stand): a grass and scrub plain (Fall)
   const south = z < -1500 ? 1 : Math.min(1, Math.max(0, (Math.hypot((x + 700) / 1.3, z + 700) - 1500) / 400));
-  return f * Math.max(cleared, roadD > 520 ? 1 : 0) * south;
+  return f * Math.max(cleared, roadD > 820 ? 1 : 0) * south;
 };
 const baseColour = (out: THREE.Color, x: number, z: number, forest: number) => {
   const a = fbm(x * 0.004, z * 0.004, 3, 3), b = fbm(x * 0.0013 + 2, z * 0.0013, 9, 3);
@@ -157,6 +157,7 @@ float dn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(dh(i), dh(i + vec2(1.0, 0.0)), f.x), mix(dh(i + vec2(0.0, 1.0)), dh(i + vec2(1.0, 1.0)), f.x), f.y); }
 // fade a pattern of period P (m) out before it drops under ~2 px
 float vis(vec2 p, float P){ float f = fwidth(p.x / P) + fwidth(p.y / P); return 1.0 - smoothstep(0.25, 0.7, f); }
+float dv(vec2 p, float P){ return mix(0.5, dn(p / P), vis(p, P)); }
 // crowns: jittered cells (~9 m), each a dome lit from the sun side (sun from the WNW, high), dark gaps between crowns
 vec2 h2(vec2 i){ i = mod(i, 512.0); return fract(sin(vec2(dot(i, vec2(127.1, 311.7)), dot(i, vec2(269.5, 183.3)))) * 43758.5453); }
 float crowns(vec2 q, float P){
@@ -170,8 +171,11 @@ float crowns(vec2 q, float P){
   float lit = clamp(0.5 + 0.9 * dot(-bo, normalize(vec2(-0.9, -0.45))), 0.0, 1.0);
   return mix(0.45, 0.75 + 0.4 * lit, dome);
 }
-float canopyN(vec2 q){ float k = vis(q, 9.0);
-  return mix(0.62, crowns(q, 9.0), k) * (0.8 + 0.4 * dn(q / 37.0)); }
+// crowns only where a crown is a few px (forest seen from afar); close up they would read as cobbles (the instanced trees and
+// the dark under-canopy carry the near forest)
+float canopyN(vec2 q){ float fw = fwidth(q.x / 9.0) + fwidth(q.y / 9.0);
+  float k = smoothstep(0.04, 0.12, fw) * vis(q, 9.0);
+  return mix(0.62 + 0.1 * (dv(q, 4.0) - 0.5), crowns(q, 9.0), k) * (0.8 + 0.4 * dv(q, 37.0)); }
 // lone bushes in the grass: a dark round patch in ~25 % of 22 m cells
 float bushes(vec2 q){
   vec2 c = q / 22.0, i = floor(c); vec2 o = h2(i + 17.0);
@@ -186,15 +190,15 @@ float grassN(vec2 q){
   // clump crowns only where a clump is a few px (mid / far ground); close up they would read as scales or cobbles
   float fw = fwidth(q.x / 2.6) + fwidth(q.y / 2.6);
   float far = smoothstep(0.02, 0.08, fw) * vis(q, 2.6);
-  float cr = mix(0.78, mix(0.8, crowns(q + 31.0, 2.6), 0.55) + 0.12 * (dn(q / 1.7) - 0.5), far);
-  float c = mix(0.5, dn(q / 0.9), vis(q, 0.9));
+  float cr = mix(0.78, mix(0.8, crowns(q + 31.0, 2.6), 0.55) + 0.12 * (dv(q, 1.7) - 0.5), far);
+  float c = mix(0.5, dv(q, 0.9), vis(q, 0.9));
   float s = mix(0.5, dn(vec2(q.x / 9.0 + q.y / 14.0, q.y / 3.0 - q.x / 11.0)), vis(q, 3.0));
-  float stand = smoothstep(0.35, 0.75, dn(q / 31.0));
-  return (0.45 + 0.7 * cr * (0.85 + 0.3 * c)) * (0.82 + 0.3 * s) * mix(0.86, 1.08, stand) + 0.1 * (dn(q / 13.0) - 0.5);
+  float stand = smoothstep(0.35, 0.75, dv(q, 31.0));
+  return (0.45 + 0.7 * cr * (0.85 + 0.3 * c)) * (0.82 + 0.3 * s) * mix(0.86, 1.08, stand) + 0.1 * (dv(q, 13.0) - 0.5);
 }
 // large-scale tone of the plain (0 green .. 1 dry straw), wind-flattened sheen patches (elongated along the wind)
-float dryK(vec2 q){ return smoothstep(0.38, 0.72, dn(q / 260.0) * 0.65 + dn(q / 90.0) * 0.35); }
-float flatK(vec2 q){ vec2 w = vec2(dot(q, vec2(0.36, 0.93)), dot(q, vec2(-0.93, 0.36))); return smoothstep(0.62, 0.8, dn(w / vec2(70.0, 22.0))); }`,
+float dryK(vec2 q){ return smoothstep(0.38, 0.72, dv(q, 260.0) * 0.65 + dv(q, 90.0) * 0.35); }
+float flatK(vec2 q){ vec2 w = vec2(dot(q, vec2(0.36, 0.93)), dot(q, vec2(-0.93, 0.36))); return smoothstep(0.62, 0.8, mix(0.5, dn(w / vec2(70.0, 22.0)), vis(q, 22.0))); }`,
         )
         .replace(
           "#include <color_fragment>",
@@ -206,22 +210,22 @@ float flatK(vec2 q){ vec2 w = vec2(dot(q, vec2(0.36, 0.93)), dot(q, vec2(-0.93, 
   float dk = dryK(p) * grassish, fk = flatK(p) * grassish;
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.25, 0.205, 0.105), dk * 0.55);
   float g0 = grassN(p);
-  float m = mix(mix(g0, 1.0 + 0.08 * (dn(p / 5.0) - 0.5), fk * 0.75) * (1.0 + 0.09 * fk), canopyN(p), vKind.y);
+  float m = mix(mix(g0, 1.0 + 0.08 * (dv(p, 5.0) - 0.5), fk * 0.75) * (1.0 + 0.09 * fk), canopyN(p), vKind.y);
   diffuseColor.rgb *= m;
   vec2 un = (p - uNearBox.xy) / uNearBox.zw;
   vec2 uf = (p - uFarBox.xy) / uFarBox.zw;
   bool inNear = un.x > 0.01 && un.x < 0.99 && un.y > 0.01 && un.y < 0.99;
   vec4 mk = inNear ? texture2D(uNear, un) : texture2D(uFar, uf);
-  float jag = (dn(p / 0.7) - 0.5) * 0.35 * vis(p, 0.7) + (dn(p / 2.9) - 0.5) * 0.35;
+  float jag = (dv(p, 0.7) - 0.5) * 0.35 * vis(p, 0.7) + (dv(p, 2.9) - 0.5) * 0.35;
   float road = smoothstep(0.32, 0.62, mk.r + jag * 0.5);
   float verge = smoothstep(0.25, 0.75, mk.g + jag);
   // dusty dirt track: neutral ochre-brown (laterite tone kept low so it never reads as "the red thing", R4); pebbles, wheel
   // polish and potholes as fine noise only (surface material unsourced, U-R19-8)
-  float fine = mix(0.5, dn(p / 0.28), vis(p, 0.28));
-  vec3 dirt = vec3(0.36, 0.27, 0.17) * (0.86 + 0.28 * fine + 0.18 * (dn(p / 3.7) - 0.5));
-  vec3 worn = mix(dirt * 0.92, vec3(0.20, 0.22, 0.10), 0.35 + 0.3 * dn(p / 1.1));
+  float fine = mix(0.5, dv(p, 0.28), vis(p, 0.28));
+  vec3 dirt = vec3(0.36, 0.27, 0.17) * (0.86 + 0.28 * fine + 0.18 * (dv(p, 3.7) - 0.5));
+  vec3 worn = mix(dirt * 0.92, vec3(0.20, 0.22, 0.10), 0.35 + 0.3 * dv(p, 1.1));
   // bare laterite / trampled patches near the road (ochre-brown, kept dull: R4)
-  float bare = smoothstep(0.62, 0.8, dn(p / 17.0) * 0.7 + dn(p / 5.0) * 0.3) * smoothstep(0.2, 0.7, mk.b) * grassish;
+  float bare = smoothstep(0.62, 0.8, dv(p, 17.0) * 0.7 + dv(p, 5.0) * 0.3) * smoothstep(0.2, 0.7, mk.b) * grassish;
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.26, 0.19, 0.115) * (0.85 + 0.3 * fine), bare * 0.8);
   diffuseColor.rgb = mix(diffuseColor.rgb, worn, verge * 0.85);
   diffuseColor.rgb = mix(diffuseColor.rgb, dirt, road);
@@ -251,10 +255,21 @@ const buildGeo = (
   g.computeVertexNormals();
   const col = new Float32Array(p.count * 3), kind = new Float32Array(p.count * 2);
   const c = new THREE.Color();
+  const nrm = g.attributes.normal;
+  // relief shading baked into the colour (the real sun is near the zenith and flattens the DEM): a hillshade from a low WNW key
+  // + valley/ridge occlusion from the mesh's own heights (neighbours ~2 cells away), so the hills north of the road read
+  const L = new THREE.Vector3(-0.72, 0.5, -0.48).normalize();
+  const cs = sizeX / nx, step = Math.max(1, Math.round(90 / cs));
+  const H = (ix: number, iz: number) => p.getY(Math.min(nz, Math.max(0, iz)) * (nx + 1) + Math.min(nx, Math.max(0, ix)));
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i) + centre[0], z = p.getZ(i) + centre[1];
     const f = cover(x, z);
     baseColour(c, x, z, f);
+    const ix = i % (nx + 1), iz = Math.floor(i / (nx + 1));
+    const nb = (H(ix - step, iz) + H(ix + step, iz) + H(ix, iz - step) + H(ix, iz + step)) / 4;
+    const conv = Math.max(-1, Math.min(1, (p.getY(i) - nb) / (6 + cs * step * 0.04)));
+    const hs = Math.max(0, nrm.getX(i) * L.x + nrm.getY(i) * L.y + nrm.getZ(i) * L.z);
+    c.multiplyScalar((0.74 + 0.4 * hs) * (1 + 0.12 * conv));
     col[i * 3] = c.r;
     col[i * 3 + 1] = c.g;
     col[i * 3 + 2] = c.b;
@@ -398,14 +413,15 @@ export const R19Trees: React.FC<{ r: R19; area: Box; count: number; seed?: numbe
       const f = cover(cx, cz);
       if (f < minCover) continue;
       if (f > 0.9 && rr() > 0.35) continue;
-      const n = 6 + Math.floor(rr() * 13), R = 10 + rr() * 22;
+      // dense masses: crowns overlap into one canopy (spacing < crown width), trunks mostly sunk into the under-canopy
+      const n = 14 + Math.floor(rr() * 26), R = 9 + rr() * 16;
       for (let k = 0; k < n && out.length < count; k++) {
         const a = rr() * 6.283, d = R * Math.sqrt(rr());
         const x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d * (0.6 + rr() * 0.6);
         if (cover(x, z) < minCover * 0.7) continue;
         if (road.near(x, z).d < 58) continue;
         if (avoid.some(([vx, vz, vr]) => Math.hypot(x - vx, z - vz) < vr)) continue;
-        out.push({ x, y: ground(x, z) - 0.6, z, s: 0.6 + Math.pow(rr(), 1.5) * 1.1 });
+        out.push({ x, y: ground(x, z) - 2.2 - rr() * 1.5, z, s: 1.0 + Math.pow(rr(), 1.3) * 1.0 });
       }
     }
     return out;
@@ -459,15 +475,16 @@ export const R19Bushes: React.FC<{ r: R19; area: Box; count: number; seed?: numb
       if (rr() > Math.pow(Math.max(0, (cl - 0.35) / 0.4), 2) * (d < 55 ? 0.25 : 1)) continue;
       if (avoid.some(([ax, az, ar]) => Math.hypot(x - ax, z - az) < ar)) continue;
       // a clump: one main blob and 1–3 smaller ones leaning on it (irregular outline, not a polka dot)
-      const n = 1 + Math.floor(rr() * 3.2);
+      const n = 3 + Math.floor(rr() * 4);
       const base = greens[Math.floor(rr() * greens.length)];
       for (let k = 0; k < n; k++) {
         // half the clumps are low spreading scrub (flat, paler), half rounder bushes
-        const low = rr() < 0.5;
-        const w = (k ? 0.6 + rr() * 1.0 : 1.0 + rr() * 2.4) * (0.8 + rr() * 0.4) * (low ? 1.3 : 1), h = w * (low ? 0.3 + rr() * 0.2 : 0.6 + rr() * 0.5);
+        const low = rr() < 0.4;
+        const w = (k ? 0.5 + rr() * 0.9 : 0.9 + rr() * 1.8) * (0.8 + rr() * 0.4) * (low ? 0.75 : 1), h = w * (0.8 + rr() * 0.6);
         const a = rr() * 6.28, rd = k ? 0.8 + rr() * 1.8 : 0;
         const bx = x + Math.cos(a) * rd, bz = z + Math.sin(a) * rd;
-        o.position.set(bx, ground(bx, bz) - 0.3, bz);
+        // sub-blobs stack on the main one (a mound with height, not a flat disc)
+        o.position.set(bx, ground(bx, bz) - 0.25 + (k ? rr() * 0.6 * (1 - rd / 3) : 0), bz);
         o.rotation.set((rr() - 0.5) * 0.3, rr() * 6.28, (rr() - 0.5) * 0.3);
         o.scale.set(w, h, w * (0.7 + rr() * 0.5));
         o.updateMatrix();

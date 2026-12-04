@@ -393,6 +393,84 @@ export const Jeep: React.FC<{ dist: number; t: number; seed: number }> = ({ dist
 };
 
 // ---------------------------------------------------------------------------------------------------------------
+export const HALFTRACK = { a: 1.95, b: 1.5, r: 0.45, len: 6.2 };
+/** Generic WW2-era half-track (U-R19-3: "three half-tracks", Luedeke only, so GENERIC: no front roller, no maker details, no
+ *  markings). Steered front wheels, rear track units with moving pads (pads advance with distance), open-topped armoured body
+ *  with the crew below the armour line (dress unsourced: nobody visible), armoured radiator louvres, windscreen flap closed. */
+export const HalfTrack: React.FC<{ dist: number }> = ({ dist }) => {
+  const spin = dist / HALFTRACK.r;
+  const paint = PAINT;
+  // track loop (in the vehicle's yz plane): top run y 0.72, bottom y 0.06, ends round at z -0.45 and -2.55 (r 0.33)
+  const z0 = -0.45, z1 = -2.55, rr = 0.33, yc = 0.39;
+  const runL = z0 - z1, loop = 2 * runL + 2 * Math.PI * rr, pitch = 0.16;
+  const pads: { y: number; z: number; a: number }[] = [];
+  const n = Math.floor(loop / pitch);
+  for (let i = 0; i < n; i++) {
+    // ground run is stationary relative to the ground: pads move backwards along the top run at 2× vehicle speed
+    let u = (((i * pitch + dist) % loop) + loop) % loop;
+    if (u < runL) pads.push({ y: yc - rr, z: z0 - u, a: 0 });
+    else if ((u -= runL) < Math.PI * rr) {
+      const t = u / rr;
+      pads.push({ y: yc - Math.cos(t) * rr, z: z1 - Math.sin(t) * rr, a: -t });
+    } else if ((u -= Math.PI * rr) < runL) pads.push({ y: yc + rr, z: z1 + u, a: Math.PI });
+    else {
+      const t = (u - runL) / rr;
+      pads.push({ y: yc + Math.cos(t) * rr, z: z0 + Math.sin(t) * rr, a: Math.PI - t });
+    }
+  }
+  return (
+    <group>
+      {([1, -1] as const).map((sd) => (
+        <group key={sd}>
+          <Wheel p={[sd * 0.86, HALFTRACK.r, HALFTRACK.a]} r={HALFTRACK.r} w={0.28} spin={spin} side={sd} />
+          <Fender p={[sd * 0.88, HALFTRACK.r, HALFTRACK.a]} r={0.6} w={0.4} c={paint} />
+          {/* track unit: road wheels, sprocket/idler, pads */}
+          {[-0.75, -1.25, -1.75, -2.25].map((z) => (
+            <mesh key={z} position={[sd * 0.86, 0.3, z]} rotation={[spin * 1.5, 0, Math.PI / 2]} material={M("#2B2C28")}>
+              <cylinderGeometry args={[0.24, 0.24, 0.2, 14]} />
+            </mesh>
+          ))}
+          {[z0, z1].map((z) => (
+            <mesh key={"e" + z} position={[sd * 0.86, yc, z]} rotation={[spin * 1.36, 0, Math.PI / 2]} material={M(STEEL)}>
+              <cylinderGeometry args={[0.3, 0.3, 0.18, 12]} />
+            </mesh>
+          ))}
+          {pads.map((pd, i) => (
+            <mesh key={"p" + i} position={[sd * 0.86, pd.y, pd.z]} rotation={[pd.a, 0, 0]} material={M("#1E1D1B", 0.9)} castShadow>
+              <boxGeometry args={[0.3, 0.05, 0.13]} />
+            </mesh>
+          ))}
+          <RB s={[0.36, 0.05, 2.5]} p={[sd * 0.86, 0.8, -1.5]} c={paint} rad={0.02} />
+        </group>
+      ))}
+      <B s={[0.12, 0.2, 5.4]} p={[0.48, 0.68, -0.4]} c={STEEL} />
+      <B s={[0.12, 0.2, 5.4]} p={[-0.48, 0.68, -0.4]} c={STEEL} />
+      {/* armoured engine compartment: sloped top, louvred front plate, bumper, headlamps on the wings */}
+      <RB s={[1.1, 0.62, 1.6]} p={[0, 1.24, 1.95]} c={paint} rad={0.05} />
+      <RB s={[1.15, 0.75, 0.08]} p={[0, 1.12, 2.78]} c={paint} rad={0.02} />
+      {[0, 1, 2, 3, 4, 5].map((k) => (
+        <B key={k} s={[0.9, 0.03, 0.04]} p={[0, 0.88 + k * 0.09, 2.83]} c="#262722" />
+      ))}
+      <RB s={[2.0, 0.16, 0.16]} p={[0, 0.66, 2.95]} c={STEEL} rad={0.03} />
+      {([1, -1] as const).map((sd) => (
+        <mesh key={"hl" + sd} position={[sd * 0.66, 1.18, 2.66]} rotation={[Math.PI / 2, 0, 0]} material={M("#9AA0A0", 0.25)}>
+          <cylinderGeometry args={[0.08, 0.09, 0.12, 14]} />
+        </mesh>
+      ))}
+      {/* fighting compartment: armour sides, cab front with the windscreen flap closed (vision slits), open top */}
+      <RB s={[2.1, 1.05, 3.6]} p={[0, 1.52, -0.85]} c={paint} rad={0.04} />
+      <RB s={[1.96, 0.04, 3.46]} p={[0, 2.06, -0.85]} c="#1C1C19" rad={0.01} />
+      <RB s={[2.1, 0.42, 0.08]} p={[0, 2.25, 0.93]} c={paint} rad={0.02} />
+      {[-0.5, 0.5].map((x) => (
+        <B key={x} s={[0.5, 0.025, 0.02]} p={[x, 2.3, 0.98]} c="#151513" />
+      ))}
+      <RB s={[2.1, 0.12, 0.1]} p={[0, 2.08, -2.62]} c={paint} rad={0.03} />
+      <B s={[0.9, 0.9, 0.05]} p={[0, 1.5, -2.66]} c={PAINT_D} />
+    </group>
+  );
+};
+
+// ---------------------------------------------------------------------------------------------------------------
 export const GUN = { r: 0.5, trail: 3.3 };
 /** Generic 105 mm field howitzer in travel order: two road wheels, closed trail to the lunette on the truck's pintle, tube
  *  pointing back (U-R19-2: towed 105 mm, Fall p. 193, 199; model unsourced, so generic). Origin = axle on the ground. */

@@ -162,9 +162,9 @@ export const T_BURN = 28.6;
 
 // Column: generic trucks with canvas covers, one open jeep (Luedeke), 105 mm howitzers towed behind trucks (Fall p. 193, 199).
 // Counts, order and spacing are NOT sourced (U-R19-2: "số xe … chưa tìm được"): a representative stretch of the column only.
-export type UnitKind = "truck" | "jeep" | "gunTruck";
+export type UnitKind = "truck" | "jeep" | "gunTruck" | "halftrack";
 export const COLUMN: UnitKind[] = [
-  "truck", "truck", "jeep", "truck", "gunTruck", "truck", "truck", "gunTruck", "truck", "truck",
+  "truck", "truck", "jeep", "truck", "gunTruck", "truck", "halftrack", "gunTruck", "truck", "truck",
   "truck", "gunTruck", "truck", "truck", "truck", "gunTruck", "truck", "truck", "truck", "truck",
   "gunTruck", "truck", "truck", "truck",
 ];
@@ -173,7 +173,7 @@ export const BURN_IDX = 9;
 export const SPEED = 5.2; // m/s (~19 km/h): unsourced, a plausible convoy pace on a dirt track
 const GAP_RUN = 30; // centre-to-centre extra gap (m) while moving (from the back of the vehicle ahead to this one's front)
 const TAU = 1.3; // braking time constant (s)
-export const UNIT_LEN: Record<UnitKind, number> = { truck: 7.0, jeep: 3.4, gunTruck: 7.0 + 6.2 };
+export const UNIT_LEN: Record<UnitKind, number> = { truck: 7.0, jeep: 3.4, gunTruck: 7.0 + 6.2, halftrack: 6.2 };
 /** where the lead vehicle comes to rest: west end of the ambush stretch (s on the road) */
 export let S_STOP = 0;
 /** when vehicle i starts braking: the head halts one after another (R19Turn: bunching, no damage), the rest only once the

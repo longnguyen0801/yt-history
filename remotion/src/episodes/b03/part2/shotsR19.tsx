@@ -163,14 +163,16 @@ const WideSet: React.FC<{ dur: number }> = ({ dur }) => {
   const r = useR19();
   const t = useClock(R19_WIN.wide[0]);
   const pose = useMemo(() => {
-    const A: V3 = [-330, 0, -2190], Bp: V3 = [-410, 0, -2165];
-    A[1] = r.ground(A[0], A[2]) + 100;
-    Bp[1] = r.ground(Bp[0], Bp[2]) + 92;
+    // from above the north slopes (where the fire will come from, U-R19-9): the knoll and slopes in the foreground falling to
+    // the road, the column crossing the frame left → right
+    const A: V3 = [-300, 0, -2660], Bp: V3 = [-390, 0, -2630];
+    A[1] = r.ground(A[0], A[2]) + 78;
+    Bp[1] = r.ground(Bp[0], Bp[2]) + 70;
     return (f: number): CamPose => {
       const k = ease(Math.min(1, f / (dur - 1)));
       const S = columnS(R19_WIN.wide[0] + f / 30);
       const mid = r.road.at((S[4] + S[16]) / 2);
-      return { pos: lerp3(A, Bp, k), look: [mid[0] - 40, mid[1] + 6, mid[2] + 40], fov: 31 - 1.5 * k };
+      return { pos: lerp3(A, Bp, k), look: [mid[0] - 30, mid[1] - 4, mid[2] + 10], fov: 36 - 1.5 * k };
     };
   }, [r, dur]);
   return (
@@ -181,9 +183,17 @@ const WideSet: React.FC<{ dur: number }> = ({ dur }) => {
       <R19Bushes r={r} area={[-2200, -3000, 400, -700]} count={4500} />
       <Column r={r} t={t} />
       <ColumnDust road={r.road} t={t} k={3.0} size={2.0} />
+      {/* elephant-grass stands as 3D clumps out to ~500 m (texture with height and shadow, not a lawn) */}
+      <Grass r={r} cam={WIDE_CAM} look={WIDE_LOOK} half={0.75} seed={12} rings={WIDE_RINGS} shadows={false} />
     </>
   );
 };
+const WIDE_CAM: [number, number] = [-345, -2645];
+const WIDE_LOOK: [number, number] = [-720, -1790];
+const WIDE_RINGS: Ring[] = [
+  { r0: 25, r1: 170, density: 0.55, kind: "mid", scale: 1.25 },
+  { r0: 170, r1: 560, density: 0.12, kind: "far", scale: 1.7 },
+];
 export const R19Wide: React.FC<{ dur: number }> = ({ dur }) => {
   const t = useClock(R19_WIN.wide[0]);
   return (
@@ -252,7 +262,8 @@ const slopeLayout = (r: R19) => {
   const dx = SLOPE_ROAD[0] - B[0], dz = SLOPE_ROAD[2] - B[1], L = Math.hypot(dx, dz);
   const d: [number, number] = [dx / L, dz / L];
   const lat: [number, number] = [d[1], -d[0]]; // the soldiers' left (east) when facing the road
-  const rows: [number, number][] = [[-6.2, -0.6], [-2.2, 0.7], [1.7, 0], [5.4, -1.1]];
+  // man 1 = MG gunner, man 2 = his assistant lying on his left; 0 and 3 riflemen (rifle type unsourced: kept out of sight)
+  const rows: [number, number][] = [[-6.2, -0.6], [-2.2, 0.7], [-1.2, 0.3], [5.4, -1.1]];
   const men = rows.map(([a, b], i) => {
     const x = B[0] + lat[0] * a + d[0] * b, z = B[1] + lat[1] * a + d[1] * b;
     const rot = Math.atan2(d[0], d[1]) + (i - 1.5) * 0.05;
@@ -275,13 +286,16 @@ const SlopeSet: React.FC<{ dur: number }> = ({ dur }) => {
     // A: behind and above the line, over their hats to the road and the passing column (R16: the target in frame), 2.7 s
     const aPos = (k: number): V3 => {
       // from behind and above the line (12 m): all four bodies across the lower frame, the road and column beyond
-      const x = L.B[0] - d[0] * (12 - 1.2 * k) + lat[0] * (1.5 - 1.0 * k), z = L.B[1] - d[1] * (12 - 1.2 * k) + lat[1] * (1.5 - 1.0 * k);
-      return [x, r.ground(x, z) + 4.2, z];
+      // high behind the line (≈30° down onto them): prone bodies show their length, not soles (QA r1 "kneeling")
+      const x = L.B[0] - d[0] * (10 - 1.0 * k) + lat[0] * (1.5 - 1.0 * k), z = L.B[1] - d[1] * (10 - 1.0 * k) + lat[1] * (1.5 - 1.0 * k);
+      return [x, r.ground(x, z) + 6.2, z];
     };
     // B: low on the second man's RIGHT (west), looking east along the line: his face in profile (towards the road, frame right),
     // the others lying behind him; he turns his head towards the column head (west, towards the lens) over 0.9 s
     const m = L.men[1];
-    const bPos: V3 = [m.head[0] - lat[0] * 1.3 + d[0] * 0.25, m.head[1] + 0.14, m.head[2] - lat[1] * 1.3 + d[1] * 0.25];
+    // B: low, ahead and to the gunner's right, looking back at his face over the gun (he sights along it, face under the brim
+    // readable from just below eye level); his assistant beside him makes the head turn
+    const bPos: V3 = [m.head[0] - lat[0] * 1.05 + d[0] * 1.45, m.head[1] - 0.02, m.head[2] - lat[1] * 1.05 + d[1] * 1.45];
     return (f: number): CamPose => {
       if (f < CUT) {
         const k = ease(f / (CUT - 1));
@@ -289,14 +303,14 @@ const SlopeSet: React.FC<{ dur: number }> = ({ dur }) => {
         const p = aPos(k);
         // aim between the line of men and the road beyond them
         const tx = L.B[0] + d[0] * 40 - p[0], tz = L.B[1] + d[1] * 40 - p[2], hl = Math.hypot(tx, tz);
-        return { pos: p, look: [p[0] + tx / hl, p[1] - Math.tan((12 * Math.PI) / 180), p[2] + tz / hl], fov: 34 };
+        return { pos: p, look: [p[0] + tx / hl, p[1] - Math.tan((24 * Math.PI) / 180), p[2] + tz / hl], fov: 46 };
       }
       const k = ease((f - CUT) / Math.max(1, dur - CUT - 1));
-      const lk: V3 = [m.head[0] + lat[0] * 0.9 + d[0] * 0.15, m.head[1] - 0.06, m.head[2] + lat[1] * 0.9 + d[1] * 0.15];
-      return { pos: [bPos[0] - d[0] * 0.06 * k, bPos[1], bPos[2] - d[1] * 0.06 * k], look: lk, fov: 36 };
+      const lk: V3 = [m.head[0] + lat[0] * 0.35 - d[0] * 0.2, m.head[1] - 0.08, m.head[2] + lat[1] * 0.35 - d[1] * 0.2];
+      return { pos: [bPos[0] + lat[0] * 0.08 * k, bPos[1], bPos[2] + lat[1] * 0.08 * k], look: lk, fov: 40 };
     };
   }, [r, L, roadPt, dur]);
-  const camA: [number, number] = [L.B[0] - L.d[0] * 12 + L.lat[0] * 1.5, L.B[1] - L.d[1] * 12 + L.lat[1] * 1.5];
+  const camA: [number, number] = [L.B[0] - L.d[0] * 10 + L.lat[0] * 1.5, L.B[1] - L.d[1] * 10 + L.lat[1] * 1.5];
   const look2: [number, number] = [roadPt[0], roadPt[2]];
   const exclude = useMemo(
     () => (x: number, z: number) => {
@@ -308,7 +322,7 @@ const SlopeSet: React.FC<{ dur: number }> = ({ dur }) => {
         const u = Math.min(1, Math.max(-0.1, ((x - ax) * vx + (z - az) * vz) / l2));
         if (Math.hypot(x - (ax + vx * u), z - (az + vz * u)) < 1.15) return true;
         // camera B beside the second man
-        if (m === L.men[1] && Math.hypot(x - (m.head[0] - L.lat[0] * 1.3 + L.d[0] * 0.25), z - (m.head[2] - L.lat[1] * 1.3 + L.d[1] * 0.25)) < 0.75) return true;
+        if (m === L.men[1] && Math.hypot(x - (m.head[0] - L.lat[0] * 1.05 + L.d[0] * 1.45), z - (m.head[2] - L.lat[1] * 1.05 + L.d[1] * 1.45)) < 1.1) return true;
       }
       return false;
     },
@@ -342,8 +356,11 @@ const SlopeSet: React.FC<{ dur: number }> = ({ dur }) => {
       <R19Trees r={r} area={[-1400, -3400, 600, -1000]} count={700} seed={7} />
       <Grass r={r} cam={camA} look={look2} half={1.0} seed={5} exclude={exclude} heightK={heightK} rings={SLOPE_RINGS} />
       {L.men.map((m, i) => {
-        const lookPt = i === 1 ? lerp3(below, [head[0], head[1] + 1, head[2]], turnK) : lerp3(below, [head[0], head[1], head[2]], i === 3 ? turnK * 0.5 : 0);
-        return <ProneSoldier key={i} pos={m.pos} rotY={m.rot} t={t + i * 0.7} seed={m.seed} look={lookPt} lookK={0.75} ground={r.ground} />;
+        // assistant (2): the head turn to the column head (blended over 0.9 s); rifleman 3 half of it; gunner (1) sights along
+        // the gun at the column, the aim point creeping slowly with the passing trucks (small adjustments, not frozen)
+        const lookPt = i === 2 ? lerp3(below, [head[0], head[1] + 1, head[2]], turnK) : lerp3(below, [head[0], head[1], head[2]], i === 3 ? turnK * 0.5 : 0);
+        const mgAim: V3 | undefined = i === 1 ? [below[0] - 6 + 4 * Math.sin(tl * 0.5), below[1] + 0.5, below[2] + 2 * Math.sin(tl * 0.37)] : undefined;
+        return <ProneSoldier key={i} pos={m.pos} rotY={m.rot} t={t + i * 0.7} seed={m.seed} look={lookPt} lookK={0.75} ground={r.ground} mg={mgAim} />;
       })}
       <Column r={r} t={t} only={[6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23]} />
       <ColumnDust road={r.road} t={t} k={1.2} />
@@ -376,17 +393,18 @@ export const R19Slope: React.FC<{ dur: number }> = ({ dur }) => {
 
 // =====================================================================================================================
 // 4. R19Turn — from the slope west of the knoll, long lens: the head of the column halts and bunches up (no damage yet), dust settles.
-const TURN_CAM: [number, number] = [-1272, -2032];
+// closer and lower (QA r1: vehicles 1–2 %): on the low rise north-east of the head of the column, ~250 m, long lens
+const TURN_CAM: [number, number] = [-922, -1792];
 const TurnSet: React.FC<{ dur: number }> = ({ dur }) => {
   const r = useR19();
   const t = useClock(R19_WIN.turn[0]);
   const pose = useMemo(() => {
-    const c: V3 = [TURN_CAM[0], r.ground(TURN_CAM[0], TURN_CAM[1]) + 2.7, TURN_CAM[1]];
+    const c: V3 = [TURN_CAM[0], r.ground(TURN_CAM[0], TURN_CAM[1]) + 5.5, TURN_CAM[1]];
     return (f: number): CamPose => {
       const k = ease(Math.min(1, f / (dur - 1)));
       const S = columnS(R19_WIN.turn[0] + f / 30);
-      const a = r.road.at(S[0]), b = r.road.at(S[4]);
-      return { pos: [c[0] + 1.5 * k, c[1], c[2]], look: [(a[0] * 0.55 + b[0] * 0.45), a[1] + 2.5, (a[2] * 0.55 + b[2] * 0.45)], fov: 6.8 - 0.4 * k };
+      const a = r.road.at(S[1]), b = r.road.at(S[4] - 4);
+      return { pos: [c[0] + 1.5 * k, c[1], c[2]], look: [(a[0] * 0.55 + b[0] * 0.45), a[1] + 2.5, (a[2] * 0.55 + b[2] * 0.45)], fov: 13 - 0.6 * k };
     };
   }, [r, dur]);
   const look2: [number, number] = [-1110, -1625];
@@ -421,6 +439,8 @@ export const R19Turn: React.FC<{ dur: number }> = ({ dur }) => {
 // =====================================================================================================================
 // 5. R19Ambush — far wide from the south (~1.7 km), crane up: fire from the north slopes onto the halted column (no person shown).
 const AMB_CAM: [number, number] = [-700, -640];
+const AMB_LOOK: [number, number] = [-790, -1900];
+const AMB_RINGS: Ring[] = [{ r0: 120, r1: 1250, density: 0.045, kind: "far", scale: 1.9 }];
 /** fire plan: positions on the north slopes (U-R19-9), aim points beside the halted vehicles; times illustrative */
 const firePlan = (r: R19) => {
   const S = columnS(31);
@@ -478,6 +498,7 @@ const AmbushSet: React.FC<{ dur: number }> = ({ dur }) => {
       <DustBursts bursts={plan.bursts} t={t} />
       <Backblasts shots={plan.bb} t={t} />
       <Tracers guns={plan.guns} t={t} width={1.3} len={42} flash={1.8} />
+      <Grass r={r} cam={AMB_CAM} look={AMB_LOOK} half={0.3} seed={14} rings={AMB_RINGS} shadows={false} />
     </>
   );
 };
@@ -505,7 +526,7 @@ const HandsSet: React.FC<{ dur: number; unit?: number; outside?: boolean }> = ({
       const c = Math.cos(P.yaw), sn = Math.sin(P.yaw);
       return [P.pos[0] + x * c + z * sn, P.pos[1] + y, P.pos[2] - x * sn + z * c];
     };
-    if (outside) return { pos: W(-5.5, 2.4, 7.5), look: W(0, 1.3, -0.5), fov: 40 };
+    if (outside) return unit === 4 ? { pos: W(-9, 2.4, 1), look: W(0, 1.0, -4.5), fov: 44 } : { pos: W(-5.5, 2.4, 7.5), look: W(0, 1.3, -0.5), fov: 40 };
     return jeep ? { pos: W(-0.7, 1.45, 0.95), look: W(0.3, 1.0, 0.2), fov: 48 } : { pos: W(-0.75, 2.15, 1.45), look: W(0.45, 1.75, 1.0), fov: 48 };
   }, [r, unit, outside]);
   return (
@@ -526,6 +547,16 @@ export const R19VehCheck: React.FC<{ dur: number }> = ({ dur }) => (
     <HandsSet dur={dur} unit={3} outside />
   </Day>
 );
+export const R19GunCheck: React.FC<{ dur: number }> = ({ dur }) => (
+  <Day dur={dur} t={R19_WIN.side[0]} tag={false} look={{ sun: { pos: [SUN_DIR[0] * 300, SUN_DIR[1] * 300, SUN_DIR[2] * 300], color: "#FFF3E0", intensity: 3.6, shadow: 25, target: [-960, 418, -1665] } }}>
+    <HandsSet dur={dur} unit={4} outside />
+  </Day>
+);
+export const R19HTCheck: React.FC<{ dur: number }> = ({ dur }) => (
+  <Day dur={dur} t={R19_WIN.side[0]} tag={false} look={{ sun: { pos: [SUN_DIR[0] * 300, SUN_DIR[1] * 300, SUN_DIR[2] * 300], color: "#FFF3E0", intensity: 3.6, shadow: 25, target: [-890, 420, -1690] } }}>
+    <HandsSet dur={dur} unit={6} outside />
+  </Day>
+);
 export const R19HandsCheck: React.FC<{ dur: number }> = ({ dur }) => (
   <Day dur={dur} t={R19_WIN.side[0]} tag={false} look={{ focus: 1, aperture: 0, sun: { pos: [SUN_DIR[0] * 300, SUN_DIR[1] * 300, SUN_DIR[2] * 300], color: "#FFF3E0", intensity: 3.6, shadow: 20, target: [-1005, 418, -1650] } }}>
     <HandsSet dur={dur} />
@@ -541,4 +572,6 @@ export const R19_SHOTS: Record<string, { C: React.FC<{ dur: number }>; dur: numb
   R19HandsCheck: { C: R19HandsCheck, dur: 30 },
   R19HandsJeep: { C: R19HandsJeep, dur: 30 },
   R19VehCheck: { C: R19VehCheck, dur: 30 },
+  R19GunCheck: { C: R19GunCheck, dur: 30 },
+  R19HTCheck: { C: R19HTCheck, dur: 30 },
 };

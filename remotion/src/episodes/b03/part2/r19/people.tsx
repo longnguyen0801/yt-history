@@ -2,8 +2,9 @@
 // Việt Minh infantry (U-R19-12/-13): dark long-sleeved clothes (French accounts: "black-clad", Fall p. 198), woven bamboo / palm-leaf
 // hat with a cloth edge (Bảo tàng Lịch sử Quốc gia 2014), rubber sandals. NOT drawn (unsourced for Liên khu 5): cap star, leaf
 // camouflage, webbing, the weapon type (hands rest in the grass; U-R19-10). No soldier1954 kit (that is the b01 ĐBP look, R2).
-import React, { useCallback } from "react";
+import React, { useCallback, useMemo, useRef } from "react";
 import * as THREE from "three";
+import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { Trooper, DressOpts, hang, ikArm, turnHead, curlFingers, orientHand } from "../../../../components/battle3d/troops";
 import { V3 } from "../../../../components/battle3d/Stage";
 
@@ -96,12 +97,64 @@ const archBack = (o: THREE.Object3D, ang: number, parts: [string, number][] = AR
   }
 };
 
+// ---------------------------------------------------------------------------------------------------------------
+/** A GENERIC light machine gun on a bipod (U-R19-10: "súng máy" / Fall "two machine guns"; the model is unsourced, so no
+ *  maker-specific magazine, sights or cooling jacket). Gun frame: +z muzzle, +y up, origin at the butt end. Anchors (named
+ *  children): "grip" (pistol grip, right hand), "butt" (top of the butt, left hand), "sight" (eye ~7 cm behind). Bipod legs
+ *  "legL"/"legR" are scaled each frame to reach the ground. Dull steel and dark wood (matte: error #57). */
+export const buildMG = () => {
+  const g = new THREE.Group();
+  const steel = new THREE.MeshStandardMaterial({ color: "#2E2F2C", roughness: 0.75, metalness: 0.3 });
+  const wood = new THREE.MeshStandardMaterial({ color: "#3E3024", roughness: 0.85 });
+  const box = (s: V3, p: V3, m: THREE.Material, rx = 0) => {
+    const me = new THREE.Mesh(new RoundedBoxGeometry(s[0], s[1], s[2], 2, Math.min(0.012, Math.min(...s) / 2 - 0.001)), m);
+    me.position.set(...p);
+    me.rotation.x = rx;
+    me.castShadow = true;
+    g.add(me);
+    return me;
+  };
+  box([0.042, 0.1, 0.3], [0, -0.005, 0.15], wood); // butt stock
+  box([0.045, 0.035, 0.12], [0, 0.04, 0.32], wood); // comb
+  box([0.052, 0.082, 0.36], [0, 0.03, 0.55], steel); // receiver
+  box([0.035, 0.11, 0.045], [0, -0.06, 0.44], wood, -0.35); // pistol grip
+  box([0.012, 0.04, 0.07], [0, -0.03, 0.5], steel); // trigger guard
+  const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.016, 0.62, 10), steel);
+  barrel.rotation.x = Math.PI / 2;
+  barrel.position.set(0, 0.035, 1.05);
+  g.add(barrel);
+  const muzzle = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.018, 0.06, 10), steel);
+  muzzle.rotation.x = Math.PI / 2;
+  muzzle.position.set(0, 0.035, 1.38);
+  g.add(muzzle);
+  box([0.04, 0.02, 0.18], [0, 0.085, 0.6], steel); // top rail / carrying bar
+  for (const sd of [1, -1]) {
+    const leg = new THREE.Group();
+    leg.name = sd > 0 ? "legL" : "legR";
+    leg.position.set(sd * 0.012, 0.01, 1.12);
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 1, 6), steel);
+    m.position.y = -0.5;
+    leg.add(m);
+    leg.rotation.z = sd * 0.35;
+    g.add(leg);
+  }
+  const anchor = (name: string, p: V3) => {
+    const o = new THREE.Object3D();
+    o.name = name;
+    o.position.set(...p);
+    g.add(o);
+  };
+  anchor("grip", [0, -0.07, 0.44]);
+  anchor("butt", [0, 0.05, 0.2]);
+  anchor("sight", [0, 0.1, 0.42]);
+  return g;
+};
 /**
  * A soldier lying prone in the grass on his elbows, looking down at the road. The standing figure is laid face down by a group
  * rotation (head towards local +z of `rotY`), chest lifted by arching the back, forearms flat on the ground ahead of the shoulders
  * (IK to ground points), head turned towards `look` (world) with weight `lookK`. Breathing comes from the Idle clip (slowed).
  */
-export const ProneSoldier: React.FC<{ pos: V3; rotY: number; t: number; seed: number; look: V3; lookK?: number; ground: (x: number, z: number) => number }> = ({
+export const ProneSoldier: React.FC<{ pos: V3; rotY: number; t: number; seed: number; look: V3; lookK?: number; ground: (x: number, z: number) => number; mg?: V3 }> = ({
   pos,
   rotY,
   t,
@@ -109,13 +162,68 @@ export const ProneSoldier: React.FC<{ pos: V3; rotY: number; t: number; seed: nu
   look,
   lookK = 0.8,
   ground,
+  mg,
 }) => {
+  // gunner: the gun is a world-space object placed every frame FROM HIS OWN SHOULDER (after the pose), aimed at `mg`; his hands are
+  // then IK'd onto the gun's anchors (R1), cheek down to the sight
+  const gun = useMemo(() => (mg ? buildMG() : null), [!!mg]); // eslint-disable-line react-hooks/exhaustive-deps
+  const mgRef = useRef<V3 | undefined>(mg);
+  mgRef.current = mg;
   const customPose = useCallback(
     (o: THREE.Object3D, tt: number) => {
       // truly prone (coordinator fix 1): chest and belly on the ground, only the upper chest and neck lift so the head looks
       // down the slope; T-pose base keeps the legs straight and flat; breathing = a tiny rise of the upper back
-      archBack(o, 0.3 + 0.012 * Math.sin(tt * 1.6));
+      archBack(o, (gun ? 0.4 : 0.3) + 0.012 * Math.sin(tt * 1.6));
       o.updateWorldMatrix(true, true);
+      const aim = mgRef.current;
+      if (gun && aim) {
+        const qo = o.getWorldQuaternion(new THREE.Quaternion());
+        const inv = qo.clone().invert();
+        const shR = o.getObjectByName("upperarm_r")!.getWorldPosition(new THREE.Vector3());
+        const shL = o.getObjectByName("upperarm_l")!.getWorldPosition(new THREE.Vector3());
+        const fwdB = new THREE.Vector3(0, 1, 0).applyQuaternion(qo).setY(0).normalize();
+        // head first (towards the aim point), then the gun is laid so its sight line runs ~8 cm in front of and just under his
+        // right eye (cheek on the stock); the butt then sits at the cheek / shoulder
+        turnHead(o, aim, 0.9);
+        o.updateWorldMatrix(true, true);
+        const hb = o.getObjectByName("Head")!;
+        const lmEye = (o.userData.work?.lm as Record<string, THREE.Vector3> | undefined)?.eye;
+        const eye = lmEye ? hb.localToWorld(lmEye.clone()) : hb.getWorldPosition(new THREE.Vector3());
+        const dir = new THREE.Vector3(...aim).sub(eye).normalize();
+        gun.quaternion.setFromRotationMatrix(new THREE.Matrix4().lookAt(new THREE.Vector3(), dir.clone().negate(), new THREE.Vector3(0, 1, 0)));
+        const sightLocal = new THREE.Vector3(0, 0.1, 0.42).applyQuaternion(gun.quaternion);
+        const want = eye.clone().addScaledVector(dir, 0.08).add(new THREE.Vector3(0, -0.035, 0));
+        gun.position.copy(want.sub(sightLocal));
+        gun.updateMatrixWorld(true);
+        void fwdB;
+        // bipod legs reach the ground
+        for (const nm of ["legL", "legR"]) {
+          const leg = gun.getObjectByName(nm)!;
+          const top = leg.getWorldPosition(new THREE.Vector3());
+          leg.scale.y = Math.max(0.05, (top.y - ground(top.x, top.z)) / Math.cos(0.35) + 0.02);
+        }
+        gun.updateMatrixWorld(true);
+        const W = (nm: string) => gun.getObjectByName(nm)!.getWorldPosition(new THREE.Vector3());
+        const gq = gun.getWorldQuaternion(new THREE.Quaternion());
+        const gUp = new THREE.Vector3(0, 1, 0).applyQuaternion(gq), gF = new THREE.Vector3(0, 0, 1).applyQuaternion(gq);
+        const gLeft = new THREE.Vector3(1, 0, 0).applyQuaternion(gq);
+        const toL = (v: THREE.Vector3) => o.worldToLocal(v.clone()).toArray() as V3;
+        const toD = (v: THREE.Vector3) => v.clone().applyQuaternion(inv).normalize();
+        // right hand: fist round the pistol grip (wrist behind and above it), fingers wrapping to the gun's left
+        const grip = W("grip");
+        const wristR = grip.clone().addScaledVector(gF, -0.05).addScaledVector(gUp, 0.04).addScaledVector(gLeft, -0.03);
+        ikArm(o, "r", toL(wristR), toL(shR.clone().addScaledVector(gLeft, -0.35).add(new THREE.Vector3(0, -0.4, 0))), 0);
+        orientHand(o, "r", toD(gF.clone().multiplyScalar(0.5).addScaledVector(gUp, -1)), toD(gLeft));
+        curlFingers(o, "r", 0.95);
+        // left hand: palm on top of the butt, pressing it into the shoulder (a common prone LMG hold)
+        const bt = W("butt");
+        const wristL = bt.clone().addScaledVector(gUp, 0.06).addScaledVector(gF, -0.06).addScaledVector(gLeft, 0.02);
+        ikArm(o, "l", toL(wristL), toL(shL.clone().addScaledVector(gLeft, 0.35).add(new THREE.Vector3(0, -0.4, 0))), 0);
+        orientHand(o, "l", toD(gF.clone().addScaledVector(gLeft, -0.3)), toD(gUp.clone().negate()));
+        curlFingers(o, "l", 0.45);
+        o.updateWorldMatrix(true, true);
+        return;
+      }
       const q = o.getWorldQuaternion(new THREE.Quaternion());
       // world directions of the body: head-ward (character +y), lateral (character +x = his left)
       const fwd = new THREE.Vector3(0, 1, 0).applyQuaternion(q).setY(0).normalize();
@@ -136,17 +244,20 @@ export const ProneSoldier: React.FC<{ pos: V3; rotY: number; t: number; seed: nu
       turnHead(o, look, lookK);
       o.updateWorldMatrix(true, true);
     },
-    [look, lookK, ground],
+    [look, lookK, ground, gun],
   );
   // body lies face down: rotate the standing figure +90° about its lateral axis (feet at pos, head towards +z of rotY), pitched
   // to the slope under it (feet → head), lifted only by the chest's depth so the chest rests on the ground
   const hx = pos[0] + Math.sin(rotY) * 1.6, hz = pos[2] + Math.cos(rotY) * 1.6;
   const pitch = Math.atan2(pos[1] - ground(hx, hz), 1.6);
   return (
+    <>
+    {gun ? <primitive object={gun} /> : null}
     <group position={[pos[0], pos[1] + 0.1, pos[2]]} rotation={[0, rotY, 0]}>
       <group rotation={[Math.PI / 2 + pitch, 0, 0]}>
         <Trooper side="pavn" pos={[0, 0, 0]} rotY={0} clip="A_TPose" t={t + seed * 1.3} seed={seed} hat={false} kit={false} dressOpts={dressFor(seed)} customPose={customPose} />
       </group>
     </group>
+    </>
   );
 };
