@@ -1066,7 +1066,7 @@ export { Parachute, LAYER_FX };
 
 /** Supply canopy in more detail than kit `Parachute` for closer views: 16 gores bulging between the rigging lines,
  *  a flared skirt, a vent, 16 lines gathered to the riser over a strapped load. open 0..1. */
-export const GoreChute: React.FC<{ pos: V3; open: number; swing?: number; color?: string; R?: number }> = ({ pos, open, swing = 0, color = "#D8CFB6", R = 3.4 }) => {
+export const GoreChute: React.FC<{ pos: V3; open: number; swing?: number; color?: string; R?: number; collapse?: number; rotY?: number }> = ({ pos, open, swing = 0, color = "#D8CFB6", R = 3.4, collapse = 0, rotY = 0 }) => {
   const geo = useMemo(() => {
     const nu = 64, nv = 12, G = 16;
     const g = new THREE.SphereGeometry(1, nu, nv, 0, Math.PI * 2, 0, Math.PI * 0.55);
@@ -1097,7 +1097,9 @@ export const GoreChute: React.FC<{ pos: V3; open: number; swing?: number; color?
     [R],
   );
   return (
-    <group position={pos} rotation={[swing * 0.5, 0, swing]}>
+    <group position={pos} rotation={[swing * 0.5, rotY, swing]}>
+      {/* collapse (0..1, after landing): the canopy sinks, tips over downwind and flattens onto the ground beside the load */}
+      <group position={[0, -H * 0.82 * collapse, -R * 0.9 * collapse]} rotation={[-1.25 * collapse, 0, 0]} scale={[1 + 0.25 * collapse, 1 - 0.8 * collapse, 1 + 0.1 * collapse]}>
       <group scale={[k, 1, k]}>
         <mesh geometry={geo} position={[0, H, 0]} scale={[R, R * (0.75 + 0.25 * (1 - open)), R]} castShadow>
           <meshStandardMaterial color={color} roughness={0.95} side={THREE.DoubleSide} />
@@ -1108,6 +1110,7 @@ export const GoreChute: React.FC<{ pos: V3; open: number; swing?: number; color?
             <meshBasicMaterial color="#4A4436" />
           </mesh>
         ))}
+      </group>
       </group>
       <mesh position={[0, 0.45, 0]} castShadow>
         <boxGeometry args={[0.9, 0.75, 0.75]} />

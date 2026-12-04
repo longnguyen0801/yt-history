@@ -1,15 +1,16 @@
 // b03 Part 1 · builder A shots (cold open + airfield), ids and lengths from episodes/b03-geneva-1954/shots-p1.md.
 // Every camera here is NEW (R15): none reuses a prototype camera from b01/demo (DbpDemo, ShotsNight).
 // Light: shots #1–#7 = 13 March 1954, 17:05 (T1): sun low in the WEST-south-west (azimuth ~255°, ~15° up), warm.
-import React, { useMemo } from "react";
+import React, { useMemo, useRef } from "react";
 import * as THREE from "three";
 import { AbsoluteFill, useCurrentFrame } from "remotion";
 import { Stage, CamKeys, Look, V3 } from "../../../../components/battle3d/Stage";
 import { skyTex } from "../../../../components/battle3d/tex";
 import { InstancedGlb } from "../../../../components/battle3d/dem";
-import { Trooper, turnHead } from "../../../../components/battle3d/troops";
+import { Trooper, turnHead, gaitTime } from "../../../../components/battle3d/troops";
 import { Blast, FlakBurst } from "../../../../components/battle3d/fx";
-import { Flash, SmokeBurst } from "../../../../components/battle3d/kit";
+import { Flash, SmokeBurst, Sandbags, Wire } from "../../../../components/battle3d/kit";
+import { LiveRope, fistCentre, shoulderTop } from "../../../../components/battle3d/kit2";
 import { SpriteCloud, Particle } from "../../../../components/battle3d/sprites";
 import { rng, fbm as fbmV } from "../../../../components/battle3d/tex";
 import { useDbpDem } from "../../../b01/demo/DemValley";
@@ -56,7 +57,6 @@ const skyEast = (top: string, mid: string, hor: string) => {
   t.needsUpdate = true;
   return t;
 };
-const SKY_GREY_E = skyEast("#6E777E", "#949A9C", "#A9ABA7");
 const SKY_1705_E = skyEast("#7F93A6", "#D2C7B0", "#EBD9B8");
 const lookSite = (o: Partial<Look> = {}): Look =>
   lookClose({
@@ -501,70 +501,102 @@ export const ShotWheelPSP: React.FC<{ dur: number }> = ({ dur }) => {
 };
 
 // =========================================================================================== #10 p1-trenchChutes (110 f)
-// Grey April sky (b01-W2) from inside the trench, low near the south wall, looking up over the north parapet: supply chutes
-// coming down beyond the sandbags (T12; BaseSet2's drop, t0 4.5 so the aircraft itself is already out of frame). Two
-// men in the trench look up at them. The prototype `drop` cams ([56,6,82] and the up-face OTS) not used.
-// (#10 uses TrenchSetA: no BaseSet2 aircraft/drop; the chutes here are GoreChute)
-const TC_DROPS = [
-  { x: 70, z: -80, y0: 52, age: 0, c: "#D8CFB6" },
-  { x: 86, z: -95, y0: 66, age: 0, c: "#E2DCCB" },
-  { x: 62, z: -99, y0: 44, age: 0, c: "#C9BFA3" },
-  { x: 102, z: -76, y0: 74, age: 0, c: "#D3C8AA" },
-  { x: 94, z: -108, y0: 60, age: 0, c: "#DDD5C0" },
+// NEW design (coordinator, R15 vs #6): OUTSIDE the trenches, eye level behind a low sandbag parapet on the central
+// position, looking north over the open drop ground beside the strip under a grey April sky (b01-W2, T12). Supply canopies
+// come down beyond the wire; one lands and collapses. Two French paratroopers (U1) are already out: one hauls in the line
+// of a landed canopy over his shoulder (R1: LiveRope through the real fists), one stands by the wire looking up.
+// No shelling, no one hit.
+const DZ_CAM: V3 = [45, 1.62, 40];
+const DZ_LOOK0: V3 = [43, 7.5, -60];
+const DZ_LOOK1: V3 = [42, 7.2, -60];
+const DZ_PARAPET: [number, number][] = [[39.5, 37.6], [50.5, 37.6]];
+const DZ_WIRE_A: [number, number] = [8, 9];
+const DZ_WIRE_B: [number, number] = [86, 9];
+const DZ_DROPS = [
+  { x: 55, z: 2, y0: 9.2, c: "#D8CFB6", land: true },
+  { x: 30, z: -18, y0: 34, c: "#E2DCCB", land: false },
+  { x: 70, z: -30, y0: 46, c: "#C9BFA3", land: false },
+  { x: 18, z: -48, y0: 58, c: "#D3C8AA", land: false },
+  { x: 48, z: -62, y0: 66, c: "#DDD5C0", land: false },
+  { x: 84, z: -8, y0: 27, c: "#D8CFB6", land: false },
 ];
-const LOOK_AT_CHUTES: V3 = [56, 60, -88.5];
-const Lookers: React.FC<{ t: number; duckK: number; chute: V3 }> = ({ t, duckK, chute }) => {
-  const lookA = useMemo(() => (o: THREE.Object3D) => turnHead(o, chute, 0.5), [chute]);
-  return (
-    <>
-      <Trooper side="french" pos={[40.6, -1.3, -88.8]} rotY={-Math.PI / 2 - 0.55} clip="Idle_Loop" clipB="Crouch_Idle_Loop" blend={0} t={t} seed={12} customPose={lookA} />
-      <Trooper side="french" pos={[43.4, -1.3, -89.45]} rotY={-Math.PI / 2 + 0.45} clip="Idle_Loop" clipB="Crouch_Idle_Loop" blend={0} t={t + 0.7} seed={11} customPose={lookA} />
-    </>
-  );
+const HAULER = { x: 41.2, z0: 29.6, dist: 1.25 }; // walks +z (towards the camera) 1.25 m over the shot, line to a canopy 9 m behind
+const LEAN = 0.38;
+const toW = (m: { x: number; y: number; z: number }, p: V3): V3 => {
+  const hip = new THREE.Vector3(0, 1.0, 0);
+  const v = new THREE.Vector3(...p).sub(hip).applyEuler(new THREE.Euler(LEAN, 0, 0)).add(hip);
+  return [m.x + v.x, m.y + v.y, m.z + v.z];
 };
-const ChuteHaul: React.FC = () => {
+const LOOK_UP_AT: V3 = [40, 45, -20];
+const DropScene: React.FC = () => {
   const frame = useCurrentFrame();
   const t = frame / 30;
-  const duckK = Math.max(0, ...TRENCH_HITS.map((h) => sm((t - h) / 0.35) * (1 - sm((t - h - 1.1) / 0.45))));
+  const walked = HAULER.dist * Math.min(1, t / 3.67);
+  const m = { x: HAULER.x, y: 0, z: HAULER.z0 + walked };
+  const rRef = useRef<THREE.Object3D>(null);
+  const lRef = useRef<THREE.Object3D>(null);
+  const body = useRef<THREE.Group>(null);
+  const reach = useMemo(() => ({ l: lRef, r: rRef }), []);
+  const gr = toW(m, [-0.14, 1.3, 0.2]), gl = toW(m, [-0.14, 1.18, 0.21]);
+  const load: V3 = [m.x + 0.6, 0.4, m.z - 9];
+  const lookUp = useMemo(() => (o: THREE.Object3D) => turnHead(o, LOOK_UP_AT, 0.6), []);
   return (
-    <group>
-      {/* (the line hauler was dropped: from this camera the near men hide him; see report) */}
-      <Lookers t={t} duckK={duckK} chute={LOOK_AT_CHUTES} />
-      {TC_DROPS.map((d, i) => {
-        const dt = t + d.age;
-        const y = d.y0 - 5.5 * dt;
-        return y > 0.3 ? <GoreChute key={i} pos={[d.x + 1.1 * dt, y, d.z + 0.3 * dt]} open={1} swing={Math.sin(dt * 1.3 + i) * 0.09} color={d.c} /> : null;
+    <AirfieldA>
+      <Sandbags path={DZ_PARAPET} courses={4} seed={51} color="#C2B48C" />
+      <Wire a={DZ_WIRE_A} b={DZ_WIRE_B} />
+      <object3D ref={rRef} position={gr} />
+      <object3D ref={lRef} position={gl} />
+      <group ref={body}>
+        <Trooper reach={reach} side="french" pos={[m.x, m.y, m.z]} rotY={0} clip="Walk_Loop" t={gaitTime("Walk_Loop", walked)} seed={21} pose="pull" lean={LEAN} />
+      </group>
+      <LiveRope
+        nodes={[
+          [load[0], 0.45, load[2] + 0.5],
+          [m.x + 0.3, 0.9, m.z - 3.5],
+          () => shoulderTop(body.current, "r") ?? new THREE.Vector3(...toW(m, [-0.15, 1.53, -0.03])),
+          () => fistCentre(body.current, "r"),
+          () => fistCentre(body.current, "l"),
+          [m.x - 0.05, 0.05, m.z + 0.6],
+          [m.x - 0.2, 0.03, m.z + 1.4],
+        ]}
+        r={0.014}
+      />
+      <GoreChute pos={[load[0], 0, load[2]]} open={1} collapse={1} rotY={Math.PI} color="#D3C9AE" />
+      <Trooper side="french" pos={[47.6, 0, 20.5]} rotY={Math.PI + 0.5} clip="Idle_Loop" t={t} seed={13} customPose={lookUp} />
+      {DZ_DROPS.map((d, i) => {
+        const y = d.y0 - 5.5 * t;
+        const tl = d.y0 / 5.5; // landing time
+        if (!d.land) return y > 0.3 ? <GoreChute key={i} pos={[d.x + 0.9 * t, y, d.z + 0.3 * t]} open={1} swing={Math.sin(t * 1.3 + i) * 0.08} color={d.c} /> : null;
+        const c = sm((t - tl) / 1.1);
+        return <GoreChute key={i} pos={[d.x + 0.9 * Math.min(t, tl), Math.max(0, y), d.z + 0.3 * Math.min(t, tl)]} open={1} collapse={c} swing={t < tl ? Math.sin(t * 1.3 + i) * 0.08 : 0} color={d.c} />;
       })}
-    </group>
+    </AirfieldA>
   );
 };
 export const ShotTrenchChutes: React.FC<{ dur: number }> = ({ dur }) => {
-  const cam: CamKeys = { from: [38.25, -0.95, -89.2], to: [38.45, -0.93, -89.18], lookFrom: [58, 9.5, -88.3], lookTo: [58, 9.0, -88.3], fov: 62, sway: 0.25, focus: 5, aperture: 0.14 };
+  const cam: CamKeys = { from: DZ_CAM, to: add(DZ_CAM, [-0.35, 0.02, -0.25]), lookFrom: DZ_LOOK0, lookTo: DZ_LOOK1, fov: 42, sway: 0.25, focus: 11, aperture: 0.08 };
   return (
     <AbsoluteFill>
       <Stage
         look={lookClose({
           ...DAY,
-          sky: SKY_GREY_E,
+          sky: skyTex("#7C868E", "#A0A7AB", "#B2B7B8"),
           hdri: "battle3d/hdri/kloofendal_overcast_puresky_1k.hdr",
           envIntensity: 0.6,
-          fog: "#80868A",
-          fogDensity: 0.0022,
-          near: 0.12,
+          fog: "#949A9D",
+          fogDensity: 0.00045,
+          near: 0.15,
           far: 30000,
-          sun: { pos: [-40, 70, 25], color: "#D6D9DA", intensity: 0.8, shadow: 30, target: [40, 0, -88] },
-          hemi: { sky: "#C4CACD", ground: "#4A4C4E", intensity: 1.05 },
-          exposure: 1.6,
-          saturation: 0.7,
-          focus: 3.2,
-          aperture: 0.18,
+          sun: { pos: [-40, 90, 30], color: "#D8DCDE", intensity: 0.75, shadow: 80, target: [45, 0, 0] },
+          hemi: { sky: "#C8CED2", ground: "#4E5254", intensity: 1.15 },
+          exposure: 0.92,
+          saturation: 0.72,
+          inkFade: [30, 400],
         })}
         cam={cam}
         dur={dur}
-        shake={(f) => TRENCH_HITS.reduce((k, h) => (f / 30 >= h ? Math.max(k, 0.06 * Math.exp(-(f / 30 - h) * 4)) : k), 0)}
       >
-        <TrenchSetA t0={0} />
-        <ChuteHaul />
+        <DropScene />
       </Stage>
     </AbsoluteFill>
   );
