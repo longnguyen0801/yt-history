@@ -235,3 +235,22 @@ Repeats (second and later uses of the same design): NineSeat 1, Offer 1, Countdo
 10. Sunset light at 19:40 on 8 May 1954 (Switzerland had no summer time then): add source row L1 (timeanddate or an NOAA calculation)
     before drawing, or use flat evening light?
 11. Should the Route 19 locator map (S35, not in the brief) stay? It is the only place the direction "toward Pleiku" is drawn.
+
+## 7. Plan v2 · owner decisions (4/12/2026, in this session)
+Owner answered: download all approved files (ETH, Bundesarchiv I4/I5, Van de Poll, Copernicus DEM); **no Hồ Chí Minh 1957 photo**;
+**cut maps, add 3D** to reach ≥ 90% photo/3D background; **approve 3D coast shots**. Changes to the table above:
+- **S12** (Laos/Cambodia locator, 60.4–66.0) → **3D GenevaRoom H**: the DRV request seen as the room (empty delegation benches, two blank
+  "observer" chairs pulled back from the table; afternoon); text "LAOS · CAMBODIA · resistance movements invited?" is NOT printed — only
+  small lower-third names "Pathet Lao · Khmer Issarak" at 61.3–64.8 (names = sourced, N3).
+- **S35** (Route 19 locator) → dropped; **R19-3/R19-4 lengthen** (S34 216.0–221.4, new **R19-5** 221.4–225.6: the column's lead vehicles
+  turning back west on the road, seen from the slope, typewriter "→ PLEIKU" strip NOT printed; the direction is in the picture), S36 unchanged.
+- **S38** (split with Hồ 1957) → **name stack card over 3D GenevaRoom E plate (night)**: "LIUZHOU · 3–5 JULY" / "Zhou Enlai" /
+  "Hồ Chí Minh (Hoh Chee Min)" (same size, no faces). S37 map stays 228.9–233.6.
+- **S39** → 239.1–245.6 **3D CoastLine T-16** (DEM p16_hi: Đà Nẵng bay, Hải Vân, coast south of Đà Nẵng; the gold 13th/18th are not
+  in frame; label "3D terrain · line schematic · not to scale"), then **S39b** 245.6–248.5 the line map (3 lines, the 16th draws red at 246.4).
+- **S28** ends at 186.75 (cut to S29 on "The French were holding out…").
+- Map time ≈ 25 s (7.6%) → photo/3D background ≈ 90%.
+- No NARA 541967 (yellow, unverified): S47 Dulles card holds 308.3–315.8, then **S48** = 3D GenevaRoom I (dawn, windows, cleaners' trolley
+  absent — no people; papers squared on the table) with typewriter "4 APRIL 1954" NOT printed; plain room shot, line "American intervention
+  was discussed … It never came".
+- CountdownCard: built in Part 2 (`remotion/src/components/cards/CountdownCard.tsx`), API sent to Part 3.
