@@ -6,7 +6,7 @@ import { Sequence, staticFile } from "remotion";
 import { Audio } from "@remotion/media";
 import { SEGS } from "./timeline";
 
-const A = (f: string) => staticFile(`battle3d/audio/${f}`);
+const A = (f: string) => staticFile(`episodes/b03-geneva-1954/sfx/${f}`); // stereo + low layer, scripts/b03_p1_sfx.sh
 const FPS = 30;
 
 /** 0..1: how much the voice is speaking at second s (soft edges 0.25 s) */
