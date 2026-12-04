@@ -292,7 +292,7 @@ const Labels: React.FC<{ f: CoastField; cfg: CoastShotCfg; cam: CamKeys; dur: nu
               <line x1={q.x} y1={q.y - 6} x2={q.x + dx} y2={q.y - dy + 6} stroke="rgba(242,232,213,0.85)" strokeWidth={1.6} />
               <circle cx={q.x} cy={q.y} r={6} fill="rgba(242,232,213,0.95)" stroke="rgba(30,27,24,0.9)" strokeWidth={2} />
             </svg>
-            <div style={{ ...TXT, left: q.x + dx, top: q.y - dy - 34, transform: tx, fontSize: 30, fontWeight: 600 }}>{pin.text}</div>
+            <div style={{ ...TXT, left: q.x + dx, top: q.y - dy - 34, transform: tx, fontSize: 32, fontWeight: 600, background: "rgba(14,12,10,0.55)", padding: "2px 10px", borderRadius: 3 }}>{pin.text}</div>
           </React.Fragment>
         );
       })}

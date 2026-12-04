@@ -219,7 +219,7 @@ export const OfferCards: React.FC<{
             <div key={i} style={{ position: "absolute", left: xs[i] - CW / 2, top: 540 - CH / 2, width: CW, height: CH, opacity: lit,
               background: "rgba(242,232,213,0.92)", borderRadius: 6, boxShadow: "0 18px 50px rgba(0,0,0,0.45)", padding: "40px 38px", boxSizing: "border-box",
               display: "flex", flexDirection: "column" }}>
-              <div style={{ fontFamily: fonts.typewriter, fontSize: 34, letterSpacing: 3, color: palette.ink, minHeight: 90 }}>{c.head.slice(0, nh)}</div>
+              <div style={{ fontFamily: fonts.typewriter, fontSize: c.head.length > 18 ? 27 : 34, letterSpacing: c.head.length > 18 ? 1.5 : 3, color: palette.ink, minHeight: 90, whiteSpace: "nowrap" }}>{c.head.slice(0, nh)}</div>
               <div style={{ height: 2, background: palette.ink, opacity: 0.3, margin: "10px 0 30px" }} />
               {c.big ? <div style={{ fontFamily: fonts.typewriter, fontSize: 72, letterSpacing: 5, color: palette.ink, opacity: vis(s, c.bigAt ?? 0) }}>{c.big}</div> : null}
               {c.phrase ? (

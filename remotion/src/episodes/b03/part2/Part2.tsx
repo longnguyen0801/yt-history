@@ -67,12 +67,12 @@ const SHOTS: Shot[] = [
   { id: "S07", a: 30.1, b: 34.3, design: "photo:gva178", r: (d) => (
     <Photo dur={d} src={IMG.gva178} move={{ x0: -14, y0: 6, z0: 1.45, x1: -16, y1: 7, z1: 1.55 }}><NameTag name="John Foster Dulles" role="U.S. Secretary of State" at={2.3} until={3.9} /></Photo>
   ) },
-  { id: "S08", a: 34.3, b: 40.4, design: "datecard", r: (d) => <DateCard dur={d} plate={<PhotoPlate src={IMG.gva179} />} big="3 MAY" bigAt={0.5} sub="8 MAY · INDOCHINA TALKS OPEN" subAt={2.4} /> },
+  { id: "S08", a: 34.3, b: 40.4, design: "datecard", r: (d) => <DateCard dur={d} plate={<S3D.RoomI dur={d} label={false} />} big="3 MAY" bigAt={0.5} sub="8 MAY · INDOCHINA TALKS OPEN" subAt={2.4} /> },
   { id: "S09a", a: 40.4, b: 45.6, design: "photo:jardinUno", r: (d) => (
     <Photo dur={d} src={IMG.jardinUno} move={{ y0: 1, y1: -1, z0: 1.06, z1: 1.1 }}><NameTag name="Walter Bedell Smith" role="Under Secretary of State" at={1.9} until={4.8} /></Photo>
   ) },
   { id: "S09b", a: 45.6, b: 50.1, design: "photo:cornavinUno", r: (d) => (
-    <Photo dur={d} src={IMG.cornavinUno} move={{ z0: 1.1, z1: 1.02 }}><TypeStrip text="20 JUNE - 17 JULY" at={0.4} until={4.1} /></Photo>
+    <Photo dur={d} src={IMG.cornavinUno} move={{ z0: 1.1, z1: 1.02 }} />
   ) },
   { id: "S10", a: 50.1, b: 56.7, design: "3d:RoomA", r: (d) => (<><S3D.RoomA dur={d} /><TypeStrip text="8 MAY · 16:35" at={0.9} until={4.4} y={120} /></>) },
   { id: "S11", a: 56.7, b: 60.4, design: "3d:RoomB", r: (d) => <S3D.RoomB dur={d} /> },
@@ -87,20 +87,20 @@ const SHOTS: Shot[] = [
   { id: "S17", a: 89.2, b: 120.4, design: "offers#2", r: (d) => (
     <OfferCards dur={d} plate={<PhotoPlate src={IMG.cornavin} />} typeAt={-5}
       cam={[{ t: 0, focus: 0 }, { t: 3.8, focus: 1 }, { t: 13.8, focus: "wide" }, { t: 19.8, focus: 2 }, { t: 27.2, focus: "wide" }]}
-      cards={withTimes(OFFERS, [{ litAt: -1, phraseAt: -1 }, { litAt: 2.6, bigAt: 4.2, phraseAt: 11.5 }, { litAt: 14.2, phraseAt: 22.3 }]).map((c, i) =>
+      cards={withTimes(OFFERS, [{ litAt: -1, phraseAt: -1 }, { litAt: 2.6, phraseAt: 4.6 }, { litAt: 14.2, phraseAt: 22.3 }]).map((c, i) =>
         i === 2 ? c : c)} />
   ) },
-  { id: "S18", a: 120.4, b: 123.2, design: "linemap:empty", r: (d) => <LineMap dur={d} cam={CAM_VIETNAM} empty push={0.03} /> },
+  { id: "S18", a: 120.4, b: 123.2, design: "linemap:empty", r: (d) => <LineMap dur={d} cam={CAM_VIETNAM} empty push={0.03} legend={[{ kind: "faint", text: "No line proposed yet (May 1954)" }]} /> },
   { id: "S19", a: 123.2, b: 127.0, design: "europe", r: (d) => <EuropeLocator dur={d} cam={{ lon: 4.2, lat: 47.6, span: 15 }} red="paris" grey={["geneva", "bern"]} date="PARIS · 12 JUNE" /> },
   { id: "S20", a: 127.0, b: 130.8, design: "photo:concierge", r: (d) => <Photo dur={d} src={IMG.concierge} move={{ z0: 1.04, z1: 1.1 }} caption="Paris, 1954" capAt={[0.3, 3.4]} /> },
   { id: "S21", a: 130.8, b: 133.3, design: "photo:bourbon", r: (d) => (
     <Photo dur={d} src={IMG.bourbon} bright={1.3} move={{ x0: 4, y0: 24, z0: 1.7, x1: 2, y1: 24, z1: 1.74 }} caption="Palais Bourbon (National Assembly), Paris · photographed 1935" capAt={[0.3, 2.2]} />
   ) },
   { id: "S21b", a: 133.3, b: 140.0, design: "namestack:mf", r: (d) => (
-    <NameStack dur={d} plate={<PhotoPlate src={IMG.bourbon} />} head="PARIS · 17 JUNE" rows={[{ name: "Pierre Mendès France", role: "asks the National Assembly for its confidence", at: 0.3 }]} />
+    <NameStack dur={d} plate={<EuropeLocator dur={d} cam={{ lon: 2.4, lat: 48.6, span: 6 }} red="paris" grey={[]} date="" redAt={99} />} head="PARIS · 17 JUNE" rows={[{ name: "Pierre Mendès France", role: "asks the National Assembly for its confidence", at: 0.3 }]} />
   ) },
   { id: "S22", a: 140.0, b: 149.4, design: "countdown", r: (d) => <CountdownCard dur={d} variant="cream" today="17 JUNE" ringAt={6.3} plate={<PhotoPlate src={IMG.post} />} /> },
-  { id: "S23", a: 149.4, b: 155.6, design: "photo:gva173", r: (d) => <Photo dur={d} src={IMG.gva173} move={{ x0: 16, y0: -14, z0: 1.5, x1: 13, y1: -14, z1: 1.5 }} /> },
+  { id: "S23", a: 149.4, b: 155.6, design: "photo:gva173", r: (d) => <Photo dur={d} src={IMG.bellevue} move={{ x0: -4, x1: 4, z0: 1.12, z1: 1.12 }} /> },
   { id: "S24", a: 155.6, b: 163.4, design: "namestack", r: (d) => (
     <NameStack dur={d} plate={<S3D.RoomG dur={d} label={false} />} head="STATE OF VIETNAM · FROM 16 JUNE"
       rows={[{ name: "Trần Văn Đỗ (Chun Van Doh)", role: "foreign minister, head of delegation", at: 0.6 }, { name: "Ngô Đình Diệm (No Ding Zee-em)", role: "named prime minister", at: 4.8 }]} />
@@ -121,9 +121,9 @@ const SHOTS: Shot[] = [
   { id: "S30", a: 193.64, b: 199.9, design: "3d:CoastT13", r: (d) => <S3D.CoastT13 dur={d} /> },
   { id: "S31", a: 199.9, b: 208.16, design: "linemap:bar", r: (d) => (
     <LineMap dur={d} cam={[{ t: 0, ...CAM_CENTRAL, span: 12.5 }, { t: 6, ...CAM_CENTRAL }]} push={0} date="END OF JUNE 1954"
-      lines={[{ lat: 18, t0: -2, tone: "ink", label: "18°N" }, { lat: 13, t0: -2, tone: "ink", label: "13°N" }]}
+      lines={[{ lat: 18, t0: -2, tone: "gold", label: "18°N" }, { lat: 13, t0: -2, tone: "gold", label: "13°N" }]}
       coastPins={[{ at: PLACES.deoNgang, text: "Ngang pass", t0: 0.2 }, { at: PLACES.tuyHoa, text: "Tuy Hòa", t0: 0.2 }]}
-      measure={{ t0: 1.1, text: "our calculation" }} />
+      measure={{ t0: 1.1, text: "our calculation" }} legend={[{ kind: "line", text: "Lines on the table, end of June (U.S. records)", tone: "gold" }]} />
   ) },
   { id: "S32", a: 208.16, b: 213.0, design: "3d:R19Wide", r: (d) => <S3D.R19Wide dur={d} /> },
   { id: "S33", a: 213.0, b: 216.0, design: "3d:R19Side", r: (d) => (<><S3D.R19Side dur={d} /><TypeStrip text="24 JUNE 1954" at={0.3} until={2.7} y={120} /></>) },
@@ -131,28 +131,28 @@ const SHOTS: Shot[] = [
   { id: "S35", a: 221.4, b: 225.6, design: "3d:R19Turn", r: (d) => <S3D.R19Turn dur={d} /> },
   { id: "S36", a: 225.6, b: 228.91, design: "3d:R19Ambush", r: (d) => (<><S3D.R19Ambush dur={d} /><NameTag name="Đắk Pơ (Dak Puh)" at={0.8} until={3.0} /></>) },
   { id: "S37", a: 228.91, b: 233.6, design: "map:liuzhou", r: (d) => (
-    <WarRoomMap dur={d} cam={{ lon: 107.2, lat: 21.6, span: 11 }} push={0.05} fadeIn={1} airfields={false} rail={false} towns={["hanoi"]}
+    <WarRoomMap dur={d} cam={{ lon: 108.4, lat: 20.6, span: 22 }} push={0.04} fadeIn={1} airfields={false} rail={false} towns={["hanoi"]}
       hide={["NORTH VIETNAM", "SOUTH VIETNAM"]} highlight={{ at: [109.41, 24.33], label: "Liuzhou", t0: 0.4, big: true }}
-      labels={[{ at: [105.3, 20.4], text: "VIETNAM", caps: true, size: 28, tone: "faint" }]} date="3-5 JULY 1954" />
+      labels={[{ at: [105.3, 19.6], text: "VIETNAM", caps: true, size: 28, tone: "faint" }, { at: [114.2, 18.6], text: "East Sea", italic: true, size: 30, tone: "faint", font: "title" }]} legend={[{ kind: "red", text: "Meeting place, 3–5 July 1954" }]} date="3-5 JULY 1954" />
   ) },
   { id: "S38", a: 233.6, b: 239.1, design: "namestack#2", r: (d) => (
     <NameStack dur={d} plate={<S3D.RoomE dur={d} label={false} />} head="LIUZHOU · 3-5 JULY" rows={[{ name: "Zhou Enlai", at: 0.4 }, { name: "Hồ Chí Minh", role: "and the Vietnamese leadership", at: 0.4 }]} />
   ) },
   { id: "S39", a: 239.1, b: 245.6, design: "3d:CoastT16", r: (d) => <S3D.CoastT16 dur={d} /> },
   { id: "S39b", a: 245.6, b: 248.54, design: "linemap:16", r: (d) => (
-    <LineMap dur={d} cam={{ lon: 107.6, lat: 15.7, span: 9 }} push={0.04}
-      lines={[{ lat: 18, t0: -2, tone: "ink", label: "18°N" }, { lat: 13, t0: -2, tone: "ink", label: "13°N" }, { lat: 16, t0: 0.8, t1: 2.0, tone: "red", label: "16°N" }]} />
+    <LineMap dur={d} cam={{ ...CAM_CENTRAL, lat: 15.6 }} push={0.04} legend={[{ kind: "line", text: "Lines on the table, end of June (U.S. records)", tone: "gold" }, { kind: "red", text: "16th parallel (Vietnamese records, per Asselin)" }]}
+      lines={[{ lat: 18, t0: -2, tone: "gold", label: "18°N" }, { lat: 13, t0: -2, tone: "gold", label: "13°N" }, { lat: 16, t0: 0.8, t1: 2.0, tone: "red", label: "16°N" }]} />
   ) },
   // China section: three equal cards, exact labels; each close-up 9.5 s; the four wides use four camera positions
   { id: "S40", a: 248.54, b: 252.84, design: "accounts", r: (d) => <ThreeAccounts dur={d} plate={<S3D.RoomF dur={d} label={false} />} litAt={[0.4, 0.4, 0.4]} view={{ mode: "wide", angle: "straight" }} /> },
-  { id: "S41", a: 252.84, b: 262.3, design: "accounts:c1", r: (d) => <ThreeAccounts dur={d} plate={<S3D.RoomF dur={d} label={false} />} litAt={[0, 0, 0]} view={{ mode: "close", i: 0 }} /> },
-  { id: "S42", a: 262.3, b: 267.99, design: "accounts:w1", r: (d) => <ThreeAccounts dur={d} plate={<S3D.RoomF dur={d} label={false} />} litAt={[0, 99, 99]} view={{ mode: "wide", angle: "left" }} /> },
-  { id: "S43", a: 267.99, b: 277.5, design: "accounts:c2", r: (d) => <ThreeAccounts dur={d} plate={<S3D.RoomF dur={d} label={false} />} litAt={[0, 0, 0]} view={{ mode: "close", i: 1 }} /> },
-  { id: "S44", a: 277.5, b: 289.0, design: "accounts:w2", r: (d) => <ThreeAccounts dur={d} plate={<S3D.RoomF dur={d} label={false} />} litAt={[0, 0, 4.0]} view={{ mode: "wide", angle: "right" }} /> },
-  { id: "S45", a: 289.0, b: 298.5, design: "accounts:c3", r: (d) => <ThreeAccounts dur={d} plate={<S3D.RoomF dur={d} label={false} />} litAt={[0, 0, 0]} view={{ mode: "close", i: 2 }} /> },
-  { id: "S46", a: 298.5, b: 308.4, design: "accounts:w3", r: (d) => <ThreeAccounts dur={d} plate={<S3D.RoomF dur={d} label={false} />} litAt={[0, 0, 0]} view={{ mode: "wide", angle: "high" }} /> },
+  { id: "S41", a: 252.84, b: 262.3, design: "accounts:c1", r: (d) => <ThreeAccounts dur={d} plate={<S3D.RoomE dur={d} label={false} />} litAt={[0, 0, 0]} view={{ mode: "close", i: 0 }} /> },
+  { id: "S42", a: 262.3, b: 267.99, design: "accounts:w1", r: (d) => <ThreeAccounts dur={d} plate={<S3D.RoomA2 dur={d} label={false} />} litAt={[0, 99, 99]} view={{ mode: "wide", angle: "left" }} /> },
+  { id: "S43", a: 267.99, b: 277.5, design: "accounts:c2", r: (d) => <ThreeAccounts dur={d} plate={<S3D.RoomG dur={d} label={false} />} litAt={[0, 0, 0]} view={{ mode: "close", i: 1 }} /> },
+  { id: "S44", a: 277.5, b: 289.0, design: "accounts:w2", r: (d) => <ThreeAccounts dur={d} plate={<S3D.RoomH dur={d} label={false} />} litAt={[0, 0, 4.0]} view={{ mode: "wide", angle: "right" }} /> },
+  { id: "S45", a: 289.0, b: 298.5, design: "accounts:c3", r: (d) => <ThreeAccounts dur={d} plate={<S3D.RoomB dur={d} label={false} />} litAt={[0, 0, 0]} view={{ mode: "close", i: 2 }} /> },
+  { id: "S46", a: 298.5, b: 308.4, design: "accounts:w3", r: (d) => <ThreeAccounts dur={d} plate={<S3D.RoomA dur={d} label={false} />} litAt={[0, 0, 0]} view={{ mode: "wide", angle: "high" }} /> },
   { id: "S47", a: 308.4, b: 315.8, design: "quote:dulles", r: (d) => (
-    <QuoteCard dur={d} plate={<PhotoPlate src={IMG.bellevue} />} head="29 MARCH 1954 · NEW YORK" headAt={0.3} phrase="“should be met by united action”" phraseAt={1.8}
+    <QuoteCard dur={d} plate={<S3D.RoomC dur={d} label={false} />} head="29 MARCH 1954 · NEW YORK" headAt={0.3} phrase="“should be met by united action”" phraseAt={1.8}
       source="John Foster Dulles, “The Threat of a Red Asia”, Overseas Press Club, New York · Department of State Bulletin, 12 April 1954" />
   ) },
   { id: "S48", a: 315.8, b: 320.87, design: "3d:RoomI", r: (d) => <S3D.RoomI dur={d} /> },

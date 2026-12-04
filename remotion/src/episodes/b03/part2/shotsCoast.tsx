@@ -44,10 +44,10 @@ export const T13: CoastShotCfg = {
   exposure: 0.57,
   saturation: 0.88,
   sea: { coastAt: [109.3816, 13.0], seaward: 55, swell: [-0.82, 0.57], deep: "#255563", shallow: "#4F8D88", lum: 1.0, sheen: 0.7 },
-  line: { lat: 13.0, lonWest: 109.185 },
+  line: { lat: 13.0, lonWest: 109.185, widthPx: 8 },
   lineLabel: { text: "13°N", lon: 109.315 },
   pins: [{ text: "Tuy Hòa (Twee Hwah)", lon: 109.31, lat: 13.052, dy: 60, align: "center" }],
-  cam: { from: [109.445, 12.962, 950], to: [109.441, 12.968, 900], lookFrom: [109.35, 13.04, 0], lookTo: [109.348, 13.043, 0], fov: 40 },
+  cam: { from: [109.42, 12.975, 620], to: [109.414, 12.982, 580], lookFrom: [109.33, 13.035, 0], lookTo: [109.328, 13.038, 0], fov: 40 },
   bed: { box: [109.18, 13.04, 109.335, 13.13], drop: 1.6, maxE: 10 },
 };
 

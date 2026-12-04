@@ -129,7 +129,7 @@ export const LineMap: React.FC<{
               ? (() => {
                   const k = interpolate(s, [measure.t0, measure.t0 + 1.4], [0, 1], { ...CL, easing: Easing.out(Easing.cubic) });
                   if (k <= 0) return null;
-                  const lon = 110.35;
+                  const lon = 110.9;
                   const [x, yTop] = P([lon, 18]);
                   const [, yBot] = P([lon, 13]);
                   const yb = yTop + (yBot - yTop) * k;
