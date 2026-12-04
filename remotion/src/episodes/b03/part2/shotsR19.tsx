@@ -280,7 +280,7 @@ const SlopeSet: React.FC<{ dur: number }> = ({ dur }) => {
     const p = r.road.at(r.road.sAt(SLOPE_ROAD[0], SLOPE_ROAD[2]));
     return p;
   }, [r]);
-  const CUT = 80;
+  const CUT = 0; // QA r2: far angle dropped (empty-handed figures); the whole shot is the MG-team angle
   const pose = useMemo(() => {
     const [d, lat] = [L.d, L.lat];
     // A: behind and above the line, over their hats to the road and the passing column (R16: the target in frame), 2.7 s
@@ -375,7 +375,7 @@ const SLOPE_RINGS: Ring[] = [
 export const R19Slope: React.FC<{ dur: number }> = ({ dur }) => {
   const t = useClock(R19_WIN.slope[0]);
   const f = useCurrentFrame();
-  const close = f >= 80;
+  const close = f >= 0;
   return (
     <Day
       dur={dur}
