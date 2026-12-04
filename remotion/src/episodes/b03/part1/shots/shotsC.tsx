@@ -31,9 +31,10 @@ const hlRushers = (t: number): Rusher[] =>
     return { x, z: z0 - t * v, i, v };
   });
 const HL_DEF: Defender[] = [
-  { x: -2.4, z: -28.8, seed: 70, every: 1.3 },
-  { x: 0, z: -28.8, seed: 72, every: 1.45 },
-  { x: 2.4, z: -28.8, seed: 74, every: 1.25 },
+  // (QA r2, R16) pitched forward so their rifles point down the slope at the attackers
+  { x: -2.4, z: -28.8, seed: 70, every: 1.3, pitch: 0.3 },
+  { x: 0, z: -28.8, seed: 72, every: 1.45, pitch: 0.3 },
+  { x: 2.4, z: -28.8, seed: 74, every: 1.25, pitch: 0.3 },
 ];
 const HL_FLARES: (FlareOpts & { t0: number })[] = [
   { at: [-6, 59.5, -27.4], t0: -8, seed: 4, drift: [1.3, 0, 0.4] },
@@ -43,9 +44,9 @@ const HL_FLARES: (FlareOpts & { t0: number })[] = [
   { at: [-36, 30, 30], t0: -6, seed: 8, drift: [1.0, 0, 0.3] },
 ];
 const HL_BLASTS = [
-  { at: HL_T0 + 0.5, x: -8, z: -38, size: 1.0 },
-  { at: HL_T0 + 1.6, x: 8, z: -40, size: 1.1 },
-  { at: HL_T0 + 2.5, x: 12, z: -38, size: 0.9 },
+  // (QA r2) every burst ≥ 15 m from any man, behind the position (none falls in the close cut's view)
+  { at: HL_T0 + 0.5, x: -18, z: -44, size: 1.0 },
+  { at: HL_T0 + 1.6, x: 21, z: -46, size: 1.1 },
 ];
 const HL_CAM: CamKeys = {
   from: onSlope(-25.4, 15.2, 1.2, HL_BANK),
@@ -58,7 +59,7 @@ const HL_CAM: CamKeys = {
   aperture: 0.1,
   // (QA r2) cut at 1.8 s to the strongpoint seen from 10 m down the slope: sandbag ring and the riflemen firing over it,
   // silhouetted against the flare-lit sky (new: the prototype's close camera stood in front of a defender's face)
-  cuts: [{ at: 54, cam: { from: onSlope(-4.2, -24.6, 0.6), to: onSlope(-4.0, -25.0, 0.62), lookFrom: [0.2, TOP_Y + 1.5, -29.5], lookTo: [0.1, TOP_Y + 1.6, -29.5], fov: 36, sway: 0.25, focus: 8, aperture: 0.14 } }],
+  cuts: [{ at: 54, cam: { from: onSlope(-4.2, -24.6, 0.6), to: onSlope(-4.0, -25.0, 0.62), lookFrom: [0.2, TOP_Y + 1.0, -29.5], lookTo: [0.1, TOP_Y + 1.1, -29.5], fov: 38, sway: 0.25, focus: 8, aperture: 0.14 } }],
 };
 const HL_CAMS: V3[] = [HL_CAM.from, HL_CAM.to, onSlope(-4.2, -24.6, 0.6), onSlope(-4.0, -25.0, 0.62)];
 const HL_SPAN: [number, number] = [HL_T0 - 0.5, HL_T0 + 96 / 30 + 0.2];
@@ -70,7 +71,7 @@ export const ShotHimLamNight: React.FC<{ dur: number }> = ({ dur }) => {
   const t = HL_T0 + f / 30;
   const shake = (fr: number) => HL_BLASTS.reduce((k, b) => (HL_T0 + fr / 30 >= b.at ? Math.max(k, 0.06 * b.size * Math.exp(-(HL_T0 + fr / 30 - b.at) * 5)) : k), 0);
   return (
-    <AbsoluteFill>
+    <AbsoluteFill style={{ filter: "brightness(1.12)" }}>
       <Stage look={lookNightC({ focus: 14, exposure: 3.5, hemi: { sky: "#4A5A78", ground: "#101318", intensity: 0.45 } })} cam={HL_CAM} dur={dur} shake={shake}>
         <SlopeFight t={t} variant="himlam" night flares={HL_FLARES} rushers={hlRushers} defenders={HL_DEF} blasts={HL_BLASTS} cams={HL_CAMS} bank={HL_BANK} span={HL_SPAN} tracer={HL_TRACER} flareGlow={0.35} flarePower={0.45} fg={HL_FG} />
       </Stage>
@@ -294,6 +295,7 @@ const nightA1 = lookNightC({
   inkFade: [300, 3000],
 });
 // crest fires left by the blast (dying): small, warm, never flashing (round 1: kept small; the column is earth, not fire)
+const NO_FLARES: (FlareOpts & { t: number; power: number })[] = [];
 const CREST_FIRES: [number, number, number][] = [
   [-26, 10, 1.6],
   [18, -12, 1.3],
@@ -348,13 +350,11 @@ export const ShotA1Column: React.FC<{ dur: number }> = ({ dur }) => {
     return { from: [cx, H(cx, cz) + 2.0, cz], to: [cx + 5, H(cx + 5, cz - 3) + 2.0, cz - 3], lookFrom: [top[0], top[1] + 34, top[2]], lookTo: [top[0], top[1] + 32, top[2]], fov: 32, sway: 0.12, focus: 290, aperture: 0.03 };
   }, [H, top]);
   const t = f / 30;
-  const flares = [
-    { at: [top[0] + 200, top[1] + 120, top[2] - 140] as V3, burn: 30, fall: 2.2, seed: 5, drift: [1.2, 0, 0.5] as V3, t: 8 + t, power: 60000 },
-    { at: [top[0] - 170, top[1] + 110, top[2] + 210] as V3, burn: 30, fall: 2.2, seed: 7, drift: [1.0, 0, 0.4] as V3, t: 14 + t, power: 9000 },
-  ];
+  // (QA r2) the same night as #40: no flare (the one in #40 burnt out before the charge); light = night skyglow + crest fires
+  const flares = NO_FLARES;
   return (
     <AbsoluteFill style={{ filter: "brightness(1.18)" }}>
-      <Stage look={{ ...nightA1, exposure: 4.2 }} cam={cam} dur={dur}>
+      <Stage look={nightA1} cam={cam} dur={dur}>
         <A1Scene tm={166.0 - 165.18 + t} flares={flares} light={1.3} />
       </Stage>
     </AbsoluteFill>
@@ -380,7 +380,7 @@ export const ShotBunkerMay7: React.FC<{ dur: number }> = ({ dur }) => {
           fogDensity: 0.004,
           sun: { pos: [-40, 9, 60], color: "#FF9E64", intensity: 1.8 * fade, shadow: 12, target: [0, 1, -1] },
           hemi: { sky: "#8C90A0", ground: "#3A3028", intensity: 0.8 * fade },
-          exposure: 1.25,
+          exposure: 1.05,
           focus: 4.5,
           aperture: 0.12,
           inkFade: [8, 60],

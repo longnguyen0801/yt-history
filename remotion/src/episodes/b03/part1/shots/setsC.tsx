@@ -11,7 +11,7 @@ import { Look, V3 } from "../../../../components/battle3d/Stage";
 import { fbm, rng, smooth, pspTex, shade } from "../../../../components/battle3d/tex";
 import { SpriteCloud, SpriteLightContext, Particle } from "../../../../components/battle3d/sprites";
 import { FlareOpts, flareLevel, flarePos, flaresLevel, RainRipples } from "../../../../components/battle3d/weather";
-import { Blast, Blaze, SmokeColumn, Tracer } from "../../../../components/battle3d/fx";
+import { Blaze, SmokeColumn, Tracer } from "../../../../components/battle3d/fx";
 import { InstancedGlb, DemTerrain } from "../../../../components/battle3d/dem";
 import { SplatGround } from "../../../../components/battle3d/ground";
 import { Trooper, gaitTime, shotTimes, trooperGun } from "../../../../components/battle3d/troops";
@@ -37,6 +37,8 @@ const EAST_WALL: { a: [number, number]; b: [number, number] }[] = [
   { a: [0.7, EAST_WALL_Z], b: [5.5, EAST_WALL_Z] },
 ];
 const NO_MIST: number[] = [];
+// (QA r2) no tracer rounds in any shot: tracer ammunition for the MAS-36 has no source row (R9); muzzle flashes stay
+const NO_ROUNDS: unknown[] = [];
 const KN_G = { size: [240, 240] as [number, number], c: [0, 0] as [number, number], segH: [300, 300] as [number, number], segS: [220, 220] as [number, number] };
 const sm = (x: number) => {
   const k = Math.min(1, Math.max(0, x));
@@ -359,13 +361,13 @@ export const SlopeFight: React.FC<{
       {firers.map((f) => (
         <Trooper key={"f" + f.seed} side="pavn" pos={[f.x, assaultH(f.x, f.z), f.z]} rotY={Math.PI} clip="Idle_Loop" t={t} seed={f.seed} pose="aim" shootEvery={lineBlocked(f, ru) ? undefined : 1.3} />
       ))}
-      {(variant === "east" ? [] : rounds).map((tr, i) => (
+      {(NO_ROUNDS as typeof rounds).map((tr, i) => (
         <Tracer key={i} a={tr.a} b={tr.b} t={t - tr.t0} color={tr.c} width={tracer[0]} len={tracer[1]} speed={200} />
       ))}
       <SmokeColumn at={[-60, assaultH(-60, -80), -80]} t={t} height={45} width={16} seed={4} />
       <SmokeColumn at={[45, assaultH(45, -95), -95]} t={t} height={38} width={13} seed={5} dark={0.7} />
       {blasts.map((b, i) => (
-        <Blast key={i} at={[b.x, assaultH(b.x, b.z), b.z]} t={t - b.at} size={b.size * 1.3} seed={100 + i} dirt="#7A6448" light={night ? 0.25 : 0.6} />
+        <BlastSoft key={i} at={[b.x, assaultH(b.x, b.z), b.z]} t={t - b.at} size={b.size * 1.3} seed={100 + i} dirt="#7A6448" light={night ? 0.25 : 0.6} />
       ))}
       {flares.map((f, i) => (
         <FlareC key={i} {...f} t={t - f.t0} power={(i === 2 ? 2300 : 1900) * flarePower} shadow={i === 0} glowK={flareGlow} />
@@ -382,7 +384,7 @@ export const SlopeFight: React.FC<{
 };
 
 /** sandbag wall from a to b: soft pillow-shaped hessian bags (copy of sets3d4 BagWall, not exported there) */
-export const BagWall: React.FC<{ a: [number, number]; b: [number, number]; courses: number; seed: number; color?: string; y0?: number }> = ({ a, b, courses, seed, color = "#B09C74", y0 = 0 }) => {
+export const BagWall: React.FC<{ a: [number, number]; b: [number, number]; courses: number; seed: number; color?: string; y0?: number; plain?: boolean }> = ({ a, b, courses, seed, color = "#B09C74", y0 = 0, plain = false }) => {
   const hes = useTexSet({ map: "battle3d/tex/hessian_230/diff_1k.jpg", normal: "battle3d/tex/hessian_230/nor_gl_1k.jpg" }, 1);
   const mesh = useMemo(() => {
     const r = rng(seed);
@@ -406,10 +408,11 @@ export const BagWall: React.FC<{ a: [number, number]; b: [number, number]; cours
         o.scale.set(0.95 + r() * 0.1, 0.9 + r() * 0.2, 0.95 + r() * 0.1);
         o.updateMatrix();
         mats.push(o.matrix.clone());
-        cols.push(shade(color, 0.8 + r() * 0.3));
+        cols.push(shade(color, plain ? 0.9 + r() * 0.15 : 0.8 + r() * 0.3));
       }
     // white material: the instance colour carries the hue (setColorAt multiplies)
-    const m = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ map: hes.map, normalMap: hes.normal ?? null, roughness: 1 }), mats.length);
+    // plain: no hessian weave map (read as 'woven cheese wheels' in close-ups, QA r2), only the normal map, faint
+    const m = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial(plain ? { normalMap: hes.normal ?? null, normalScale: new THREE.Vector2(0.35, 0.35), roughness: 1 } : { map: hes.map, normalMap: hes.normal ?? null, roughness: 1 }), mats.length);
     mats.forEach((mx, i) => {
       m.setMatrixAt(i, mx);
       m.setColorAt(i, cols[i]);
@@ -417,7 +420,7 @@ export const BagWall: React.FC<{ a: [number, number]; b: [number, number]; cours
     m.castShadow = true;
     m.receiveShadow = true;
     return m;
-  }, [a, b, courses, seed, color, y0, hes]);
+  }, [a, b, courses, seed, color, y0, hes, plain]);
   return <primitive object={mesh} />;
 };
 
@@ -438,6 +441,30 @@ const SAP_G = {
 const SAP_RIPPLES = [{ x0: -26, x1: 6.5 - 0.3, z0: -0.35, z1: 0.35, y: -1.6 + 0.04 }];
 const SAP_RING = ring(0, 0, 5, 16, 0);
 const SAP_RAIN_BOX: V3 = [22, 12, 22], SAP_RAIN_VEL: V3 = [1.2, -9, 0.4];
+const SAP_POOLS: [number, number, number, number, number][] = (() => {
+  const r = rng(61);
+  return Array.from({ length: 26 }).map(() => [-28 + r() * 33, (r() - 0.5) * 0.4, 0.4 + r() * 0.9, 0.18 + r() * 0.2, (r() - 0.5) * 0.4] as [number, number, number, number, number]);
+})();
+const SAP_CLODS = (() => {
+  const r = rng(62);
+  return Array.from({ length: 60 }).map(() => {
+    const side = r() < 0.5 ? -1 : 1;
+    return { p: [-30 + r() * 35, -1.6 + 0.04, side * (0.36 + r() * 0.1)] as V3, r: [r() * 3, r() * 3, r() * 3] as V3, s: [0.09 + r() * 0.12, 0.05 + r() * 0.07, 0.08 + r() * 0.1] as V3 };
+  });
+})();
+// the plate being passed down into the trench: from the kneeling man on the north lip to the man standing in the trench
+const SAP_PLATE_A: V3 = [-4.35, 0.46, 1.62], SAP_PLATE_B: V3 = [-1.85, -0.62, 0.05];
+const plateFrame = (() => {
+  const a = new THREE.Vector3(...SAP_PLATE_A), b = new THREE.Vector3(...SAP_PLATE_B);
+  const z = b.clone().sub(a).normalize();
+  const x = new THREE.Vector3(0, 1, 0).cross(z).normalize();
+  const y = z.clone().cross(x).normalize();
+  const q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z));
+  const mid = a.clone().add(b).multiplyScalar(0.5);
+  const at = (u: number, w: number) => mid.clone().addScaledVector(z, u).addScaledVector(x, w).addScaledVector(y, 0.012).toArray() as V3;
+  // palms on the top face: 0.25 m in from each end, either side of the centre line
+  return { q, mid: mid.toArray() as V3, aL: at(-1.3, 0.13), aR: at(-1.3, -0.13), bL: at(1.25, -0.13), bR: at(1.25, 0.13) };
+})();
 /** earth wall of the trench: a strip of quads from the lip down to the floor, roughened */
 /** a plane whose UVs are in units of `m` metres (texture repeat = 1 then tiles every m metres) */
 const metricPlane = (w: number, h: number, m: number) => {
@@ -455,7 +482,8 @@ const TrenchWall: React.FC<{ x0: number; x1: number; z: number; face: 1 | -1; se
       const x = p.getX(i) + (x0 + x1) / 2, y = p.getY(i) + SAP_FLOOR / 2;
       // slight batter (wider at the top) and lumps of cut earth
       const k = (y - SAP_FLOOR) / -SAP_FLOOR;
-      const lump = (fbm(x * 1.7, y * 2.3, seed) - 0.5) * 0.12 + (fbm(x * 5, y * 6, seed + 3) - 0.5) * 0.035;
+      // (QA r2) rough cut earth: big lumps and slumps, fine clods
+      const lump = (fbm(x * 0.6, y * 1.1, seed + 9) - 0.5) * 0.28 + (fbm(x * 1.7, y * 2.3, seed) - 0.5) * 0.16 + (fbm(x * 5, y * 6, seed + 3) - 0.5) * 0.05;
       p.setXYZ(i, x, y, (0.06 * k + lump) * -face);
     }
     // planar UVs in metres: the mud texture repeats every 2 m (was stretched over the 66 m wall)
@@ -545,8 +573,9 @@ export const SapSet: React.FC<{ t: number; cams: V3[] }> = ({ t, cams }) => {
   }, []);
   // men (bộ đội): one at the sap head on his knees, two moving down the trench (one crouched, toward the lens), one kneeling
   // on the strip at the edge of the cut with both hands on a plate he has prised up (hands on the plate, no tool: no source)
-  const walkD = Math.max(0, t * 0.7);
-  const kneelPlate: V3 = [-4.3, 0.06, 1.38];
+  const pA = useMemo(() => ({ l: React.createRef<THREE.Group>(), r: React.createRef<THREE.Group>() }), []);
+  const pB = useMemo(() => ({ l: React.createRef<THREE.Group>(), r: React.createRef<THREE.Group>() }), []);
+  const reachA = pA, reachB = pB;
   return (
     <group>
       <SplatGround fn={gfn} size={SAP_G.size} center={SAP_G.cN} segs={q.name === "high" ? SAP_G.segH : SAP_G.segS} tint={tint} splat={splat} tex={GTEX} texScale={1 / 3} />
@@ -576,10 +605,19 @@ export const SapSet: React.FC<{ t: number; cams: V3[] }> = ({ t, cams }) => {
         <PbrMat set={TEX.mud} repeat={1} color="#7E6650" />
       </mesh>
       {/* rain water standing in the bottom: matte dark sheet (A33: no glare), ripples */}
-      <mesh position={[(SAP_HEAD - 30) / 2, SAP_FLOOR + 0.03, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[SAP_HEAD + 30, lip * 1.7]} />
-        <meshStandardMaterial color="#4E463C" roughness={0.95} metalness={0} envMapIntensity={0.05} transparent opacity={0.88} depthWrite={false} polygonOffset polygonOffsetFactor={-2} />
-      </mesh>
+      {/* (QA r2) muddy floor: broken patches of standing water, not a continuous mirror; spoil clods along the foot of the walls */}
+      {SAP_POOLS.map((w, i) => (
+        <mesh key={"pool" + i} position={[w[0], SAP_FLOOR + 0.025, w[1]]} rotation={[-Math.PI / 2, 0, w[4]]} scale={[w[2], w[3], 1]}>
+          <circleGeometry args={[1, 18]} />
+          <meshStandardMaterial color="#2A2622" roughness={0.9} metalness={0} envMapIntensity={0} transparent opacity={0.75} depthWrite={false} polygonOffset polygonOffsetFactor={-2} />
+        </mesh>
+      ))}
+      {SAP_CLODS.map((c, i) => (
+        <mesh key={"cl" + i} position={c.p} rotation={c.r} scale={c.s} castShadow receiveShadow>
+          <dodecahedronGeometry args={[1, 1]} />
+          <PbrMat set={TEX.mud} repeat={0.3} color="#8A7258" />
+        </mesh>
+      ))}
       <RainRipples t={t} areas={SAP_RIPPLES} n={150} seed={3} size={0.7} />
       {/* French wire and a sandbag position far across the strip, half lost in the rain */}
       <Wire a={[24, -60]} b={[24, 60]} />
@@ -589,13 +627,20 @@ export const SapSet: React.FC<{ t: number; cams: V3[] }> = ({ t, cams }) => {
       <InstancedGlb file={M("grass_tuft")} points={grass} tint="#8E9468" />
       {/* the man at the sap head, on his knees at the face of the cut */}
       <Trooper side="pavn" pos={[SAP_HEAD - 0.85, SAP_FLOOR, 0.05]} rotY={Math.PI / 2} clip="Fixing_Kneeling" t={kneelT(t, 0.15)} seed={21} />
-      {/* walking back down the trench toward the lens (head below the lip, face to the lens) */}
-      <Trooper side="pavn" pos={[-4.6 - walkD, SAP_FLOOR, -0.06]} rotY={-Math.PI / 2} clip="Walk_Loop" t={gaitTime("Walk_Loop", walkD)} seed={22} />
+      {/* (QA r2) the walker is gone: he stood in the line of sight in front of the plate being passed (the action) */}
       {/* a second one crouched against the wall further back, waiting (the walker stops short of him: bug 47) */}
       <Trooper side="pavn" pos={[1.2, SAP_FLOOR, -0.22]} rotY={Math.PI / 2 - 0.3} clip="Crouch_Idle_Loop" t={t + 0.8} seed={23} />
-      {/* on the strip at the edge of the cut, on his knees, both hands on the plate he has lifted */}
-      <Trooper side="pavn" pos={[kneelPlate[0], 0.06, 2.2]} rotY={Math.PI} clip="Fixing_Kneeling" t={kneelT(t, 0.55)} seed={24} />
-      <Plate pos={kneelPlate} rot={[0.22, Math.PI / 2, 0]} />
+      {/* (QA r2) the action: kneeling on the lip, he passes a lifted plate down into the trench to the next man; both men's
+          palms are IK-pinned on the plate's top face (R1) */}
+      <Anchor ref={pA.l} pos={plateFrame.aL} />
+      <Anchor ref={pA.r} pos={plateFrame.aR} />
+      <Anchor ref={pB.l} pos={plateFrame.bL} />
+      <Anchor ref={pB.r} pos={plateFrame.bR} />
+      <mesh position={plateFrame.mid} quaternion={plateFrame.q} castShadow receiveShadow material={pspMat()}>
+        <boxGeometry args={[0.38, 0.02, 3.05]} />
+      </mesh>
+      <Trooper side="pavn" pos={[-4.5, 0.06, 2.25]} rotY={Math.PI - 0.35} clip="Crouch_Idle_Loop" t={t * 0.5} seed={24} pose="table" reach={reachA} lean={0.35} kit={false} />
+      <Trooper side="pavn" pos={[-1.15, SAP_FLOOR, -0.02]} rotY={-Math.PI / 2 - 0.25} clip="Idle_Loop" t={t * 0.5 + 0.7} seed={25} pose="table" reach={reachB} lean={0.3} kit={false} />
       <RainC t={t} clear={2.2} count={30000} box={SAP_RAIN_BOX} vel={SAP_RAIN_VEL} len={0.22} width={0.005} opacity={0.13} color="#C8CED4" />
     </group>
   );
@@ -971,7 +1016,7 @@ export const MineColumn: React.FC<{ at: V3; t: number; wind?: V3; light?: number
     const r = rng(606);
     const soil = Array.from({ length: 1500 }).map((_, i) => {
       const a = r() * Math.PI * 2, vy = 26 + r() * 50, hs = vy * (0.03 + r() * r() * 0.3);
-      const clod = i < 260;
+      const clod = false; // (QA r2, error #16) no round clods: the column is soft soil dust only
       return { vx: Math.cos(a) * hs, vz: Math.sin(a) * hs, vy, k: clod ? 0.32 + r() * 0.1 : 0.45 + r() * 0.3, s: clod ? 1.8 + r() * 2.0 : 0.6 + r() * 1.3, d: r() * 0.18, v: Math.floor(r() * 4), sh: 0.6 + r() * 0.6, rot: r() * 6, clod };
     });
     const body = Array.from({ length: 560 }).map(() => {
@@ -998,7 +1043,9 @@ export const MineColumn: React.FC<{ at: V3; t: number; wind?: V3; light?: number
     if (p[1] < at[1] - 6 && st > 0.5) continue;
     const lit = Math.min(1, ember * Math.exp(-Math.max(0, p[1] - at[1]) / 30));
     const c = new THREE.Color(q.clod ? "#1E1812" : "#2E241B").multiplyScalar(q.sh * light).lerp(new THREE.Color("#B8642A"), lit * 0.2);
-    soilItems.push({ p, size: q.s, rot: q.rot + st * 2, alpha: Math.min(1, st * 12) * 0.95, variant: q.v, col: c });
+    // fine soil fades out as it rises above the dense body of the column (no ring of dots round the top)
+    const hi = smooth(at[1] + 45, at[1] + 85, p[1]);
+    soilItems.push({ p, size: q.s * 0.7, rot: q.rot + st * 2, alpha: Math.min(1, st * 12) * 0.6 * (1 - 0.85 * hi), variant: q.v, col: c });
   }
   const bodyItems: Particle[] = [];
   for (const q of P.body) {
@@ -1259,22 +1306,29 @@ export const AbandonedDugout: React.FC<{ t: number; dur: number }> = ({ t, dur }
       .filter((p) => Math.abs(p.x) > 1.8 || p.z > 9);
   }, [q.trees]);
   // smoke drifting from the right across the doorway, emitted evenly (no beads)
-  const smoke: Particle[] = Array.from({ length: 40 }).map((_, i) => {
-    const ph = i / 40;
-    const age = ((t / 9 + ph) % 1) * 9;
-    const x = 7 - age * 1.6, y = 1.0 + age * 0.25 + Math.sin(i * 3.1) * 0.3, z = 1.4 + Math.sin(i * 1.7) * 0.8;
-    return { p: [x, y, z] as V3, size: 1.4 + age * 0.35, rot: i, alpha: Math.min(1, age * 1.5) * Math.max(0, 1 - age / 9) * 0.22, variant: i % 4, col: new THREE.Color("#8C8478") };
+  const smoke: Particle[] = Array.from({ length: 64 }).map((_, i) => {
+    const ph = i / 64;
+    const age = ((t / 6 + ph) % 1) * 6;
+    const x = 7 - age * 2.4, y = 0.9 + age * 0.3 + Math.sin(i * 3.1) * 0.35, z = 1.3 + Math.sin(i * 1.7) * 0.9;
+    return { p: [x, y, z] as V3, size: 1.3 + age * 0.45, rot: i + age * 0.1, alpha: Math.min(1, age * 1.5) * Math.max(0, 1 - age / 6) * 0.32, variant: i % 4, col: new THREE.Color("#7E776C") };
+  });
+  // fine ash and dust falling slowly past the doorway (small sharp flakes, error #34: no cotton wool)
+  const ash: Particle[] = Array.from({ length: 70 }).map((_, i) => {
+    const ph = (i * 0.6180339) % 1;
+    const age = ((t / 5 + ph) % 1) * 5;
+    const x = -2.2 + ((i * 37) % 44) * 0.1 + Math.sin(age * 1.3 + i) * 0.25 - age * 0.25, z = 0.6 + ((i * 53) % 30) * 0.1;
+    return { p: [x, 2.6 - age * 0.5, z] as V3, size: 0.025 + (i % 3) * 0.012, rot: i + age * 2, alpha: Math.min(1, age * 3) * Math.max(0, 1 - age / 5) * 0.8, variant: i % 4, col: new THREE.Color("#5E5850") };
   });
   void dur;
   return (
     <group>
       <SplatGround fn={dgH} size={DG_GROUND_SIZE} center={DG_GROUND_C} segs={DG_GROUND_SEG} tint={tint} splat={splat} tex={GTEX} texScale={1 / 2} />
       {/* the sandbag face, the door gap, sandbags over the lintel */}
-      <BagWall a={DG_FACE_L} b={DG_FACE_L2} courses={10} seed={31} color="#A8966E" />
-      <BagWall a={DG_FACE_R} b={DG_FACE_R2} courses={10} seed={32} color="#A8966E" />
-      <BagWall a={DG_TOP_A} b={DG_TOP_B} courses={2} seed={33} y0={1.82} color="#A8966E" />
-      <BagWall a={DG_SIDE_L} b={DG_SIDE_L2} courses={10} seed={34} color="#8C7C5C" />
-      <BagWall a={DG_SIDE_R} b={DG_SIDE_R2} courses={10} seed={35} color="#8C7C5C" />
+      <BagWall a={DG_FACE_L} b={DG_FACE_L2} courses={10} seed={31} color="#5A4E3C" plain />
+      <BagWall a={DG_FACE_R} b={DG_FACE_R2} courses={10} seed={32} color="#5A4E3C" plain />
+      <BagWall a={DG_TOP_A} b={DG_TOP_B} courses={2} seed={33} y0={1.82} color="#5A4E3C" plain />
+      <BagWall a={DG_SIDE_L} b={DG_SIDE_L2} courses={10} seed={34} color="#463C2E" plain />
+      <BagWall a={DG_SIDE_R} b={DG_SIDE_R2} courses={10} seed={35} color="#463C2E" plain />
       {/* timber frame and lintel */}
       {[-0.58, 0.58].map((x) => (
         <mesh key={x} position={[x, 0.92, 0.12]} castShadow>
@@ -1314,11 +1368,53 @@ export const AbandonedDugout: React.FC<{ t: number; dur: number }> = ({ t, dur }
       </group>
       {DG_LOOSE.map((path, i) => (
         <group key={"dl" + i} position={[0, dgH(path[0][0], path[0][1]) - 0.08, 0]}>
-          <BagWall a={path[0]} b={path[1]} courses={1} seed={70 + i} color="#9C8C6A" />
+          <BagWall a={path[0]} b={path[1]} courses={1} seed={70 + i} color="#5A4E3C" plain />
         </group>
       ))}
       <InstancedGlb file={M("grass_tuft")} points={grass} tint="#8E8E66" />
-      <SpriteCloud items={smoke} kind="smoke" max={40} />
+      <SpriteCloud items={smoke} kind="smoke" max={64} />
+      <SpriteCloud items={ash} kind="smoke" max={70} />
     </group>
   );
 };
+
+// ---------------------------------------------------------------------------------------------
+// (QA r2, R5) a shell burst without the engine's hard faceted debris chunks and its square-edged fire sprites: a short soft
+// glow + light, brown earth thrown up as small soft dust particles that rise and fall, then smoke and dust drifting.
+export const BlastSoft: React.FC<{ at: V3; t: number; size?: number; seed?: number; dirt?: string; light?: number }> = ({ at, t, size = 1, seed = 1, dirt = "#6E5A40", light = 1 }) => {
+  const P = useMemo(() => {
+    const r = rng(seed * 13 + 5);
+    const earth = Array.from({ length: 90 }).map(() => {
+      const a = r() * Math.PI * 2, up = 0.55 + r() * 0.45, sp = (7 + r() * 10) * Math.sqrt(size);
+      return { v: [Math.cos(a) * sp * (1 - up), sp * up, Math.sin(a) * sp * (1 - up)] as V3, s: (0.25 + r() * 0.45) * size, rot: r() * 6, var: Math.floor(r() * 4), sh: 0.6 + r() * 0.5 };
+    });
+    const smoke = Array.from({ length: 50 }).map(() => ({ d: [(r() - 0.5) * 2.6, r() * 1.0, (r() - 0.5) * 2.6] as V3, s: 1.1 + r() * 1.6, delay: r() * 0.6, rot: r() * 6, v: Math.floor(r() * 4), sh: 0.6 + r() * 0.5 }));
+    return { earth, smoke };
+  }, [seed, size]);
+  if (t < -0.01) return null;
+  const tt = Math.max(0, t);
+  const flash = tt < 0.04 ? tt / 0.04 : Math.exp(-(tt - 0.04) / 0.09);
+  const items: Particle[] = [];
+  for (const e of P.earth) {
+    const y = e.v[1] * tt - 4.9 * tt * tt;
+    if (y < -0.3 && tt > 0.3) continue;
+    items.push({ p: [at[0] + e.v[0] * tt, at[1] + Math.max(0, y), at[2] + e.v[2] * tt], size: e.s, rot: e.rot + tt, alpha: 0.85 * Math.max(0, 1 - tt / 2.5), variant: e.var, col: new THREE.Color(dirt).multiplyScalar(e.sh) });
+  }
+  for (const m of P.smoke) {
+    const st = tt - m.delay;
+    if (st <= 0 || st > 9) continue;
+    const sc = m.s * size * (0.7 + 2.2 * (1 - Math.exp(-st * 0.6)));
+    items.push({ p: [at[0] + m.d[0] * size * (1 + st * 0.3), at[1] + m.d[1] * size + 6 * size * (1 - Math.exp(-st * 0.7)), at[2] + m.d[2] * size * (1 + st * 0.3)], size: sc, rot: m.rot + st * 0.05, alpha: Math.min(1, st * 4) * 0.7 * (1 - st / 9), variant: m.v, col: new THREE.Color("#6B655B").lerp(new THREE.Color(dirt), 0.4).multiplyScalar(m.sh * 1.3) });
+  }
+  return (
+    <group>
+      {flash > 0.02 ? <pointLight position={[at[0], at[1] + 1.5 * size, at[2]]} intensity={4000 * flash * size * light} distance={60 * size} decay={2} color="#FFD7A0" /> : null}
+      {flash > 0.02 ? <Glow p={[at[0], at[1] + 0.8 * size, at[2]]} size={3.5 * size} color="#FFE6C0" k={2.2 * flash} /> : null}
+      <SpriteCloud items={items} kind="smoke" max={140} />
+    </group>
+  );
+};
+
+/** a group whose world position a hand reaches for (IK anchor) */
+const Anchor = React.forwardRef<THREE.Group, { pos: V3 }>(({ pos }, ref) => <group ref={ref} position={pos} />);
+Anchor.displayName = "AnchorC";
