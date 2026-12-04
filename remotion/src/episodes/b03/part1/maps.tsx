@@ -266,7 +266,7 @@ export const MapJuly1954: React.FC<{ dur: number; zonesAt: number; redAt: number
   const rk = interpolate(s, [redAt, redAt + 1.8], [0, 1], CL);
   return (
     <WarRoomMap
-      {...base1954({ dur, cam: [{ t: 0, lon: 105.3, lat: 19.2, span: 12 }, { t: zonesAt, lon: 105.6, lat: 18.6, span: 13 }, { t: redAt + 1.2, lon: 106.0, lat: 16.0, span: 22 }], push: 0, fadeIn: 8, towns: ["hanoi", "saigon", "vientiane"], date: "JULY 1954" })}
+      {...base1954({ dur, cam: [{ t: 0, lon: 108.6, lat: 16.4, span: 24 }, { t: dur / 30, lon: 107.4, lat: 16.2, span: 22 }], push: 0, fadeIn: 8, towns: ["hanoi", "saigon", "vientiane"], date: "JULY 1954" })}
       legendTitle="Indochina, July 1954 (approximate)"
       legend={[
         { kind: "area", text: "Việt Minh controlled areas (approx.)", tone: "gold" },
@@ -372,7 +372,7 @@ export const MapLaiChau: React.FC<{ dur: number; pinAt: number }> = ({ dur, pinA
 /** #46: 8 May, northern Vietnam; the supply route faintly back in gold (the soldiers and porters), no place claimed (W5). */
 export const MapMay8: React.FC<{ dur: number }> = ({ dur }) => (
   <WarRoomMap
-    {...base1954({ dur, cam: [{ t: 0, lon: 104.6, lat: 21.45, span: 3.8 }, { t: dur / 30, lon: 104.9, lat: 21.5, span: 3.4 }], push: 0, fadeIn: 1, towns: ["hanoi"], date: "8 MAY 1954" })}
+    {...base1954({ dur, cam: [{ t: 0, lon: 104.6, lat: 21.45, span: 3.8 }, { t: dur / 30, lon: 104.9, lat: 21.5, span: 3.4 }], push: 0, tilt: 12, fadeIn: 1, towns: ["hanoi"], date: "8 MAY 1954" })}
     routes={[
       { pts: ROUTE_EAST, t0: 0, t1: 0.01, tone: "gold", width: 5, opacity: 0.55 },
       { pts: ROUTE_WEST, t0: 0, t1: 0.01, tone: "gold", width: 5, opacity: 0.55 },
