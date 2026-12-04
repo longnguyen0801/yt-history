@@ -8,7 +8,7 @@ import { Stage, CamKeys, Look, V3 } from "../../../../components/battle3d/Stage"
 import { skyTex } from "../../../../components/battle3d/tex";
 import { InstancedGlb } from "../../../../components/battle3d/dem";
 import { Trooper, turnHead, gaitTime } from "../../../../components/battle3d/troops";
-import { Blast, FlakBurst } from "../../../../components/battle3d/fx";
+import { Blast } from "../../../../components/battle3d/fx";
 import { Flash, SmokeBurst, Sandbags, Wire } from "../../../../components/battle3d/kit";
 import { LiveRope, fistCentre, shoulderTop } from "../../../../components/battle3d/kit2";
 import { SpriteCloud, Particle } from "../../../../components/battle3d/sprites";
@@ -22,7 +22,7 @@ import { M } from "../../../b01/demo/sets3d";
 import { VALLEY_CAM } from "../../lines";
 import {
   GunSiteA, GUN_Y, AA_PAD, AA_Y, AA37, aaMuzzle, GearDakota, AirfieldA, ValleyA, useValleyPt, ThinSmokeA, chuteFrom, Parachute,
-  WHEEL_R, WHEEL_DROP, MAIN_X, CrewDef, siteH, sm, GoreChute, TrenchSetA, ValleyFloor,
+  WHEEL_R, WHEEL_DROP, MAIN_X, CrewDef, siteH, sm, GoreChute, TrenchSetA, ValleyFloor, EmplFx, DarkFlak,
 } from "./setsA";
 
 // ------------------------------------------------------------------------------------------------- helpers
@@ -57,6 +57,27 @@ const skyEast = (top: string, mid: string, hor: string) => {
   t.needsUpdate = true;
   return t;
 };
+/** QA r1 #18: skyTex paints a bright white cloud band; for the sky-heavy shots a plain graded overcast/afternoon dome
+ *  (no painted clouds) so the frame's median can come down to the day target. Module constants. */
+const plainSky = (zen: string, mid: string, hor: string) => {
+  const c = document.createElement("canvas");
+  c.width = 16;
+  c.height = 512;
+  const g = c.getContext("2d")!;
+  const gr = g.createLinearGradient(0, 0, 0, 512);
+  gr.addColorStop(0, zen);
+  gr.addColorStop(0.32, mid);
+  gr.addColorStop(0.5, hor);
+  gr.addColorStop(0.53, hor);
+  gr.addColorStop(1, "#5A5C58");
+  g.fillStyle = gr;
+  g.fillRect(0, 0, 16, 512);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+};
+const SKY_AA = plainSky("#46607C", "#6A7C8A", "#8E918C");
+const SKY_APRIL = plainSky("#6A7278", "#7E868A", "#90969A");
 const SKY_1705_E = skyEast("#7F93A6", "#D2C7B0", "#EBD9B8");
 const lookSite = (o: Partial<Look> = {}): Look =>
   lookClose({
@@ -119,10 +140,21 @@ export const ShotCrewFace: React.FC<{ dur: number }> = ({ dur }) => {
 // Outside the emplacement, ~25 m to the south, level with the slope; cut brush close to the lens. Fires on "fire" (16.06 s
 // = 0.56 s in, frame 17); the other gun fired a moment before.
 const F7 = [17];
-const SIDE_CAM: V3 = [22, GUN_Y + 1.35, 5.2];
-const L0: V3 = [0, GUN_Y + 1.45, 3.4];
+const SIDE_CAM: V3 = [22, GUN_Y + 3.1, 5.2];
+// QA r1 #14: from outside the berm the loader read headless; for this shot he stands up in the pit behind the shield,
+// hands on his ears, head above the berm line seen from the camera. Dust ring weaker and smaller, drifting AWAY from the
+// lens (-x), smoke blown away from the lens too.
+const CREW_7: CrewDef[] = [
+  { pos: [1.35, 0, 0.9], rotY: -Math.PI / 2 + 0.5, clip: "Idle_Loop", seed: 17, ears: true },
+  { pos: [-1.55, 0, 1.15], rotY: Math.PI / 2 - 0.25, clip: "Idle_Loop", seed: 23, ears: true },
+  // the man the camera sees: kneeling at an open box of rounds just outside the berm on this side, head and hands clear
+  { pos: [4.05, 0, 1.25], rotY: Math.PI / 2, clip: "Fixing_Kneeling", seed: 31, kneel: 0.2 },
+];
+const Ammo7: React.FC = () => <AmmoBox pos={[4.55, GUN_Y, 1.25]} rotY={Math.PI / 2} open />;
+const FX_7: EmplFx = { ring: 0.4, ringR: 4.5, drift: [-2.8, 0, 0.6], wind: [-2.2, 0.5, 1.4] };
+const L0: V3 = [0.4, GUN_Y + 1.25, 2.6];
 export const ShotGunSide: React.FC<{ dur: number }> = ({ dur }) => {
-  const cam: CamKeys = { from: SIDE_CAM, to: add(SIDE_CAM, [-0.35, 0.04, -0.2]), lookFrom: L0, lookTo: add(L0, [0, 0, 0.2]), fov: 12.5, sway: 0.2, focus: 22, aperture: 0.3 };
+  const cam: CamKeys = { from: SIDE_CAM, to: add(SIDE_CAM, [-0.35, 0.04, -0.2]), lookFrom: L0, lookTo: add(L0, [0, 0, 0.2]), fov: 14, sway: 0.2, focus: 22, aperture: 0.3 };
   const near = useMemo(() => {
     // two leafy branches in the lower-left corner, ~2.5 m from the lens (their bases are below the frame)
     const f = nrm([L0[0] - SIDE_CAM[0], 0, L0[2] - SIDE_CAM[2]]);
@@ -132,7 +164,7 @@ export const ShotGunSide: React.FC<{ dur: number }> = ({ dur }) => {
   return (
     <AbsoluteFill>
       <Stage look={lookSite({ focus: 25, aperture: 0.3, exposure: 1.62, ink: 0.08 })} cam={cam} dur={dur} shake={shakeAt(F7, 0.08)}>
-        <GunSiteA smokeTone={0.75} fires={F7} fires2={[3]} crew={CREW_A} extra={<><AmmoA /><InstancedGlb file={M("bush")} points={near} tint="#8FA078" seed={9} /></>} keepOut={[[22, 5.2, 5], [11, 4.4, 6], [16, 4.8, 5], [6, 4, 3]]} />
+        <GunSiteA smokeTone={0.75} fx={FX_7} fires={F7} fires2={[3]} crew={CREW_7} extra={<><Ammo7 /><InstancedGlb file={M("bush")} points={near} tint="#8FA078" seed={9} /></>} keepOut={[[22, 5.2, 5], [11, 4.4, 6], [16, 4.8, 5], [6, 4, 3]]} />
       </Stage>
     </AbsoluteFill>
   );
@@ -223,7 +255,7 @@ const AAScene: React.FC = () => {
         return c ? <Parachute key={i} pos={c.pos} open={c.open} swing={c.swing} color={["#D9CFB6", "#E8E2D2", "#C9BFA3"][i % 3]} /> : null;
       })}
       {FLAK_A.map((f, i) => (
-        <FlakBurst key={i} at={f.at} t={t - f.tb} size={f.size * 1.25} seed={f.seed} color="#6A655E" />
+        <DarkFlak key={i} at={f.at} t={t - f.tb} size={f.size * 1.1} seed={f.seed} />
       ))}
     </group>
   );
@@ -233,7 +265,7 @@ export const ShotFlakFar: React.FC<{ dur: number }> = ({ dur }) => {
   const cam: CamKeys = { from: AA_CAM, to: add(AA_CAM, [0.05, 0.02, 0.05]), lookFrom: lk(0.6), lookTo: lk(2.3), fov: 19, sway: 0.12, focus: 560, aperture: 0.04 };
   return (
     <AbsoluteFill>
-      <Stage look={lookSite({ focus: 560, aperture: 0.05, fogDensity: 0.00012, exposure: 0.8, far: 4000, sky: skyTex("#4F6E8E", "#97A2A6", "#C9C0AA"), sun: { pos: mul(SUN_SITE, 600), color: "#FFC98E", intensity: 2.7, shadow: 40, target: AA_POS } })} cam={cam} dur={dur} shake={shakeAt(AA_FIRES, 0.05, 3)}>
+      <Stage look={lookSite({ focus: 560, aperture: 0.05, fogDensity: 0.00012, exposure: 0.72, far: 4000, fog: "#7E8486", sky: SKY_AA, sun: { pos: mul(SUN_SITE, 600), color: "#FFC98E", intensity: 2.7, shadow: 40, target: AA_POS } })} cam={cam} dur={dur} shake={shakeAt(AA_FIRES, 0.05, 3)}>
         <GunSiteA fires={[]} fires2={[]} crew={[]} aa={<AAScene />} keepOut={[[AA_CAM[0], AA_CAM[2], 8], [AA_PAD[0] + NW[0] * 18, AA_PAD[1] + NW[2] * 18, 20], [AA_PAD[0] + NW[0] * 45, AA_PAD[1] + NW[2] * 45, 25]]} />
       </Stage>
     </AbsoluteFill>
@@ -507,8 +539,8 @@ export const ShotWheelPSP: React.FC<{ dur: number }> = ({ dur }) => {
 // of a landed canopy over his shoulder (R1: LiveRope through the real fists), one stands by the wire looking up.
 // No shelling, no one hit.
 const DZ_CAM: V3 = [45, 1.62, 40];
-const DZ_LOOK0: V3 = [43, 7.5, -60];
-const DZ_LOOK1: V3 = [42, 7.2, -60];
+const DZ_LOOK0: V3 = [43, -2.5, -60];
+const DZ_LOOK1: V3 = [42, -2.7, -60];
 const DZ_PARAPET: [number, number][] = [[39.5, 37.6], [50.5, 37.6]];
 const DZ_WIRE_A: [number, number] = [8, 9];
 const DZ_WIRE_B: [number, number] = [86, 9];
@@ -580,16 +612,16 @@ export const ShotTrenchChutes: React.FC<{ dur: number }> = ({ dur }) => {
       <Stage
         look={lookClose({
           ...DAY,
-          sky: skyTex("#7C868E", "#A0A7AB", "#B2B7B8"),
+          sky: SKY_APRIL,
           hdri: "battle3d/hdri/kloofendal_overcast_puresky_1k.hdr",
           envIntensity: 0.6,
-          fog: "#949A9D",
+          fog: "#7C8285",
           fogDensity: 0.00045,
           near: 0.15,
           far: 30000,
           sun: { pos: [-40, 90, 30], color: "#D8DCDE", intensity: 0.75, shadow: 80, target: [45, 0, 0] },
           hemi: { sky: "#C8CED2", ground: "#4E5254", intensity: 1.15 },
-          exposure: 0.92,
+          exposure: 0.68,
           saturation: 0.72,
           inkFade: [30, 400],
         })}
@@ -606,15 +638,39 @@ export const ShotTrenchChutes: React.FC<{ dur: number }> = ({ dur }) => {
 // 7 May afternoon (T10, G8): guns silent, thin smoke drifting over the central sector, no people, no flags. The camera
 // rises from low over the centre and tilts to straight down, ENDING on the composition's valley-map frame (VALLEY_CAM:
 // 103.010 E 21.381 N, 0.115° of longitude across 1920 px, north up). The last ~0.6 s holds that frame for the cross-fade.
-const SMOKE_PTS: [number, number][] = [[103.011, 21.385], [103.021, 21.382], [103.006, 21.376], [102.999, 21.387], [103.017, 21.39]];
-const MayScene: React.FC = () => {
-  const t = 300 + useCurrentFrame() / 30;
+// QA r1 #13: thin smoke lying low and drawn out downwind from nine points in the central sector (streaks from above, not
+// round puffs), a few small smouldering fires, a faint settling dust haze; all of it fades out in the last 0.6 s so
+// nothing is left sitting on the map in the cross-fade. Positions schematic (G8 and the central strongpoints).
+const SMOKE_PTS: [number, number][] = [
+  [103.011, 21.385], [103.0135, 21.3835], [103.021, 21.382], [103.006, 21.376], [102.999, 21.387],
+  [103.017, 21.39], [103.004, 21.381], [103.0195, 21.377], [103.009, 21.389],
+];
+const FIRE_PTS: [number, number][] = [[103.0112, 21.3851], [103.0205, 21.3815], [103.0063, 21.3765], [103.0168, 21.3898]];
+const MAY_WIND: V3 = [8.5, 0, 2.2];
+const MayScene: React.FC<{ fade: number }> = ({ fade }) => {
+  const f = useCurrentFrame();
+  const t = 300 + f / 30;
   const P = useValleyPt();
+  const fires: Particle[] = [];
+  FIRE_PTS.forEach(([lo, la], i) => {
+    const p = P(lo, la, 16);
+    for (let k = 0; k < 3; k++) {
+      const fl = 0.75 + 0.25 * Math.sin(f * 0.37 + i * 2 + k * 1.7);
+      fires.push({ p: [p[0] + k * 6 - 6, p[1] + 4 * k, p[2] + (k % 2) * 5], size: 22 - k * 4, rot: i + k, alpha: 0.75 * fl * fade, variant: (i + k) % 4, col: new THREE.Color("#FF9C52").multiplyScalar(2.4) });
+    }
+  });
+  const dust: Particle[] = SMOKE_PTS.slice(0, 5).map(([lo, la], i) => {
+    const p = P(lo, la, 30);
+    return { p: [p[0] + 40 + 6 * (t - 300), p[1] - 6 * (t - 300) * 0.3, p[2] + 20], size: 420, rot: i, alpha: 0.07 * fade, variant: i % 4, col: new THREE.Color("#A8957A") };
+  });
   return (
     <ValleyA trees={40000}>
+      <ValleyFloor />
       {SMOKE_PTS.map(([lo, la], i) => (
-        <ThinSmokeA key={i} at={P(lo, la, 15)} t={t + i * 7} n={170} life={70} rise={320} s0={45} s1={330} wind={[5, 0, 1.2]} alpha={0.2} col="#A39C92" seed={i + 3} />
+        <ThinSmokeA key={i} at={P(lo, la, 12)} t={t + i * 9} n={170} life={75} rise={110} s0={30} s1={210} wind={MAY_WIND} alpha={0.2 * fade} col="#9C968C" seed={i + 3} />
       ))}
+      <SpriteCloud kind="smoke" items={dust} max={5} />
+      <SpriteCloud kind="fire" items={fires} max={12} />
     </ValleyA>
   );
 };
@@ -642,8 +698,8 @@ export const ShotMay7Rise: React.FC<{ dur: number }> = ({ dur }) => {
   };
   return (
     <AbsoluteFill>
-      <Stage look={{ ...lookDem(), ...DAY, sun: { pos: mul(SUN_MAY7, 8000), color: "#FFD3A0", intensity: 2.8, shadow: 9000, target: end }, near: 20, far: 120000, fogDensity: 0.000012, fog: "#AEB1A8", ao: 0, exposure: 0.88, sky: skyTex("#6A8096", "#AEAFA6", "#CFC6B2") }} cam={cam} dur={dur}>
-        <MayScene />
+      <Stage look={{ ...lookDem(), ...DAY, sun: { pos: mul(SUN_MAY7, 8000), color: "#FFD3A0", intensity: 2.8, shadow: 9000, target: end }, far: 120000, fogDensity: 0.000012, fog: "#AEB1A8", ao: 0, exposure: 0.88, near: 120, sky: skyTex("#6A8096", "#AEAFA6", "#CFC6B2") }} cam={cam} dur={dur}>
+        <MayScene fade={1 - sm((useCurrentFrame() - (dur - 22)) / 16)} />
       </Stage>
     </AbsoluteFill>
   );

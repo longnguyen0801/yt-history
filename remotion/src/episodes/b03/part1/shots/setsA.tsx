@@ -9,6 +9,7 @@
 import React, { useMemo } from "react";
 import * as THREE from "three";
 import { useCurrentFrame } from "remotion";
+import { useFrame } from "@react-three/fiber";
 import { V3, LAYER_FX } from "../../../../components/battle3d/Stage";
 import { PbrMat, useTexSet } from "../../../../components/battle3d/assets";
 import { InstancedGlb } from "../../../../components/battle3d/dem";
@@ -339,8 +340,9 @@ export const HeroFlash: React.FC<{ pos: V3; dir: V3; k: number; seed?: number }>
   );
 };
 
+const NO_DRIFT: V3 = [0, 0, 0];
 /** Ground blast ring from a muzzle: a ring of dust pushed outward along the ground, leaves and twigs thrown off the brush. */
-export const BlastRing: React.FC<{ at: V3; t: number; seed?: number; radius?: number; leavesFrom?: V3[] }> = ({ at, t, seed = 1, radius = 8, leavesFrom = [] }) => {
+export const BlastRing: React.FC<{ at: V3; t: number; seed?: number; radius?: number; leavesFrom?: V3[]; alphaK?: number; drift?: V3 }> = ({ at, t, seed = 1, radius = 8, leavesFrom = [], alphaK = 1, drift = NO_DRIFT }) => {
   const P = useMemo(() => {
     const r = rng(seed * 31 + 7);
     return {
@@ -352,10 +354,10 @@ export const BlastRing: React.FC<{ at: V3; t: number; seed?: number; radius?: nu
   const dust: Particle[] = P.dust.map((p) => {
     const rad = radius * p.k * (1 - Math.exp(-t * 3.2));
     return {
-      p: [at[0] + Math.sin(p.a) * rad, at[1] + 0.3 + 0.6 * t * p.k, at[2] + Math.cos(p.a) * rad],
+      p: [at[0] + Math.sin(p.a) * rad + drift[0] * t, at[1] + 0.3 + 0.6 * t * p.k, at[2] + Math.cos(p.a) * rad + drift[2] * t],
       size: p.s * (1.0 + 2.2 * (1 - Math.exp(-t * 1.2))),
       rot: p.a * 3,
-      alpha: Math.min(1, t * 12) * 0.26 * Math.max(0, 1 - t / 5),
+      alpha: Math.min(1, t * 12) * 0.26 * alphaK * Math.max(0, 1 - t / 5),
       variant: p.v,
       col: new THREE.Color("#8C7A5C").multiplyScalar(1.3 * p.sh),
     };
@@ -441,6 +443,60 @@ const dustFall = (t: number, fires: number[], origin: V3, spread: [number, numbe
   return out;
 };
 
+/** QA r1 #15: the engine's eyes-shut state paints the eyeball a flat 0.82 × skin, which sits in the socket's shadow and
+ *  reads as blank grey sockets. After the pose (useFrame −1 > pose −2) swap it for a closed lid: skin tone (lit a little
+ *  from inside so the socket shadow does not grey it), a darker crease band and a dark lash line along the middle. */
+const lidCache = new Map<string, THREE.MeshStandardMaterial>();
+const lidMat = (skinHex: string) => {
+  let m = lidCache.get(skinHex);
+  if (m) return m;
+  const skin = new THREE.Color(skinHex);
+  const N = 64, c = document.createElement("canvas");
+  c.width = c.height = N;
+  const x = c.getContext("2d")!;
+  x.fillStyle = "#" + skin.getHexString();
+  x.fillRect(0, 0, N, N);
+  // the eyeball's UV runs at a slant on screen: draw crease and lash line rotated so they lie level on the face
+  x.save();
+  x.translate(N / 2, N / 2);
+  x.rotate(-0.42);
+  x.fillStyle = "#" + skin.clone().multiplyScalar(0.8).getHexString();
+  x.fillRect(-N, -N * 0.07, N * 2, N * 0.06);
+  x.fillStyle = "#2A211C";
+  x.fillRect(-N, N * 0.035, N * 2, N * 0.055);
+  x.restore();
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  m = new THREE.MeshStandardMaterial({ map: t, color: new THREE.Color(0.66, 0.5, 0.4), roughness: 0.8 });
+  lidCache.set(skinHex, m);
+  return m;
+};
+export const EyeLids: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const ref = React.useRef<THREE.Group>(null);
+  useFrame(() => {
+    const g = ref.current;
+    if (!g) return;
+    g.traverse((o) => {
+      const e = o.userData.eyesMesh as THREE.Mesh | undefined;
+      if (!e || !e.userData.shutMat) return;
+      const shut = e.userData.shutMat as THREE.MeshStandardMaterial;
+      if (e.material !== shut && !(e.material as THREE.Material).userData?.lid) return;
+      if (e.material === shut) {
+        // the engine's shut map is skin × 0.82: recover the skin tone from its canvas
+        const img = shut.map?.image as HTMLCanvasElement | undefined;
+        let hex = "#B89474";
+        if (img && img.getContext) {
+          const d = img.getContext("2d")!.getImageData(1, 1, 1, 1).data;
+          hex = "#" + new THREE.Color(Math.min(1, d[0] / 255 / 0.82), Math.min(1, d[1] / 255 / 0.82), Math.min(1, d[2] / 255 / 0.82)).getHexString();
+        }
+        const m = lidMat(hex);
+        m.userData.lid = true;
+        e.material = m;
+      }
+    });
+  }, -1);
+  return <group ref={ref}>{children}</group>;
+};
 export type CrewDef = { pos: V3; rotY: number; clip: string; seed: number; ears?: boolean; kneel?: number; dress?: DressOpts };
 /** bug 36 / R2: the field-default bộ đội cloth washes to skin tone in warm low sun and shows the base body's muscles; a
  *  shade darker, collar, hue held, cloth smoothed and the body slimmed under it (module constant: memo-safe) */
@@ -448,7 +504,9 @@ export const PAVN_SUN: DressOpts = { jacket: "#5C5A3A", trousers: "#47452F", col
 /** 0..1: hands over the ears from ~0.55 s before a round to ~0.8 s after it */
 export const earsK = (frame: number, fires: number[]) => Math.max(0, ...fires.map((f) => sm((frame - (f - 16.5)) / 10.5) * (1 - sm((frame - (f + 24)) / 12))));
 
-export const Emplacement: React.FC<{ pos: V3; rotY?: number; fires: number[]; frame: number; seed?: number; crew?: CrewDef[]; elev?: number; net?: boolean; smokeTone?: number }> = ({ pos, rotY = 0, fires, frame, seed = 1, crew = [], elev = 0.1, net = true, smokeTone }) => {
+/** per-shot control of the firing effects (module constant): dust ring strength/size/drift, smoke wind (local frame) */
+export type EmplFx = { ring?: number; ringR?: number; drift?: V3; wind?: V3 };
+export const Emplacement: React.FC<{ pos: V3; rotY?: number; fires: number[]; frame: number; seed?: number; crew?: CrewDef[]; elev?: number; net?: boolean; smokeTone?: number; fx?: EmplFx }> = ({ pos, rotY = 0, fires, frame, seed = 1, crew = [], elev = 0.1, net = true, smokeTone, fx }) => {
   const last = [...fires].filter((f) => frame >= f).pop();
   const df = last === undefined ? -1 : frame - last;
   const recoil = df < 0 ? 0 : df < 2 ? df / 2 : Math.exp(-(df - 2) / 12);
@@ -511,15 +569,15 @@ export const Emplacement: React.FC<{ pos: V3; rotY?: number; fires: number[]; fr
         </group>
       ) : null}
       {crew.map((c, i) => (
-        <group key={i}>
+        <EyeLids key={i}>
           <Trooper side="pavn" pos={c.pos} rotY={c.rotY} clip={c.clip} t={c.clip === "Fixing_Kneeling" ? kneelT(t, c.kneel ?? 0.4) : t * 0.6 + i} seed={c.seed} dressOpts={c.dress ?? PAVN_SUN} pose={c.ears ? "ears" : undefined} poseK={c.ears ? earsK(frame, fires) : undefined} />
-        </group>
+        </EyeLids>
       ))}
       <HeroFlash pos={muzzleAt(gunPos, -Math.PI / 2, elev, 0, 0.1)} dir={dir} k={flash} seed={seed} />
       {last !== undefined ? (
         <>
-          <MuzzleSmoke at={[mz[0], mz[1], mz[2] + 0.3]} dir={dir} t={df / 30} seed={seed + 30 + (last ?? 0)} tone={smokeTone} />
-          <BlastRing at={[mz[0], 0.05, mz[2] + 1.2]} t={df / 30} seed={seed + 40} radius={7} leavesFrom={brushLeaves} />
+          <MuzzleSmoke at={[mz[0], mz[1], mz[2] + 0.3]} dir={dir} t={df / 30} seed={seed + 30 + (last ?? 0)} tone={smokeTone} wind={fx?.wind} />
+          <BlastRing at={[mz[0], 0.05, mz[2] + 1.2]} t={df / 30} seed={seed + 40} radius={fx?.ringR ?? 7} leavesFrom={brushLeaves} alphaK={fx?.ring ?? 1} drift={fx?.drift} />
         </>
       ) : null}
       {net ? <SpriteCloud kind="smoke" max={120} items={dustFall(t, fires, [0, 2.15, 0.4], [4.6, 3.6], seed + 50)} /> : null}
@@ -552,7 +610,7 @@ const SITE_TEX = { grass: TEX.forest, dirt: TEX.mud, rock: TEX.rock };
 const FIELD_TEX = { grass: TEX.grass, dirt: TEX.mud, rock: TEX.rock };
 const MIST_30 = [30];
 const MIST_18 = [18];
-export const GunSiteA: React.FC<{ fires: number[]; fires2?: number[]; crew?: CrewDef[]; keepOut?: [number, number, number][]; aa?: React.ReactNode; elev?: number; extra?: React.ReactNode; smokeTone?: number }> = ({ fires, fires2 = [], crew = [], keepOut = [], aa, elev = 0.14, extra, smokeTone }) => {
+export const GunSiteA: React.FC<{ fires: number[]; fires2?: number[]; crew?: CrewDef[]; keepOut?: [number, number, number][]; aa?: React.ReactNode; elev?: number; extra?: React.ReactNode; smokeTone?: number; fx?: EmplFx }> = ({ fires, fires2 = [], crew = [], keepOut = [], aa, elev = 0.14, extra, smokeTone, fx }) => {
   const frame = useCurrentFrame();
   const q = useQuality();
   const dem = useDbpDem();
@@ -606,8 +664,8 @@ export const GunSiteA: React.FC<{ fires: number[]; fires2?: number[]; crew?: Cre
           <DemValley dem={dem} mist={MIST_30} mistOpacity={0.03} trees={30000} modElev={flatEast} />
         </group>
       </group>
-      <Emplacement pos={[0, GUN_Y, 0]} fires={fires} frame={frame} seed={1} crew={crew} elev={elev} smokeTone={smokeTone} />
-      <Emplacement pos={[-24, GUN_Y - 1.2, 9]} rotY={0.15} fires={fires2} frame={frame} seed={2} elev={elev + 0.02} smokeTone={smokeTone} />
+      <Emplacement pos={[0, GUN_Y, 0]} fires={fires} frame={frame} seed={1} crew={crew} elev={elev} smokeTone={smokeTone} fx={fx} />
+      <Emplacement pos={[-24, GUN_Y - 1.2, 9]} rotY={0.15} fires={fires2} frame={frame} seed={2} elev={elev + 0.02} smokeTone={smokeTone} fx={fx} />
       {aa}
       {extra}
       <Mist y={-70} size={2000} opacity={0.05} rep={4} />
@@ -1277,10 +1335,48 @@ export const ValleyFloor: React.FC = () => {
   const dem = useDbpDem();
   const [tx, tz] = dem.toLocal(TOWN.lon, TOWN.lat);
   const tex = useMemo(() => valleyFloorTex(dem, tx, tz), [dem, tx, tz]);
+  // draped on the DEM, 4 m above it (the river/strip ribbons sit 14 m above, so they stay on top; a flat sheet cut them)
+  const geo = useMemo(() => {
+    const g = new THREE.PlaneGeometry(VF_HALF * 2, VF_HALF * 2, 220, 220);
+    g.rotateX(-Math.PI / 2);
+    const p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) p.setY(i, dem.elev(p.getX(i) + tx, p.getZ(i) + tz) - FLOOR + 4);
+    g.computeVertexNormals();
+    return g;
+  }, [dem, tx, tz]);
   return (
-    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 9, 0]} receiveShadow renderOrder={1}>
-      <planeGeometry args={[VF_HALF * 2, VF_HALF * 2]} />
-      <meshStandardMaterial map={tex} transparent roughness={1} depthWrite={false} polygonOffset polygonOffsetFactor={-3} />
+    <mesh geometry={geo} receiveShadow renderOrder={1}>
+      <meshStandardMaterial map={tex} transparent roughness={1} depthWrite={false} />
     </mesh>
   );
 };
+
+/** QA r1 #18 / R5: a 37 mm burst as a dark grey-black soft puff: a 2-frame white-yellow flash at the centre, then the
+ *  puff expands fast and thins out within ~4 s (no brown clump, no lingering orange core). */
+export const DarkFlak: React.FC<{ at: V3; t: number; size?: number; seed?: number; wind?: V3 }> = ({ at, t, size = 3, seed = 1, wind = FLAK_WIND }) => {
+  const P = useMemo(() => {
+    const r = rng(seed * 29 + 11);
+    return Array.from({ length: 14 }).map(() => {
+      const a = r() * Math.PI * 2, b = Math.acos(2 * r() - 1);
+      return { d: [Math.sin(b) * Math.cos(a), Math.cos(b) * 0.7, Math.sin(b) * Math.sin(a)] as V3, k: 0.3 + r() * 0.8, s: 0.8 + r() * 0.5, v: Math.floor(r() * 4), sh: 0.85 + r() * 0.3, rot: r() * 6 };
+    });
+  }, [seed]);
+  if (t < 0 || t > 5) return null;
+  const grow = 1 - Math.exp(-t * 9);
+  const items: Particle[] = P.map((p) => ({
+    p: [at[0] + p.d[0] * size * 2.2 * p.k * grow + wind[0] * t, at[1] + p.d[1] * size * 2.2 * p.k * grow + wind[1] * t, at[2] + p.d[2] * size * 2.2 * p.k * grow + wind[2] * t],
+    size: size * p.s * (1.2 + 3.4 * (1 - Math.exp(-t * 2.2))),
+    rot: p.rot + t * 0.2,
+    alpha: Math.min(1, t * 20) * 0.78 * Math.pow(Math.max(0, 1 - t / 5), 1.6),
+    variant: p.v,
+    col: new THREE.Color("#2C2D30").multiplyScalar(p.sh * 1.3),
+  }));
+  const fl = t < 0.07 ? 1 - t / 0.07 : 0;
+  return (
+    <group>
+      <SpriteCloud items={items} kind="smoke" max={14} />
+      {fl > 0 ? <SpriteCloud kind="fire" max={1} items={[{ p: at, size: size * 1.6, rot: seed, alpha: fl, variant: 0, col: new THREE.Color("#FFF2D0").multiplyScalar(5) }]} /> : null}
+    </group>
+  );
+};
+const FLAK_WIND: V3 = [2, 0.3, 0.6];
