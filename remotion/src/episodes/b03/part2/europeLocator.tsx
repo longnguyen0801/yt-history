@@ -28,7 +28,7 @@ export const EuropeLocator: React.FC<{
   const pxLon = 1920 / span, pxLat = pxLon * kLat;
   const P = (p: number[]) => [960 + (p[0] - cam.lon) * pxLon, 540 - (p[1] - cam.lat) * pxLat];
   const path = (rings: number[][][]) => rings.map((r) => "M" + r.map((p) => P(p).map((v) => v.toFixed(1)).join(",")).join("L") + "Z").join("");
-  const appear = interpolate(frame, [0, 8], [0, 1], CL);
+  const appear = 1; // no fade from black on a hard cut (black-blink rule)
   const rk = interpolate(s, [redAt, redAt + 0.5], [0, 1], CL);
   return (
     <AbsoluteFill style={{ background: "#16263A", opacity: appear }}>

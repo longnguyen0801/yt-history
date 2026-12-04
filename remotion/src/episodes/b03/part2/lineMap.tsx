@@ -79,6 +79,7 @@ export const LineMap: React.FC<{
       cam={cam}
       push={push}
       tilt={0}
+      fadeIn={1}
       airfields={false}
       rail={false}
       towns={["hanoi", "vinh", "danang", "saigon", "vientiane"]}

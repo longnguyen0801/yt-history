@@ -46,7 +46,7 @@ export const wovenHat = (seed: number) => {
   for (let i = 0; i <= N; i++) {
     const u = i / N;
     // brim edge → crown: radius 0.205 → 0, height 0 → 0.115, a gentle dome
-    const rr = 0.172 * Math.cos(u * Math.PI * 0.5);
+    const rr = 0.158 * Math.cos(u * Math.PI * 0.5);
     const y = 0.135 * Math.sin(u * Math.PI * 0.5) * (1 - 0.1 * u);
     prof.push(new THREE.Vector2(Math.max(0.0005, rr), y));
   }
@@ -54,7 +54,7 @@ export const wovenHat = (seed: number) => {
   const dome = new THREE.Mesh(new THREE.LatheGeometry(prof, 32), new THREE.MeshStandardMaterial({ color: tone, map: hatTex(), roughness: 0.9, side: THREE.DoubleSide }));
   dome.scale.set(1, 1, 1.08);
   dome.castShadow = true;
-  const edge = new THREE.Mesh(new THREE.TorusGeometry(0.172, 0.011, 6, 40), new THREE.MeshStandardMaterial({ color: "#2E2C27", roughness: 0.95 }));
+  const edge = new THREE.Mesh(new THREE.TorusGeometry(0.158, 0.011, 6, 40), new THREE.MeshStandardMaterial({ color: "#2E2C27", roughness: 0.95 }));
   edge.rotation.x = Math.PI / 2;
   edge.scale.set(1, 1.08, 1);
   edge.position.y = 0.004;
@@ -83,10 +83,11 @@ const dressFor = (seed: number) => {
 
 /** bend the upper back BACKWARDS (chest up off the ground) by `ang` rad about the figure's own lateral axis; absolute each frame
  *  (Model restores the clip pose before `pose`, error #73) */
-const archBack = (o: THREE.Object3D, ang: number) => {
+const ARCH_LIE: [string, number][] = [["spine_03", 0.35], ["neck_01", 0.65]];
+const archBack = (o: THREE.Object3D, ang: number, parts: [string, number][] = ARCH_LIE) => {
   o.updateWorldMatrix(true, true);
   const axis = new THREE.Vector3(1, 0, 0).applyQuaternion(o.getWorldQuaternion(new THREE.Quaternion()));
-  for (const [bn, f] of [["spine_01", 0.2], ["spine_02", 0.35], ["spine_03", 0.3], ["neck_01", 0.15]] as const) {
+  for (const [bn, f] of parts) {
     const b = o.getObjectByName(bn);
     if (!b || !b.parent) continue;
     const qw = new THREE.Quaternion().setFromAxisAngle(axis, -ang * f).multiply(b.getWorldQuaternion(new THREE.Quaternion()));
@@ -111,8 +112,9 @@ export const ProneSoldier: React.FC<{ pos: V3; rotY: number; t: number; seed: nu
 }) => {
   const customPose = useCallback(
     (o: THREE.Object3D, tt: number) => {
-      // T-pose base (legs straight and flat; the Idle clip's bent knees read as running), slow breathing in the arch
-      archBack(o, 0.36 + 0.012 * Math.sin(tt * 1.6));
+      // truly prone (coordinator fix 1): chest and belly on the ground, only the upper chest and neck lift so the head looks
+      // down the slope; T-pose base keeps the legs straight and flat; breathing = a tiny rise of the upper back
+      archBack(o, 0.3 + 0.012 * Math.sin(tt * 1.6));
       o.updateWorldMatrix(true, true);
       const q = o.getWorldQuaternion(new THREE.Quaternion());
       // world directions of the body: head-ward (character +y), lateral (character +x = his left)
@@ -121,11 +123,12 @@ export const ProneSoldier: React.FC<{ pos: V3; rotY: number; t: number; seed: nu
       for (const side of ["l", "r"] as const) {
         const sh = o.getObjectByName(`upperarm_${side}`)!.getWorldPosition(new THREE.Vector3());
         const sg = side === "l" ? 1 : -1;
-        // hand: on the ground ahead of the shoulder, a little inward (forearms forming a V in front of the face)
-        const hand = sh.clone().addScaledVector(fwd, 0.36).addScaledVector(lat, -sg * 0.1);
-        hand.y = ground(hand.x, hand.z) + 0.06;
-        const elbowHint = sh.clone().addScaledVector(lat, sg * 0.35).addScaledVector(fwd, 0.05);
-        elbowHint.y = ground(elbowHint.x, elbowHint.z) - 0.3;
+        // forearms flat on the ground: elbow on the ground just ahead of and outside the shoulder, hand further ahead and a
+        // little inward (a V in front of the face); the target is close enough that the elbow must bend DOWN onto the ground
+        const hand = sh.clone().addScaledVector(fwd, 0.4).addScaledVector(lat, -sg * 0.06);
+        hand.y = ground(hand.x, hand.z) + 0.045;
+        const elbowHint = sh.clone().addScaledVector(lat, sg * 0.28).addScaledVector(fwd, 0.12);
+        elbowHint.y = ground(elbowHint.x, elbowHint.z) - 0.6;
         ikArm(o, side, o.worldToLocal(hand.clone()).toArray() as V3, o.worldToLocal(elbowHint).toArray() as V3, 0);
         orientHand(o, side, o.worldToLocal(hand.clone().addScaledVector(fwd, 1)).sub(o.worldToLocal(hand.clone())).normalize(), o.worldToLocal(hand.clone().add(new THREE.Vector3(0, -1, 0))).sub(o.worldToLocal(hand.clone())).normalize());
         curlFingers(o, side, 0.35);
@@ -135,10 +138,13 @@ export const ProneSoldier: React.FC<{ pos: V3; rotY: number; t: number; seed: nu
     },
     [look, lookK, ground],
   );
-  // body lies face down: rotate the standing figure +90° about its lateral axis (feet at pos, head towards +z of rotY)
+  // body lies face down: rotate the standing figure +90° about its lateral axis (feet at pos, head towards +z of rotY), pitched
+  // to the slope under it (feet → head), lifted only by the chest's depth so the chest rests on the ground
+  const hx = pos[0] + Math.sin(rotY) * 1.6, hz = pos[2] + Math.cos(rotY) * 1.6;
+  const pitch = Math.atan2(pos[1] - ground(hx, hz), 1.6);
   return (
-    <group position={[pos[0], pos[1] + 0.16, pos[2]]} rotation={[0, rotY, 0]}>
-      <group rotation={[Math.PI / 2, 0, 0]}>
+    <group position={[pos[0], pos[1] + 0.1, pos[2]]} rotation={[0, rotY, 0]}>
+      <group rotation={[Math.PI / 2 + pitch, 0, 0]}>
         <Trooper side="pavn" pos={[0, 0, 0]} rotY={0} clip="A_TPose" t={t + seed * 1.3} seed={seed} hat={false} kit={false} dressOpts={dressFor(seed)} customPose={customPose} />
       </group>
     </group>

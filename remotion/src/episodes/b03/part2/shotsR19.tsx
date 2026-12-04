@@ -494,7 +494,7 @@ export const R19Ambush: React.FC<{ dur: number }> = ({ dur }) => {
 // ---------------------------------------------------------------------------------------------------------------
 // Lab-only check (not a shot): the R19Side set at its own clock, camera in the passenger seat of truck 3 looking at the driver's
 // hands on the rim (R1 gate: hands ON the anchors).
-const HandsSet: React.FC<{ dur: number; unit?: number }> = ({ unit = 3 }) => {
+const HandsSet: React.FC<{ dur: number; unit?: number; outside?: boolean }> = ({ unit = 3, outside = false }) => {
   const r = useR19();
   const t = useClock(R19_WIN.side[0] + 1.5);
   const pose = useMemo(() => (f: number): CamPose => {
@@ -505,19 +505,25 @@ const HandsSet: React.FC<{ dur: number; unit?: number }> = ({ unit = 3 }) => {
       const c = Math.cos(P.yaw), sn = Math.sin(P.yaw);
       return [P.pos[0] + x * c + z * sn, P.pos[1] + y, P.pos[2] - x * sn + z * c];
     };
+    if (outside) return { pos: W(-5.5, 2.4, 7.5), look: W(0, 1.3, -0.5), fov: 40 };
     return jeep ? { pos: W(-0.7, 1.45, 0.95), look: W(0.3, 1.0, 0.2), fov: 48 } : { pos: W(-0.75, 2.15, 1.45), look: W(0.45, 1.75, 1.0), fov: 48 };
-  }, [r, unit]);
+  }, [r, unit, outside]);
   return (
     <>
       <ShotCam pose={pose} />
       <R19Ground r={r} near={[-1140, -1790, -880, -1520]} cell={1.25} />
-      <Column r={r} t={t} drivers={[unit]} only={[unit]} />
+      <Column r={r} t={t} drivers={[unit]} only={outside ? [unit - 1, unit] : [unit]} />
     </>
   );
 };
 export const R19HandsJeep: React.FC<{ dur: number }> = ({ dur }) => (
   <Day dur={dur} t={R19_WIN.side[0]} tag={false} look={{ focus: 1, aperture: 0, sun: { pos: [SUN_DIR[0] * 300, SUN_DIR[1] * 300, SUN_DIR[2] * 300], color: "#FFF3E0", intensity: 3.6, shadow: 20, target: [-1030, 418, -1640] } }}>
     <HandsSet dur={dur} unit={2} />
+  </Day>
+);
+export const R19VehCheck: React.FC<{ dur: number }> = ({ dur }) => (
+  <Day dur={dur} t={R19_WIN.side[0]} tag={false} look={{ sun: { pos: [SUN_DIR[0] * 300, SUN_DIR[1] * 300, SUN_DIR[2] * 300], color: "#FFF3E0", intensity: 3.6, shadow: 25, target: [-1000, 418, -1650] } }}>
+    <HandsSet dur={dur} unit={3} outside />
   </Day>
 );
 export const R19HandsCheck: React.FC<{ dur: number }> = ({ dur }) => (
@@ -534,4 +540,5 @@ export const R19_SHOTS: Record<string, { C: React.FC<{ dur: number }>; dur: numb
   R19Ambush: { C: R19Ambush, dur: 99 },
   R19HandsCheck: { C: R19HandsCheck, dur: 30 },
   R19HandsJeep: { C: R19HandsJeep, dur: 30 },
+  R19VehCheck: { C: R19VehCheck, dur: 30 },
 };

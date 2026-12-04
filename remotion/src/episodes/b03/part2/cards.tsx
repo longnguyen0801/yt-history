@@ -359,7 +359,7 @@ export const DateCard: React.FC<{ dur: number; plate: React.ReactNode; big: stri
 // ---------------------------------------------------------------- retyped document page (FRUS), only verified words
 export const DocPage: React.FC<{ dur: number; head: string[]; lines: { text: string; mark?: boolean }[]; label: string; markAt: number }> = ({ dur, head, lines, label, markAt }) => {
   const { frame, s } = useS();
-  const appear = interpolate(frame, [0, 10], [0, 1], CL) * interpolate(frame, [dur - 8, dur], [1, 0], CL);
+  const appear = interpolate(frame, [0, 2], [0.85, 1], CL) * interpolate(frame, [dur - 8, dur], [1, 0.85], CL);
   const z = 1.0 + 0.08 * interpolate(frame, [0, dur], [0, 1], { ...CL, easing: Easing.inOut(Easing.sin) });
   const mk = interpolate(s, [markAt, markAt + 0.7], [0, 1], CL);
   return (

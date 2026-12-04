@@ -211,7 +211,7 @@ export const Grass: React.FC<GrassProps> = ({ r, cam, look, half, rings, seed = 
       }
     }
     return out;
-  }, [road, ground, cam, look, half, rings, seed, exclude, heightK, mat, shadows]);
+  }, [road, ground, cam[0], cam[1], look[0], look[1], half, rings, seed, exclude, heightK, mat, shadows]); // eslint-disable-line react-hooks/exhaustive-deps
   if (off) return null;
   return (
     <group>

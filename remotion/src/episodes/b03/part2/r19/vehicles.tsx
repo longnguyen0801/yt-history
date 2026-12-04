@@ -5,6 +5,7 @@
 // (French Union dress unsourced, U-R19-14: kept in the cab shade), hands IK'd onto anchors ON the steering wheel rim (R1).
 import React, { useCallback, useMemo, useRef } from "react";
 import * as THREE from "three";
+import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { Trooper, ikArm, orientHand, curlFingers, DressOpts } from "../../../../components/battle3d/troops";
 import { V3 } from "../../../../components/battle3d/Stage";
 import { Road } from "./geo";
@@ -25,6 +26,34 @@ const B: React.FC<{ s: V3; p: V3; c: string; r?: V3; rough?: number }> = ({ s, p
     <boxGeometry args={s} />
   </mesh>
 );
+const rbCache = new Map<string, THREE.BufferGeometry>();
+/** rounded box (no hard 1950s-unlike box edges) */
+const RB: React.FC<{ s: V3; p: V3; c: string; rad?: number; rough?: number }> = ({ s, p, c, rad = 0.04, rough }) => {
+  const k = s.join(",") + ":" + rad;
+  let g = rbCache.get(k);
+  if (!g) {
+    g = new RoundedBoxGeometry(s[0], s[1], s[2], 3, Math.min(rad, Math.min(...s) / 2 - 0.001));
+    rbCache.set(k, g);
+  }
+  return <mesh geometry={g} position={p} material={M(c, rough)} castShadow receiveShadow />;
+};
+const fenderCache = new Map<string, THREE.BufferGeometry>();
+/** rounded wheel arch: a half-tube over the wheel (axis along x), front and back ends sweeping down */
+const Fender: React.FC<{ p: V3; r: number; w: number; c: string }> = ({ p, r, w, c }) => {
+  const k = r + ":" + w;
+  let g = fenderCache.get(k);
+  if (!g) {
+    g = new THREE.CylinderGeometry(r, r, w, 20, 1, true, -0.15, Math.PI + 0.3);
+    g.rotateZ(Math.PI / 2); // axis along x; theta -0.15..π+0.15 = the upper half (y = r·sinθ ≥ 0), front at +z
+    fenderCache.set(k, g);
+  }
+  const m = useMemo(() => {
+    const mm = M(c).clone();
+    mm.side = THREE.DoubleSide;
+    return mm;
+  }, [c]);
+  return <mesh geometry={g} position={p} material={m} castShadow receiveShadow />;
+};
 const tyreGeo = new Map<string, THREE.BufferGeometry>();
 /** tyre with a tread pattern (lugs) so the rotation reads; axis along x */
 const tyre = (r: number, w: number) => {
@@ -139,84 +168,120 @@ export const Truck: React.FC<{ dist: number; t: number; seed: number; driver?: b
   const paint = burnt > 0 ? "#3A3832" : PAINT;
   return (
     <group>
-      {/* chassis rails */}
+      {/* chassis rails + cross members */}
       <B s={[0.12, 0.2, 6.6]} p={[0.48, 0.72, -0.2]} c={STEEL} />
       <B s={[0.12, 0.2, 6.6]} p={[-0.48, 0.72, -0.2]} c={STEEL} />
-      {/* wheels: front single, rear tandem */}
+      {[2.9, 0.4, -1.7, -3.3].map((z) => (
+        <B key={z} s={[0.96, 0.1, 0.1]} p={[0, 0.72, z]} c={STEEL} />
+      ))}
+      {/* wheels: front single, rear tandem (tread lugs + hub + nuts: rotation reads) */}
       {[TRUCK.a, -1.05, -2.25].map((z) =>
         ([1, -1] as const).map((sd) => <Wheel key={z + ":" + sd} p={[sd * 0.86, TRUCK.r, z]} r={TRUCK.r} w={0.3} spin={spin} side={sd} />),
       )}
-      {/* front fenders (flat-topped wings) and running boards */}
+      {/* rounded front fenders sweeping over the wheels, running boards */}
       {([1, -1] as const).map((sd) => (
         <group key={sd}>
-          <B s={[0.42, 0.06, 1.25]} p={[sd * 0.88, 1.1, 2.55]} c={paint} />
-          <B s={[0.42, 0.32, 0.06]} p={[sd * 0.88, 0.94, 3.15]} c={paint} r={[0.5, 0, 0]} />
-          <B s={[0.3, 0.05, 1.1]} p={[sd * 0.95, 0.78, 1.35]} c={PAINT_D} />
+          <Fender p={[sd * 0.88, TRUCK.r, TRUCK.a]} r={0.66} w={0.44} c={paint} />
+          <RB s={[0.34, 0.06, 1.15]} p={[sd * 0.94, 0.8, 1.3]} c={PAINT_D} rad={0.02} />
         </group>
       ))}
-      {/* hood + plain slatted radiator front (generic: no maker's grille), two headlamps on the wings */}
-      <B s={[1.1, 0.55, 1.6]} p={[0, 1.33, 2.55]} c={paint} />
-      <B s={[1.06, 0.06, 1.55]} p={[0, 1.62, 2.55]} c={paint} r={[0.02, 0, 0]} />
-      <B s={[1.0, 0.75, 0.08]} p={[0, 1.18, 3.38]} c={PAINT_D} />
-      {[0, 1, 2, 3, 4, 5].map((k) => (
-        <B key={k} s={[0.92, 0.035, 0.05]} p={[0, 0.9 + k * 0.1, 3.43]} c={STEEL} />
+      {/* hood (rounded), side louvres, radiator shell + grille mesh (generic), headlamps with dull glass, bumper, tow hooks */}
+      <RB s={[1.12, 0.6, 1.55]} p={[0, 1.33, 2.57]} c={paint} rad={0.09} />
+      {([1, -1] as const).map((sd) =>
+        [0, 1, 2, 3, 4].map((k) => <B key={sd + ":" + k} s={[0.01, 0.05, 0.42]} p={[sd * 0.565, 1.38 - k * 0.075, 2.4]} c={PAINT_D} />),
+      )}
+      <RB s={[1.12, 0.86, 0.12]} p={[0, 1.2, 3.36]} c={paint} rad={0.05} />
+      <B s={[0.86, 0.62, 0.04]} p={[0, 1.2, 3.42]} c="#262722" />
+      {[0, 1, 2, 3, 4, 5, 6, 7, 8].map((k) => (
+        <B key={"v" + k} s={[0.03, 0.6, 0.04]} p={[-0.4 + k * 0.1, 1.2, 3.445]} c={STEEL} />
       ))}
-      <B s={[1.9, 0.12, 0.14]} p={[0, 0.72, 3.5]} c={STEEL} />
+      {[0, 1, 2].map((k) => (
+        <B key={"h" + k} s={[0.84, 0.025, 0.04]} p={[0, 1.0 + k * 0.2, 3.45]} c={STEEL} />
+      ))}
       {([1, -1] as const).map((sd) => (
-        <mesh key={sd} position={[sd * 0.72, 1.3, 3.08]} rotation={[Math.PI / 2, 0, 0]} material={M("#2A2B26", 0.55)}>
-          <cylinderGeometry args={[0.11, 0.12, 0.14, 12]} />
+        <group key={"hl" + sd} position={[sd * 0.68, 1.28, 3.12]}>
+          <mesh rotation={[Math.PI / 2, 0, 0]} material={M(PAINT_D)} castShadow>
+            <cylinderGeometry args={[0.12, 0.13, 0.2, 16]} />
+          </mesh>
+          <mesh position={[0, 0, 0.105]} rotation={[Math.PI / 2, 0, 0]} material={M("#9AA0A0", 0.25)}>
+            <cylinderGeometry args={[0.1, 0.1, 0.01, 16]} />
+          </mesh>
+          <B s={[0.06, 0.22, 0.06]} p={[0, -0.17, -0.02]} c={PAINT_D} />
+        </group>
+      ))}
+      <RB s={[2.0, 0.16, 0.16]} p={[0, 0.74, 3.55]} c={STEEL} rad={0.03} />
+      {([1, -1] as const).map((sd) => (
+        <mesh key={"hk" + sd} position={[sd * 0.62, 0.66, 3.66]} rotation={[0, Math.PI / 2, 0]} material={M(STEEL, 0.6)}>
+          <torusGeometry args={[0.06, 0.018, 6, 12, Math.PI * 1.3]} />
         </mesh>
       ))}
-      {/* cab: floor, half doors, back wall, windscreen frame + panes, canvas top (open sides above the doors) */}
+      {/* cab: rounded lower body with half doors, cowl, windscreen frame + glass, roof, back wall; open above the doors */}
       <B s={[2.0, 0.08, 1.45]} p={[0, 0.98, 1.05]} c={PAINT_D} />
       {([1, -1] as const).map((sd) => (
-        <B key={sd} s={[0.06, 0.62, 1.2]} p={[sd * 1.0, 1.32, 1.05]} c={paint} />
+        <group key={"d" + sd}>
+          <RB s={[0.08, 0.66, 1.25]} p={[sd * 1.0, 1.33, 1.05]} c={paint} rad={0.03} />
+          <B s={[0.012, 0.03, 0.12]} p={[sd * 1.045, 1.5, 0.75]} c={STEEL} />
+        </group>
       ))}
-      <B s={[2.0, 1.35, 0.07]} p={[0, 1.65, 0.36]} c={paint} />
-      <B s={[2.0, 0.08, 0.06]} p={[0, 1.66, 1.75]} c={paint} />
-      <B s={[2.02, 0.06, 0.08]} p={[0, 2.48, 1.72]} c={paint} />
+      <RB s={[2.04, 0.26, 0.4]} p={[0, 1.58, 1.62]} c={paint} rad={0.06} />
+      <RB s={[2.0, 1.4, 0.08]} p={[0, 1.66, 0.38]} c={paint} rad={0.03} />
+      <RB s={[2.04, 0.07, 0.09]} p={[0, 2.5, 1.74]} c={paint} rad={0.02} />
       {([1, 0, -1] as const).map((sd) => (
-        <B key={sd} s={[0.06, 0.82, 0.06]} p={[sd * 0.98, 2.07, 1.73]} c={paint} />
+        <RB key={"p" + sd} s={[0.07, 0.8, 0.07]} p={[sd * 0.98, 2.1, 1.74]} c={paint} rad={0.02} />
       ))}
       {([1, -1] as const).map((sd) => (
-        <mesh key={sd} position={[sd * 0.49, 2.07, 1.73]}>
-          <boxGeometry args={[0.9, 0.76, 0.012]} />
+        <mesh key={"g" + sd} position={[sd * 0.49, 2.1, 1.74]}>
+          <boxGeometry args={[0.88, 0.74, 0.012]} />
           <meshStandardMaterial color="#6E7A80" roughness={0.12} metalness={0.2} transparent opacity={0.28} />
         </mesh>
       ))}
-      <B s={[2.06, 0.06, 1.5]} p={[0, 2.52, 1.02]} c={CANVAS} rough={0.95} />
-      {/* bench seat + driver (left-hand drive) */}
-      <B s={[1.7, 0.14, 0.5]} p={[0, 1.38, 0.68]} c="#34352E" />
-      <B s={[1.7, 0.55, 0.12]} p={[0, 1.7, 0.45]} c="#34352E" />
-      <Steering p={[0.48, 1.84, 1.04]} tilt={0.95} gripL={gl} gripR={gr} />
-      {driver ? <Driver seat={[0.48, 0.92, 0.86]} t={t} seed={seed} gripL={gl} gripR={gr} /> : null}
-      {/* cargo bed: floor, slatted sides, tailboard */}
-      <B s={[2.2, 0.1, 4.0]} p={[0, 1.18, -1.8]} c={PAINT_D} />
-      {([1, -1] as const).map((sd) => (
-        <group key={sd}>
-          <B s={[0.06, 0.55, 4.0]} p={[sd * 1.1, 1.5, -1.8]} c={paint} />
-          {[0, 1, 2, 3, 4, 5].map((k) => (
-            <B key={k} s={[0.07, 0.5, 0.07]} p={[sd * 1.13, 1.5, -3.7 + k * 0.76]} c={PAINT_D} />
-          ))}
-        </group>
-      ))}
-      <B s={[2.2, 0.55, 0.06]} p={[0, 1.5, -3.8]} c={paint} />
-      {/* canvas cover over bows: rounded top, sides down to the bed rails, rear flap closed (troops unseen, U-R19-14) */}
-      <Canvas3 />
-      {/* generic details: fuel tank and tool box under the bed, side mirrors on arms, spare wheel behind the cab, tow hooks,
-          rear lamps (no maker-specific shapes, no markings) */}
-      <mesh position={[-0.82, 0.86, 0.1]} rotation={[Math.PI / 2, 0, 0]} material={M(PAINT_D)} castShadow>
-        <cylinderGeometry args={[0.22, 0.22, 0.95, 14]} />
-      </mesh>
-      <B s={[0.36, 0.38, 0.8]} p={[0.86, 0.86, -0.15]} c={PAINT_D} />
+      <RB s={[2.1, 0.08, 1.5]} p={[0, 2.55, 1.02]} c={CANVAS} rad={0.035} rough={0.95} />
+      {/* side mirrors on arms */}
       {([1, -1] as const).map((sd) => (
         <group key={"m" + sd}>
           <B s={[0.32, 0.025, 0.025]} p={[sd * 1.15, 2.08, 1.74]} c={STEEL} />
-          <B s={[0.04, 0.2, 0.14]} p={[sd * 1.32, 2.1, 1.74]} c="#2A2B26" />
-          <B s={[0.08, 0.08, 0.2]} p={[sd * 0.7, 0.62, 3.56]} c={STEEL} />
+          <RB s={[0.04, 0.22, 0.15]} p={[sd * 1.32, 2.1, 1.74]} c="#2A2B26" rad={0.015} />
+        </group>
+      ))}
+      {/* bench seat + driver (left-hand drive) */}
+      <RB s={[1.7, 0.14, 0.5]} p={[0, 1.38, 0.68]} c="#34352E" rad={0.05} />
+      <RB s={[1.7, 0.55, 0.12]} p={[0, 1.7, 0.45]} c="#34352E" rad={0.04} />
+      <Steering p={[0.48, 1.84, 1.04]} tilt={0.95} gripL={gl} gripR={gr} />
+      {driver ? <Driver seat={[0.48, 0.92, 0.86]} t={t} seed={seed} gripL={gl} gripR={gr} /> : null}
+      {/* spare wheel on its carrier behind the cab (right side), fuel tank and tool box under the bed */}
+      <mesh position={[-1.22, 1.12, 0.05]} geometry={tyre(0.46, 0.28)} material={M(TYRE, 0.95)} castShadow />
+      <B s={[0.1, 0.1, 0.5]} p={[-1.08, 1.12, 0.05]} c={STEEL} />
+      <mesh position={[-0.82, 0.86, -0.45]} rotation={[Math.PI / 2, 0, 0]} material={M(PAINT_D)} castShadow>
+        <cylinderGeometry args={[0.22, 0.22, 0.95, 16]} />
+      </mesh>
+      <RB s={[0.36, 0.38, 0.8]} p={[0.86, 0.86, -0.4]} c={PAINT_D} rad={0.03} />
+      {/* cargo bed: floor, slatted sides with stake pockets, tailgate on hinges with two chains */}
+      <B s={[2.2, 0.1, 4.0]} p={[0, 1.18, -1.8]} c={PAINT_D} />
+      {([1, -1] as const).map((sd) => (
+        <group key={"bs" + sd}>
+          <RB s={[0.06, 0.55, 4.0]} p={[sd * 1.1, 1.5, -1.8]} c={paint} rad={0.02} />
+          {[0, 1, 2].map((k) => (
+            <B key={k} s={[0.065, 0.03, 4.0]} p={[sd * 1.12, 1.33 + k * 0.17, -1.8]} c={PAINT_D} />
+          ))}
+          {[0, 1, 2, 3, 4, 5].map((k) => (
+            <B key={"st" + k} s={[0.07, 0.5, 0.07]} p={[sd * 1.13, 1.5, -3.7 + k * 0.76]} c={PAINT_D} />
+          ))}
+        </group>
+      ))}
+      <RB s={[2.2, 0.55, 0.07]} p={[0, 1.5, -3.8]} c={paint} rad={0.02} />
+      {[0, 1].map((k) => (
+        <B key={"tg" + k} s={[2.1, 0.035, 0.08]} p={[0, 1.35 + k * 0.25, -3.84]} c={PAINT_D} />
+      ))}
+      {([1, -1] as const).map((sd) => (
+        <group key={"ch" + sd}>
+          <mesh position={[sd * 1.02, 1.6, -3.79]} rotation={[0.6, 0, 0]} material={M(STEEL, 0.6)}>
+            <cylinderGeometry args={[0.008, 0.008, 0.42, 4]} />
+          </mesh>
           <B s={[0.12, 0.08, 0.04]} p={[sd * 0.95, 0.98, -3.84]} c="#3A3632" rough={0.6} />
         </group>
       ))}
+      {/* canvas cover over bows: rounded top, soft bulges at the ribs, rear flap closed (troops unseen, U-R19-14) */}
+      <Canvas3 />
       {/* pintle at the rear for a towed gun */}
       <B s={[0.12, 0.12, 0.3]} p={[0, 0.72, -3.55]} c={STEEL} />
     </group>
@@ -226,24 +291,22 @@ const canvasGeo = (() => {
   let g: THREE.BufferGeometry | null = null;
   return () => {
     if (g) return g;
-    // a lofted hood: cross-section = vertical sides + rounded top; slight sag between the bows
-    const W = 1.12, H0 = 1.76, H1 = 2.72, L = 3.9, N = 24, S = 40;
+    // a lofted hood: cross-section = vertical sides + rounded top; the cloth sags between the bows and stands proud over them
+    const W = 1.12, H0 = 1.76, H1 = 2.72, L = 3.9, N = 28, S = 64;
     const sec: THREE.Vector2[] = [];
     for (let i = 0; i <= N; i++) {
-      const u = i / N;
-      // from the left rail up the side, over the top, down the right side
-      const a = Math.PI * u;
-      const x = Math.cos(a) * W, y = H0 + (H1 - H0) * Math.pow(Math.sin(a), 0.35);
-      sec.push(new THREE.Vector2(x, y));
+      const a = (Math.PI * i) / N;
+      sec.push(new THREE.Vector2(Math.cos(a) * W, H0 + (H1 - H0) * Math.pow(Math.sin(a), 0.35)));
     }
     const pos: number[] = [], idx: number[] = [];
     for (let j = 0; j <= S; j++) {
       const v = j / S, z = -L / 2 + v * L;
-      const bow = Math.abs(Math.sin(v * Math.PI * 4)); // 4 bays
+      const bow = Math.pow(Math.abs(Math.cos(v * Math.PI * 4)), 6); // 1 at the 5 bows, 0 between
       for (let i = 0; i <= N; i++) {
         const top = Math.sin((Math.PI * i) / N);
-        const sag = (1 - bow) * 0.05 * top;
-        pos.push(sec[i].x * (1 - sag * 0.3), sec[i].y - sag, z);
+        const off = (bow * 0.03 - (1 - bow) * 0.07) * (0.3 + 0.7 * top);
+        const rr = 1 + off / W;
+        pos.push(sec[i].x * rr, H0 + (sec[i].y - H0) * (1 + off / (H1 - H0)), z);
       }
     }
     for (let j = 0; j < S; j++)
@@ -251,7 +314,6 @@ const canvasGeo = (() => {
         const a = j * (N + 1) + i, b2 = a + N + 1;
         idx.push(a, b2, a + 1, a + 1, b2, b2 + 1);
       }
-    // end caps (front closed against the cab, rear flap closed)
     for (const zEnd of [-L / 2, L / 2]) {
       const base = pos.length / 3;
       pos.push(0, H0, zEnd);
@@ -284,31 +346,46 @@ export const Jeep: React.FC<{ dist: number; t: number; seed: number }> = ({ dist
   return (
     <group>
       {[JEEP.a, -JEEP.b].map((z) => ([1, -1] as const).map((sd) => <Wheel key={z + ":" + sd} p={[sd * 0.62, JEEP.r, z]} r={JEEP.r} w={0.2} spin={spin} side={sd} />))}
-      {/* tub with cut-down sides, flat hood, flat fenders, folding windscreen upright */}
-      <B s={[1.3, 0.5, 2.1]} p={[0, 0.78, -0.35]} c={PAINT} />
+      {/* rounded tub with cut-down sides, hood, rounded fenders, grille mesh (generic), headlamps, bumpers */}
+      <RB s={[1.3, 0.5, 2.1]} p={[0, 0.78, -0.35]} c={PAINT} rad={0.06} />
       <B s={[1.2, 0.04, 1.9]} p={[0, 0.56, -0.35]} c={PAINT_D} />
-      <B s={[1.1, 0.36, 1.05]} p={[0, 0.86, 1.15]} c={PAINT} />
+      <RB s={[1.1, 0.38, 1.05]} p={[0, 0.87, 1.15]} c={PAINT} rad={0.07} />
       {([1, -1] as const).map((sd) => (
-        <B key={sd} s={[0.24, 0.05, 2.9]} p={[sd * 0.72, 0.7, 0.2]} c={PAINT} />
+        <group key={sd}>
+          <Fender p={[sd * 0.66, JEEP.r, JEEP.a]} r={0.46} w={0.28} c={PAINT} />
+          <Fender p={[sd * 0.66, JEEP.r, -JEEP.b]} r={0.46} w={0.28} c={PAINT} />
+          <mesh position={[sd * 0.4, 0.92, 1.7]} rotation={[Math.PI / 2, 0, 0]} material={M("#9AA0A0", 0.25)}>
+            <cylinderGeometry args={[0.075, 0.08, 0.06, 14]} />
+          </mesh>
+        </group>
       ))}
-      <B s={[1.2, 0.04, 0.05]} p={[0, 1.1, 0.64]} c={PAINT_D} />
-      <B s={[1.22, 0.04, 0.05]} p={[0, 1.5, 0.66]} c={PAINT_D} />
+      <B s={[0.7, 0.32, 0.03]} p={[0, 0.82, 1.68]} c="#262722" />
+      {[0, 1, 2, 3, 4, 5].map((k) => (
+        <B key={"g" + k} s={[0.66, 0.02, 0.03]} p={[0, 0.69 + k * 0.05, 1.7]} c={STEEL} />
+      ))}
+      <RB s={[1.5, 0.1, 0.1]} p={[0, 0.5, 1.78]} c={STEEL} rad={0.02} />
+      <RB s={[1.4, 0.08, 0.08]} p={[0, 0.52, -1.42]} c={STEEL} rad={0.02} />
+      {/* windscreen frame + glass */}
+      <RB s={[1.22, 0.05, 0.06]} p={[0, 1.1, 0.64]} c={PAINT_D} rad={0.015} />
+      <RB s={[1.24, 0.05, 0.06]} p={[0, 1.5, 0.66]} c={PAINT_D} rad={0.015} />
       {([1, -1] as const).map((sd) => (
-        <B key={sd} s={[0.04, 0.42, 0.04]} p={[sd * 0.6, 1.3, 0.65]} c={PAINT_D} />
+        <RB key={sd} s={[0.05, 0.44, 0.05]} p={[sd * 0.6, 1.3, 0.65]} c={PAINT_D} rad={0.015} />
       ))}
       <mesh position={[0, 1.3, 0.65]}>
         <boxGeometry args={[1.16, 0.38, 0.01]} />
         <meshStandardMaterial color="#6E7A80" roughness={0.12} transparent opacity={0.25} />
       </mesh>
+      {/* spare wheel on the tail */}
       <B s={[0.08, 0.5, 0.5]} p={[0, 0.85, -1.45]} c={PAINT_D} />
       <mesh position={[0, 0.95, -1.62]} rotation={[0, 0, Math.PI / 2]} geometry={tyre(0.34, 0.18)} material={M(TYRE, 0.95)} castShadow />
       {/* seats */}
       {([1, -1] as const).map((sd) => (
-        <group key={sd}>
-          <B s={[0.45, 0.1, 0.45]} p={[sd * 0.32, 0.72, -0.05]} c="#34352E" />
-          <B s={[0.45, 0.45, 0.08]} p={[sd * 0.32, 0.98, -0.3]} c="#34352E" />
+        <group key={"s" + sd}>
+          <RB s={[0.45, 0.1, 0.45]} p={[sd * 0.32, 0.72, -0.05]} c="#34352E" rad={0.04} />
+          <RB s={[0.45, 0.45, 0.08]} p={[sd * 0.32, 0.98, -0.3]} c="#34352E" rad={0.03} />
         </group>
       ))}
+      <RB s={[1.1, 0.1, 0.4]} p={[0, 0.72, -0.9]} c="#34352E" rad={0.04} />
       <Steering p={[0.32, 1.16, 0.31]} tilt={0.85} r={0.18} gripL={gl} gripR={gr} />
       <Driver seat={[0.32, 0.24, 0.13]} t={t} seed={seed} gripL={gl} gripR={gr} />
     </group>

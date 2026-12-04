@@ -131,7 +131,7 @@ const SHOTS: Shot[] = [
   { id: "S35", a: 221.4, b: 225.6, design: "3d:R19Turn", r: (d) => <S3D.R19Turn dur={d} /> },
   { id: "S36", a: 225.6, b: 228.91, design: "3d:R19Ambush", r: (d) => (<><S3D.R19Ambush dur={d} /><NameTag name="Đắk Pơ (Dak Puh)" at={0.8} until={3.0} /></>) },
   { id: "S37", a: 228.91, b: 233.6, design: "map:liuzhou", r: (d) => (
-    <WarRoomMap dur={d} cam={{ lon: 107.2, lat: 21.6, span: 11 }} push={0.05} airfields={false} rail={false} towns={["hanoi"]}
+    <WarRoomMap dur={d} cam={{ lon: 107.2, lat: 21.6, span: 11 }} push={0.05} fadeIn={1} airfields={false} rail={false} towns={["hanoi"]}
       hide={["NORTH VIETNAM", "SOUTH VIETNAM"]} highlight={{ at: [109.41, 24.33], label: "Liuzhou", t0: 0.4, big: true }}
       labels={[{ at: [105.3, 20.4], text: "VIETNAM", caps: true, size: 28, tone: "faint" }]} date="3-5 JULY 1954" />
   ) },
@@ -172,7 +172,10 @@ export const B03Part2: React.FC<{ quality: QualityName; only?: string }> = ({ qu
           const dur = Math.max(1, Math.round(s.b * FPS) - from);
           return (
             <Sequence key={s.id} from={from} durationInFrames={dur} name={s.id}>
-              <ClipDurContext.Provider value={dur}>{s.r(dur)}</ClipDurContext.Provider>
+              <ClipDurContext.Provider value={dur}>
+                {/* maps start their clock 1 frame in: WarRoomMap is transparent on its own frame 0 (black blink; Part 1 fix 16cde5c) */}
+                {/^(linemap|map:)/.test(s.design) ? <Sequence from={-1} layout="none">{s.r(dur + 1)}</Sequence> : s.r(dur)}
+              </ClipDurContext.Provider>
             </Sequence>
           );
         })}

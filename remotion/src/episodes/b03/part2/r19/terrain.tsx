@@ -92,6 +92,12 @@ const drawMask = (road: Road, box: MaskBox, W: number, H: number) => {
   };
   g.globalCompositeOperation = "lighter";
   g.lineCap = g.lineJoin = "round";
+  // near-road band (blue): where trampled / bare ochre patches may show (vehicles, the cleared ~50 m strip)
+  g.filter = `blur(${Math.max(1, 18 * px)}px)`;
+  g.strokeStyle = "rgb(0,0,255)";
+  g.lineWidth = Math.max(3, 110 * px);
+  path();
+  g.stroke();
   // verge: worn ground either side (green channel), wider and softer
   g.filter = `blur(${Math.max(0.5, 1.6 * px)}px)`;
   g.strokeStyle = "rgb(0,255,0)";
@@ -176,18 +182,31 @@ float bushes(vec2 q){
   return mix(1.0, mix(0.97, 0.55, 1.0 - smoothstep(rr * 0.6, rr, d)), 0.4 + 0.6 * k);
 }
 float grassN(vec2 q){
-  // elephant grass from above: clumps (~1.5 m), wind-combed streaks (~6 m), patches (~40 m)
-  float c = mix(0.5, dn(q / 1.4), vis(q, 1.4));
+  // elephant grass from above: tall clump crowns (~2.6 m, lit tops, dark gaps), wind-combed streaks (~6 m), stands (~30 m)
+  // clump crowns only where a clump is a few px (mid / far ground); close up they would read as scales or cobbles
+  float fw = fwidth(q.x / 2.6) + fwidth(q.y / 2.6);
+  float far = smoothstep(0.02, 0.08, fw) * vis(q, 2.6);
+  float cr = mix(0.78, mix(0.8, crowns(q + 31.0, 2.6), 0.55) + 0.12 * (dn(q / 1.7) - 0.5), far);
+  float c = mix(0.5, dn(q / 0.9), vis(q, 0.9));
   float s = mix(0.5, dn(vec2(q.x / 9.0 + q.y / 14.0, q.y / 3.0 - q.x / 11.0)), vis(q, 3.0));
-  return 0.55 + 0.55 * c * (0.7 + 0.6 * s) + 0.25 * (dn(q / 41.0) - 0.5) + 0.12 * (dn(q / 13.0) - 0.5);
-}`,
+  float stand = smoothstep(0.35, 0.75, dn(q / 31.0));
+  return (0.45 + 0.7 * cr * (0.85 + 0.3 * c)) * (0.82 + 0.3 * s) * mix(0.86, 1.08, stand) + 0.1 * (dn(q / 13.0) - 0.5);
+}
+// large-scale tone of the plain (0 green .. 1 dry straw), wind-flattened sheen patches (elongated along the wind)
+float dryK(vec2 q){ return smoothstep(0.38, 0.72, dn(q / 260.0) * 0.65 + dn(q / 90.0) * 0.35); }
+float flatK(vec2 q){ vec2 w = vec2(dot(q, vec2(0.36, 0.93)), dot(q, vec2(-0.93, 0.36))); return smoothstep(0.62, 0.8, dn(w / vec2(70.0, 22.0))); }`,
         )
         .replace(
           "#include <color_fragment>",
           `#include <color_fragment>
 {
   vec2 p = vWP.xz;
-  float m = mix(grassN(p), canopyN(p), vKind.y);
+  float grassish = 1.0 - vKind.y;
+  // straw vs green across hundreds of metres (June: early rains, the plain is patchy), flattened patches pale and smooth
+  float dk = dryK(p) * grassish, fk = flatK(p) * grassish;
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.30, 0.25, 0.12), dk * 0.55);
+  float g0 = grassN(p);
+  float m = mix(mix(g0, 1.0 + 0.08 * (dn(p / 5.0) - 0.5), fk * 0.75) * (1.0 + 0.16 * fk), canopyN(p), vKind.y);
   diffuseColor.rgb *= m;
   vec2 un = (p - uNearBox.xy) / uNearBox.zw;
   vec2 uf = (p - uFarBox.xy) / uFarBox.zw;
@@ -201,6 +220,9 @@ float grassN(vec2 q){
   float fine = mix(0.5, dn(p / 0.28), vis(p, 0.28));
   vec3 dirt = vec3(0.36, 0.27, 0.17) * (0.86 + 0.28 * fine + 0.18 * (dn(p / 3.7) - 0.5));
   vec3 worn = mix(dirt * 0.92, vec3(0.20, 0.22, 0.10), 0.35 + 0.3 * dn(p / 1.1));
+  // bare laterite / trampled patches near the road (ochre-brown, kept dull: R4)
+  float bare = smoothstep(0.62, 0.8, dn(p / 17.0) * 0.7 + dn(p / 5.0) * 0.3) * smoothstep(0.2, 0.7, mk.b) * grassish;
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.30, 0.19, 0.10) * (0.85 + 0.3 * fine), bare * 0.85);
   diffuseColor.rgb = mix(diffuseColor.rgb, worn, verge * 0.85);
   diffuseColor.rgb = mix(diffuseColor.rgb, dirt, road);
 }`,
@@ -300,7 +322,8 @@ export const useCover = (dem: Dem, road: Road) =>
   }, [dem, road]);
 
 /** All terrain for a shot: wide crop (sunk under the hi crop), hi crop (sunk under the near patch), the near patch, fill plane. */
-export const R19Ground: React.FC<{ r: R19; near: Box; cell?: number; hiSegs?: [number, number] }> = ({ r, near, cell = 3, hiSegs = [840, 500] }) => {
+const HI_SEGS: [number, number] = [840, 500];
+export const R19Ground: React.FC<{ r: R19; near: Box; cell?: number; hiSegs?: [number, number] }> = ({ r, near, cell = 3, hiSegs = HI_SEGS }) => {
   const { dem, wide, road, ground } = r;
   const mat = useGroundMat(road);
   const cover = useCover(dem, road);
@@ -312,7 +335,7 @@ export const R19Ground: React.FC<{ r: R19; near: Box; cell?: number; hiSegs?: [n
       return ground(x, z) - (inside ? 4 : 0);
     };
     return buildGeo(dem.sizeX, dem.sizeZ, hiSegs[0], hiSegs[1], [0, 0], h, cover);
-  }, [dem, ground, cover, nx0, nz0, nx1, nz1, hiSegs]);
+  }, [dem, ground, cover, nx0, nz0, nx1, nz1, hiSegs[0], hiSegs[1]]); // eslint-disable-line react-hooks/exhaustive-deps
   const nearGeo = useMemo(() => {
     const w = nx1 - nx0, d = nz1 - nz0, cx = (nx0 + nx1) / 2, cz = (nz0 + nz1) / 2;
     const h = (x: number, z: number) => {
@@ -361,25 +384,32 @@ export const R19Trees: React.FC<{ r: R19; area: Box; count: number; seed?: numbe
 }) => {
   const { dem, road, ground } = r;
   const cover = useCover(dem, road);
+  const [ax0, az0, ax1, az1] = area;
+  const avoidKey = avoid.map((v) => v.join(",")).join(";");
   const pts = useMemo(() => {
     const rr = rng(seed);
     const out: { x: number; y: number; z: number; s: number }[] = [];
     let tries = 0;
-    while (out.length < count && tries < count * 30) {
+    // clusters along the forest edge: a centre on forest cover, then 6–18 crowns packed round it (irregular masses of
+    // canopy, varied scale), never lone trees in rows; nothing within ~58 m of the road (cleared strip)
+    while (out.length < count && tries < count * 40) {
       tries++;
-      const x = area[0] + rr() * (area[2] - area[0]), z = area[1] + rr() * (area[3] - area[1]);
-      const f = cover(x, z);
-      // forest proper, plus a few lone trees standing in the grass beyond the cleared strip
-      const nr = road.near(x, z);
-      if (nr.d < 58) continue;
-      if (f < minCover && rr() > 0.003) continue;
-      // mostly the forest EDGE (a wall of crowns against the grass); the interior is the canopy shader
-      if (f > 0.85 && rr() > 0.2) continue;
-      if (avoid.some(([ax, az, ar]) => Math.hypot(x - ax, z - az) < ar)) continue;
-      out.push({ x, y: ground(x, z) - 0.4, z, s: 0.75 + rr() * 0.6 });
+      const cx = ax0 + rr() * (ax1 - ax0), cz = az0 + rr() * (az1 - az0);
+      const f = cover(cx, cz);
+      if (f < minCover) continue;
+      if (f > 0.9 && rr() > 0.35) continue;
+      const n = 6 + Math.floor(rr() * 13), R = 10 + rr() * 22;
+      for (let k = 0; k < n && out.length < count; k++) {
+        const a = rr() * 6.283, d = R * Math.sqrt(rr());
+        const x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d * (0.6 + rr() * 0.6);
+        if (cover(x, z) < minCover * 0.7) continue;
+        if (road.near(x, z).d < 58) continue;
+        if (avoid.some(([vx, vz, vr]) => Math.hypot(x - vx, z - vz) < vr)) continue;
+        out.push({ x, y: ground(x, z) - 0.6, z, s: 0.6 + Math.pow(rr(), 1.5) * 1.1 });
+      }
     }
     return out;
-  }, [cover, road, ground, area, count, seed, avoid, minCover]);
+  }, [cover, road, ground, ax0, az0, ax1, az1, count, seed, avoidKey, minCover]); // eslint-disable-line react-hooks/exhaustive-deps
   return <InstancedGlb file="battle3d/models/tree_broadleaf_a.glb" points={pts} scale={scale} tint="#1F9A3A" seed={seed} />;
 };
 const NO_AVOID: [number, number, number][] = [];
@@ -416,7 +446,7 @@ export const R19Bushes: React.FC<{ r: R19; area: Box; count: number; seed?: numb
     const dist = roadDistFn(dem, road);
     const o = new THREE.Object3D();
     const mats: THREE.Matrix4[] = [], cols: THREE.Color[] = [];
-    const greens = ["#3F5A2B", "#4B6331", "#56693A", "#3A4F2A", "#5F6E3E"].map((c) => new THREE.Color(c));
+    const greens = ["#4E6534", "#5B6E3A", "#6A7442", "#46592F", "#76784A", "#7E7A50"].map((c) => new THREE.Color(c));
     let tries = 0;
     while (mats.length < count && tries < count * 40) {
       tries++;
@@ -432,7 +462,9 @@ export const R19Bushes: React.FC<{ r: R19; area: Box; count: number; seed?: numb
       const n = 1 + Math.floor(rr() * 3.2);
       const base = greens[Math.floor(rr() * greens.length)];
       for (let k = 0; k < n; k++) {
-        const w = (k ? 0.6 + rr() * 1.0 : 1.0 + rr() * 2.4) * (0.8 + rr() * 0.4), h = w * (0.6 + rr() * 0.6);
+        // half the clumps are low spreading scrub (flat, paler), half rounder bushes
+        const low = rr() < 0.5;
+        const w = (k ? 0.6 + rr() * 1.0 : 1.0 + rr() * 2.4) * (0.8 + rr() * 0.4) * (low ? 1.3 : 1), h = w * (low ? 0.3 + rr() * 0.2 : 0.6 + rr() * 0.5);
         const a = rr() * 6.28, rd = k ? 0.8 + rr() * 1.8 : 0;
         const bx = x + Math.cos(a) * rd, bz = z + Math.sin(a) * rd;
         o.position.set(bx, ground(bx, bz) - 0.3, bz);
@@ -440,7 +472,7 @@ export const R19Bushes: React.FC<{ r: R19; area: Box; count: number; seed?: numb
         o.scale.set(w, h, w * (0.7 + rr() * 0.5));
         o.updateMatrix();
         mats.push(o.matrix.clone());
-        cols.push(base.clone().multiplyScalar(0.85 + rr() * 0.3));
+        cols.push(base.clone().multiplyScalar((0.85 + rr() * 0.3) * (low ? 1.2 : 1)));
       }
     }
     const m = new THREE.MeshStandardMaterial({ color: "#ffffff", vertexColors: true, roughness: 0.95 });
@@ -453,6 +485,6 @@ export const R19Bushes: React.FC<{ r: R19; area: Box; count: number; seed?: numb
     im.receiveShadow = true;
     im.computeBoundingSphere();
     return im;
-  }, [dem, road, ground, cover, area, count, seed, avoid]);
+  }, [dem, road, ground, cover, area[0], area[1], area[2], area[3], count, seed, avoid.length]); // eslint-disable-line react-hooks/exhaustive-deps
   return <primitive object={mesh} />;
 };
