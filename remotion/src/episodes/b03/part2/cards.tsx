@@ -140,7 +140,7 @@ export const NineSeat: React.FC<{
     <AbsoluteFill style={{ background: "#111" }}>
       <Plate>{plate}</Plate>
       <AbsoluteFill style={{ opacity: appear, transform: `scale(${push}) ${view === "tilt" ? "perspective(1600px) rotateX(28deg) translateY(-30px)" : ""}`, transformOrigin: "50% 55%" }}>
-        <div style={{ position: "absolute", left: 120, right: 120, top: 90, bottom: 110, background: dark ? "rgba(14,16,20,0.72)" : "rgba(242,232,213,0.86)", borderRadius: 8 }} />
+        <div style={{ position: "absolute", left: 120, right: 120, top: 90, bottom: 110, background: dark ? "rgba(14,16,20,0.5)" : "rgba(242,232,213,0.86)", borderRadius: 8 }} />
         <svg width={1920} height={1080} style={{ position: "absolute" }}>
           <ellipse cx={cx} cy={cy} rx={rx - 60} ry={ry - 50} fill={dark ? "rgba(242,232,213,0.06)" : "rgba(30,27,24,0.05)"} stroke={ink} strokeOpacity={0.55} strokeWidth={3} />
           {ring && s >= ring.at ? (() => {
@@ -325,7 +325,7 @@ export const NameStack: React.FC<{
   const appear = interpolate(frame, [0, 12], [0, 1], CL) * interpolate(frame, [dur - 8, dur], [1, 0], CL);
   return (
     <AbsoluteFill style={{ background: "#111" }}>
-      <Plate dim={1.05}>{plate}</Plate>
+      <Plate dim={1.3}>{plate}</Plate>
       <AbsoluteFill style={{ opacity: appear, justifyContent: "center", alignItems: "center" }}>
         <div style={{ background: "rgba(20,17,15,0.72)", border: `2px solid rgba(201,164,92,0.6)`, padding: "50px 80px", minWidth: 980, borderRadius: 6 }}>
           <div style={{ fontFamily: fonts.typewriter, fontSize: 44, letterSpacing: 6, color: palette.gold, opacity: vis(s, headAt), marginBottom: 26 }}>{head}</div>

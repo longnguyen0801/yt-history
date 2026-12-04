@@ -52,7 +52,7 @@ const withTimes = (o: Offer[], t: Partial<Offer>[]) => o.map((c, i) => ({ ...c, 
 const SHOTS: Shot[] = [
   { id: "S01", a: 0, b: 2.8, design: "photo:palais", r: (d) => <Photo dur={d} src={IMG.palais} move={{ z0: 1.0, z1: 1.06 }} caption="Palais des Nations, Geneva · 2 May 1954" capAt={[0.3, 2.5]} /> },
   { id: "S02", a: 2.8, b: 11.6, design: "nineseat", r: (d) => (
-    <NineSeat dur={d} view="top" sheet="dark" plate={<PhotoPlate src={IMG.palaisJardin} />} lit={{ drv: 0.1, fr: 5.1, sov: 6.4 }}
+    <NineSeat dur={d} view="top" sheet="dark" plate={<AbsoluteFill style={{ filter: "brightness(1.35)" }}><PhotoPlate src={IMG.palaisJardin} /></AbsoluteFill>} lit={{ drv: 0.1, fr: 5.1, sov: 6.4 }}
       names={[{ id: "drv", text: "Phạm Văn Đồng (Fam Van Dong)", at: 0.5, until: 4.6 }, { id: "sov", text: "Bảo Đại (Bow Dye)'s government", at: 7.0, until: 8.5 }]} />
   ) },
   { id: "S03", a: 11.6, b: 17.6, design: "photo:gva175", r: (d) => <Photo dur={d} src={IMG.gva175} move={{ x0: -2, x1: 2, z0: 1.08, z1: 1.08 }} /> },
@@ -78,7 +78,7 @@ const SHOTS: Shot[] = [
   { id: "S11", a: 56.7, b: 60.4, design: "3d:RoomB", r: (d) => <S3D.RoomB dur={d} /> },
   { id: "S12", a: 60.4, b: 66.0, design: "3d:RoomH", r: (d) => (<><S3D.RoomH dur={d} /><NameTag name="Pathet Lao · Khmer Issarak" role="the movements the DRV asked to invite" at={0.9} until={4.6} /></>) },
   { id: "S13", a: 66.0, b: 74.5, design: "foragainst", r: (d) => <ForAgainst dur={d} plate={<S3D.RoomA2 dur={d} label={false} />} aAt={0.3} bAt={3.3} /> },
-  { id: "S14", a: 74.5, b: 76.8, design: "3d:RoomC", r: (d) => (<><AbsoluteFill style={{ filter: "brightness(0.8) saturate(0.85)" }}><S3D.RoomC dur={d} /></AbsoluteFill><TypeStrip text="19:40" at={0.2} until={1.95} big y={420} /></>) },
+  { id: "S14", a: 74.5, b: 76.8, design: "3d:RoomC", r: (d) => (<><AbsoluteFill style={{ filter: "brightness(0.86) saturate(0.85)" }}><S3D.RoomC dur={d} /></AbsoluteFill><TypeStrip text="19:40" at={0.2} until={1.95} big y={420} /></>) },
   { id: "S15", a: 76.8, b: 84.0, design: "offers", r: (d) => (
     <OfferCards dur={d} plate={<PhotoPlate src={IMG.jardin} />} typeAt={0.2} cam={[{ t: 0, focus: "wide" }, { t: 3.2, focus: "wide" }, { t: 4.4, focus: 0 }]}
       cards={withTimes(OFFERS, [{ litAt: 0.2, phraseAt: 4.1 }, { litAt: 99 }, { litAt: 99 }]).map((c, i) => (i === 0 ? c : { ...c, phrase: undefined, big: undefined }))} />
@@ -94,7 +94,7 @@ const SHOTS: Shot[] = [
   { id: "S19", a: 123.2, b: 127.0, design: "europe", r: (d) => <EuropeLocator dur={d} cam={{ lon: 4.2, lat: 47.6, span: 15 }} red="paris" grey={["geneva", "bern"]} date="PARIS · 12 JUNE" /> },
   { id: "S20", a: 127.0, b: 130.8, design: "photo:concierge", r: (d) => <Photo dur={d} src={IMG.concierge} move={{ z0: 1.04, z1: 1.1 }} caption="Paris, 1954" capAt={[0.3, 3.4]} /> },
   { id: "S21", a: 130.8, b: 133.3, design: "photo:bourbon", r: (d) => (
-    <Photo dur={d} src={IMG.bourbon} move={{ x0: 4, y0: 24, z0: 1.7, x1: 2, y1: 24, z1: 1.74 }} caption="Palais Bourbon (National Assembly), Paris · photographed 1935" capAt={[0.3, 2.2]} />
+    <Photo dur={d} src={IMG.bourbon} bright={1.3} move={{ x0: 4, y0: 24, z0: 1.7, x1: 2, y1: 24, z1: 1.74 }} caption="Palais Bourbon (National Assembly), Paris · photographed 1935" capAt={[0.3, 2.2]} />
   ) },
   { id: "S21b", a: 133.3, b: 140.0, design: "namestack:mf", r: (d) => (
     <NameStack dur={d} plate={<PhotoPlate src={IMG.bourbon} />} head="PARIS · 17 JUNE" rows={[{ name: "Pierre Mendès France", role: "asks the National Assembly for its confidence", at: 0.3 }]} />
