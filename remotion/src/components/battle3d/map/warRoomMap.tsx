@@ -108,6 +108,10 @@ export type WarRoomMapProps = {
   fadeIn?: number;
   footer?: string;
   extra?: (P: (p: LonLat) => [number, number], px: (km: number) => number) => React.ReactNode;
+  /** b03 (optional, default none): extra colour-mapped relief rasters drawn over the built-in ones, edges feathered.
+   *  file is relative to battle3d/map/warroom/ (e.g. relief_nw.webp, relief_dbp.webp from scripts/b03_relief_prep.py);
+   *  shown while cam.span is inside `spans` [min,max] (cross-faded at both ends). Footer then says "relief: Copernicus DEM". */
+  rasters?: { file: string; bbox: [number, number, number, number]; spans?: [number, number]; /** edge fade, fraction of the image: one number or [left, top, right, bottom] */ feather?: number | [number, number, number, number] }[];
 };
 
 // ---------------------------------------------------------------- built-in places (approximate, ± 1–2 km)
@@ -320,7 +324,7 @@ const LegendSwatch: React.FC<{ row: LegendRow }> = ({ row }) => {
 export const WarRoomMap: React.FC<WarRoomMapProps> = (props) => {
   const {
     push = 0.05, drift = [0, 0], tilt = 0, routes = [], markers = [], rings = [], highlight, labels = [], legend, legendTitle, date,
-    towns = "auto", airfields = "auto", hide = [], rail = true, roads = true, borders = true, names = true, grain = 0.06, fadeIn = 10, footer, extra,
+    towns = "auto", airfields = "auto", hide = [], rasters = [], rail = true, roads = true, borders = true, names = true, grain = 0.06, fadeIn = 10, footer, extra,
   } = props;
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
@@ -476,7 +480,11 @@ export const WarRoomMap: React.FC<WarRoomMapProps> = (props) => {
     Math.min(1, ss(M * W + 30, M * W + 90, x), 1 - ss(SW - M * W - 90 - wl, SW - M * W - 30 - wl, x), ss(M * H + 30, M * H + 80, y), 1 - ss(SH - M * H - 130, SH - M * H - 90, y));
 
   const at = (t0 = 0, dur = 0.5) => interpolate(s, [t0, t0 + dur], [0, 1], CL);
-  const usedHi = kHi > 0.05 && visible(R.hires.bbox);
+  const rasterK = (r: (typeof rasters)[number]) => {
+    const [lo, hi] = r.spans ?? [0, 1e9];
+    return ss(lo * 0.8, lo, cam.span) * (1 - ss(hi, hi * 1.25, cam.span));
+  };
+  const usedHi = (kHi > 0.05 && visible(R.hires.bbox)) || rasters.some((r) => rasterK(r) > 0.05 && visible(r.bbox));
   const usesOsm = riversOn && (riverMajor + riverMid + riverRed).length > 0;
   const foot =
     footer ??
@@ -491,6 +499,14 @@ export const WarRoomMap: React.FC<WarRoomMapProps> = (props) => {
       {kWp > 0.01 && visible(R.wpacific.bbox) ? <Img src={staticFile("battle3d/map/warroom/" + R.wpacific.file)} style={imgStyle(R.wpacific.bbox, kWp)} /> : null}
       {kIndo > 0.01 && visible(R.indochina.bbox) ? <Img src={staticFile("battle3d/map/warroom/" + R.indochina.file)} style={imgStyle(R.indochina.bbox, kIndo)} /> : null}
       {kHi > 0.01 && visible(R.hires.bbox) ? <Img src={staticFile("battle3d/map/warroom/" + R.hires.file)} style={imgStyle(R.hires.bbox, kHi)} /> : null}
+      {rasters.map((r) => {
+        const k = rasterK(r);
+        if (k <= 0.01 || !visible(r.bbox)) return null;
+        const fe = typeof r.feather === "number" || r.feather === undefined ? [0, 1, 2, 3].map(() => (r.feather as number | undefined) ?? 0.05) : r.feather;
+        const pc = (v: number) => `${(v * 100).toFixed(2)}%`;
+        const mask = `linear-gradient(to right, ${fe[0] > 0 ? "transparent" : "#000"}, #000 ${pc(fe[0])}, #000 ${pc(1 - fe[2])}, ${fe[2] > 0 ? "transparent" : "#000"}), linear-gradient(to bottom, ${fe[1] > 0 ? "transparent" : "#000"}, #000 ${pc(fe[1])}, #000 ${pc(1 - fe[3])}, ${fe[3] > 0 ? "transparent" : "#000"})`;
+        return <Img key={r.file} src={staticFile("battle3d/map/warroom/" + r.file)} style={{ ...imgStyle(r.bbox, k), WebkitMaskImage: mask, WebkitMaskComposite: "source-in", maskComposite: "intersect" }} />;
+      })}
       <svg width={SW} height={SH} style={{ position: "absolute", left: 0, top: 0 }}>
         {/* graticule */}
         <path d={grid.join("")} stroke={C.paper} strokeOpacity={0.09} strokeWidth={1} fill="none" />
@@ -520,6 +536,8 @@ export const WarRoomMap: React.FC<WarRoomMapProps> = (props) => {
         {/* country / sea / terrain names */}
         {names
           ? NAMES.map((n, i) => {
+              // b03 (1954): `hide` also drops built-in names by their text, e.g. "NORTH VIETNAM" (optional; default unchanged)
+              if (hide.includes(n.text)) return null;
               const k = ss(n.spans[0] * 0.85, n.spans[0], cam.span) * (1 - ss(n.spans[1], n.spans[1] * 1.15, cam.span));
               if (k <= 0) return null;
               const [x, y] = P(n.at);
