@@ -194,13 +194,13 @@ export const RoomI: React.FC<RoomShotProps> = (p) => <RoomShot {...p} def={DEF_I
 // ---------------------------------------------------------------- lab only: side view of seated delegates (R1 hand check)
 const DEF_CHECK: Def = {
   preset: "afternoon",
-  people: { fill: 1, seed: 2, emptySeats: [4, 5, 6] },
+  people: { fill: 1, seed: 2 },
   look: () => ({ focus: 1.6, aperture: 0.02, exposure: 2.0, near: 0.02 }),
   // frames 0-99: front view from inside the U; 100-199: side view from the aisle at seat 3; 200+: top view of the hands
   cam: () => ({
     from: [SEATS[3].x, 1.15, -0.9], to: [SEATS[3].x, 1.15, -0.9], lookFrom: [SEATS[3].x, 0.95, -3.0], fov: 40, sway: 0,
     cuts: [
-      { at: 100, cam: { from: [SEATS[3].x + 1.5, 1.0, -3.15], to: [SEATS[3].x + 1.5, 1.0, -3.15], lookFrom: [SEATS[3].x, 0.85, -3.0], fov: 38, sway: 0 } },
+      { at: 100, cam: { from: [5.9, 1.2, -3.25], to: [5.9, 1.2, -3.25], lookFrom: [-2.0, 0.95, -2.9], fov: 34, sway: 0 } }, // side-on along the window arm row, 2–8 m
       { at: 200, cam: { from: [SEATS[3].x, 1.9, -2.3], to: [SEATS[3].x, 1.9, -2.3], lookFrom: [SEATS[3].x, 0.77, -2.75], fov: 40, sway: 0 } },
     ],
   }),
