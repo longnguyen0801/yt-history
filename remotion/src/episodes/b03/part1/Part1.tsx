@@ -194,7 +194,8 @@ export const B03Part1: React.FC<{ quality: QualityName; only?: string }> = ({ qu
           return (
             <Sequence key={s.id} from={only ? 0 : from} durationInFrames={dur} name={s.id}>
               <ClipDurContext.Provider value={dur}>
-                {Comp ? <Comp dur={dur} /> : <Pending id={s.id} what={s.what ?? "3D shot (builder)"} />}
+                {/* 2D shots (maps, pages, photo) start their clock 1 frame in: WarRoomMap is fully transparent on its own frame 0 (black blink, SKILL) */}
+                {Comp ? (s.C ? <Sequence from={-1} layout="none"><Comp dur={dur + 1} /></Sequence> : <Comp dur={dur} />) : <Pending id={s.id} what={s.what ?? "3D shot (builder)"} />}
                 {s.recon ? <ReconTag /> : null}
                 {OVER[s.id] ?? null}
               </ClipDurContext.Provider>
