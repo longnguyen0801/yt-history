@@ -139,11 +139,12 @@ const levelAt = (r: RPt[], s: number) => (r.find((q) => q.s >= s) ?? r[r.length 
 const PATCH = { cx: 3400, cz: -300, w: 9000, h: 6000, segs: 1700 };
 /** module constant (an inline [cx, cz] literal rebuilt the 2.9 M-vertex patch every frame: the 4/12 OOM) */
 const PATCH_OFF: [number, number] = [PATCH.cx, PATCH.cz];
-const RiverMesh: React.FC<{ r: RPt[] }> = ({ r: rAll }) => {
+/** `fromS`: start of the drawn reach (the mirror covers s < 14 km; the ribbon draws the upstream reach in the hills) */
+const RiverMesh: React.FC<{ r: RPt[]; fromS?: number }> = ({ r: rAll, fromS = 0 }) => {
   const geo = useMemo(() => {
     const pos: number[] = [], idx: number[] = [];
     const cut = rAll.findIndex((q) => q.s > RIVER_MAX);
-    const r = cut > 0 ? rAll.slice(0, cut) : rAll;
+    const r = (cut > 0 ? rAll.slice(0, cut) : rAll).filter((q) => q.s >= fromS);
     for (let i = 0; i < r.length; i++) {
       const a = r[Math.max(0, i - 1)], b = r[Math.min(r.length - 1, i + 1)];
       let nx = -(b.z - a.z), nz = b.x - a.x;
@@ -169,7 +170,7 @@ const RiverMesh: React.FC<{ r: RPt[] }> = ({ r: rAll }) => {
     const n = g.attributes.normal;
     for (let i = 0; i < n.count; i++) n.setXYZ(i, 0, 1, 0);
     return g;
-  }, [rAll]);
+  }, [rAll, fromS]);
   const mat = useMemo(waterMat, []);
   return <mesh geometry={geo} material={mat} receiveShadow />;
 };
@@ -380,9 +381,9 @@ const sunAt = (azDeg: number, altDeg: number) => {
 /** v0 overcast noon descent; v1 raking late-afternoon sun from upriver (WSW, low) for long glints; v2 dusk, sun behind (W, very low).
  *  Time of day is NOT sourced: lighting is for variety (labelled reconstruction). */
 const lookForRaw = (v: number): Look =>
-  v === 1 || v === 5 || v === 6
+  v === 1 || v === 6 || v === 7 || v === 8
     ? { ...LOOK0, sun: { pos: sunAt(255, 11), color: "#FFD9A8", intensity: 3.6, shadow: 60 }, hemi: { sky: "#C9C2B2", ground: "#5A5040", intensity: 0.55 }, exposure: 0.9, fog: "#C8BBA6", fogDensity: 0.00006, near: 0.3, focus: 400, aperture: 0, warm: "#F6DDB0", bloom: 0.25, bloomThreshold: 1.15 }
-    : v === 2
+    : v === 2 || v === 5
       ? { ...LOOK0, sun: { pos: sunAt(265, 3.5), color: "#FFB27A", intensity: 2.4, shadow: 60 }, hemi: { sky: "#8E8CA0", ground: "#4A4038", intensity: 0.75 }, exposure: 1.0, fog: "#A89A94", fogDensity: 0.00005, near: 2, warm: "#F2C79A", cool: "#3A4560" }
       : LOOK0;
 
@@ -519,7 +520,10 @@ const Terrain: React.FC<{ trees?: boolean; paddyK?: number; mirror?: Look }> = (
         <meshStandardMaterial color="#5E6A4A" roughness={1} />
       </mesh>
       {mirror && mirror.sun ? (
-        <RiverMirror r={r} level={levelAt(r, 9600) + 0.05} sun={mirror.sun.pos} sunColor={mirror.sun.color} glint={1.6} fog={mirror.fog ?? "#A9B8C0"} fogD={mirror.fogDensity ?? 0.00003} />
+        <>
+          <RiverMirror r={r} level={levelAt(r, 9600) + 0.05} sun={mirror.sun.pos} sunColor={mirror.sun.color} glint={1.6} fog={mirror.fog ?? "#A9B8C0"} fogD={mirror.fogDensity ?? 0.00003} />
+          <RiverMesh r={r} fromS={13950} />
+        </>
       ) : (
         <RiverMesh r={r} />
       )}
@@ -624,6 +628,25 @@ const pose = (v: number, dur: number) => (t: number): CamPose => {
     const pos = br.clone().add(new THREE.Vector3(400 - 60 * k, 60, -350));
     return { pos, look: br.clone().add(new THREE.Vector3(300, 0, 600)), fov: 50 };
   }
+  if (v === 8) {
+    // south bank below the bridge, 6 m up, looking upstream (west) at the bridge in late light (seg 79, SAIGON card plate)
+    const br = new THREE.Vector3(BR[0], 0, BR[1]);
+    const d = atS(S_HL - 380);
+    const pos = d.clone().add(new THREE.Vector3(0, 6, 70 - 20 * k));
+    return { pos, look: br.clone().setY(3), fov: 36 };
+  }
+  if (v === 10) {
+    // straight down over the bridge (north up), 900 → 760 m (seg 62: civilians may cross either way; arrows drawn in 2D)
+    const br = new THREE.Vector3(BR[0], 0, BR[1]);
+    const pos = br.clone().setY(900 - 140 * k);
+    return { pos, look: br.clone().add(new THREE.Vector3(0, 0, -1)), fov: 40 };
+  }
+  if (v === 9) {
+    // high (650 m) over the river above Bồ Hồ Sư's reach, looking WEST along the line toward the hills and Laos (day)
+    const a = atS(S_HL + 3500), b = atS(S_HL + 4100);
+    const pos = a.clone().lerp(b, k).setY(320);
+    return { pos, look: atS(S_HL + 9000).setY(0), fov: 48 };
+  }
   if (v === 2) {
     // dusk: 55 m over the river near Hiền Lương, looking downstream (east) to the sea, slow lateral drift
     // reverse angle of the hero: 7 m over the water just above Hiền Lương, looking DOWNSTREAM (east) toward the sea, sun behind
@@ -658,7 +681,7 @@ export const RiverDescent: React.FC<{ dur: number; v?: number }> = ({ dur, v = 0
   return (
     <AbsoluteFill style={{ background: "#B8C2C8" }}>
       <Stage look={lookFor(v)} cam={{ from: p0.pos.toArray() as V3, to: p0.pos.toArray() as V3, lookFrom: p0.look.toArray() as V3, fov: p0.fov, sway: 0 }} dur={dur}>
-        <SkyEnv tone={v === 1 || v === 5 || v === 6 ? "late" : v === 2 ? "dusk" : "day"} />
+        <SkyEnv tone={v === 1 || v === 6 || v === 7 || v === 8 ? "late" : v === 2 || v === 5 ? "dusk" : "day"} />
         <Terrain paddyK={paddyK} mirror={lookFor(v)} />
         <SyncCam pose={p} />
         <ReadySignal handle={handle} />

@@ -17,6 +17,8 @@ export const CUTS: Cut[] = [
   { id: "civilians", at: 43.5 },
   { id: "icc", at: 47.05 },
   { id: "finalLine", at: 52.6 },
+  { id: "art1Page", at: 54.8 },
+  { id: "finalLineClose", at: 59.4 },
   { id: "finalSession", at: 68.6 },
   { id: "provisional", at: 72.6 },
   { id: "july1956", at: 80.1 },

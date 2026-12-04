@@ -38,7 +38,7 @@ export const RoomNightP3a: React.FC<{ dur: number }> = ({ dur }) => <NightShot d
 export const RoomNightP3b: React.FC<{ dur: number }> = ({ dur }) => <NightShot dur={dur} def={N2} />;
 
 // ---- more angles (own camera defs, R15) for the source-card stretch (segs 67–70) and the ending (seg 83)
-type DayDef = Def & { preset: "afternoon" | "night" };
+type DayDef = Def & { preset: "afternoon" | "night" | "morning" | "evening" };
 const DayShot: React.FC<{ dur: number; def: DayDef }> = ({ dur, def }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
@@ -71,3 +71,9 @@ const AFT_C: DayDef = { preset: "afternoon", look: { focus: 4, aperture: 0.06, e
 const AFT_D: DayDef = { preset: "afternoon", look: { focus: 3.2, aperture: 0.08, exposure: 1.85 }, cam: { from: [-2.4, 1.3, 0.25], to: [-3.0, 1.25, 0.15], lookFrom: [-6.0, 0.8, 0.0], lookTo: [-6.0, 0.8, 0.0], fov: 38, ease: "inout", sway: 0.1 }, lamp: 0, squared: true };
 export const RoomAftC: React.FC<{ dur: number }> = ({ dur }) => <DayShot dur={dur} def={AFT_C} />;
 export const RoomAftD: React.FC<{ dur: number }> = ({ dur }) => <DayShot dur={dur} def={AFT_D} />;
+// morning, high over the base end looking down the U to the window light (seg 78, WASHINGTON card plate)
+const MORN_E: DayDef = { preset: "morning", look: { focus: 6, aperture: 0.05, exposure: 1.7 }, cam: { from: [-8.4, 3.2, -0.6], to: [-8.1, 3.0, 0.3], lookFrom: [3.0, 0.6, -2.5], lookTo: [3.0, 0.6, -2.2], fov: 52, ease: "inout", sway: 0.12 }, lamp: 0, squared: true };
+export const RoomMornE: React.FC<{ dur: number }> = ({ dur }) => <DayShot dur={dur} def={MORN_E} />;
+// evening (flat light, no sun), mid-room low between the arms looking toward the windows (seg 83, foreign-ministry history card)
+const EVE_F: DayDef = { preset: "evening", look: { focus: 4.5, aperture: 0.05, exposure: 2.8 }, cam: { from: [0.6, 1.0, 1.2], to: [0.0, 1.0, 0.9], lookFrom: [-2.5, 1.6, -6.0], lookTo: [-2.8, 1.6, -6.0], fov: 46, ease: "inout", sway: 0.1 }, lamp: 0 };
+export const RoomEveF: React.FC<{ dur: number }> = ({ dur }) => <DayShot dur={dur} def={EVE_F} />;

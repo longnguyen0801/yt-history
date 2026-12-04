@@ -13,24 +13,28 @@ const LEG_LINE: LegendRow[] = [
 /** seg 64 (52.88–68.34): the final line between the 13th and 18th, close to the 17th; then along the river inland and due west
  *  to Laos. Shot start = 52.6 s. Word cues (rel.): "seventeenth" 1.56, "does not give a parallel" 5.0–5.7, "river inland" 7.7,
  *  "due west" 9.85, "Bồ Hồ Sư" 11.8, "Laos" 14.1. */
-export const ShotFinalLine: React.FC<{ dur: number }> = ({ dur }) => (
+/** `part`: "all" (one continuous dive, lab), "wide" (0–6.8 s: Indochina, the line close to the 17th) or "close" (a CUT at 6.8 s to the
+ *  DMZ close-up; the clip clock continues, so place it with <Sequence from={-204}>). Coordinator 4/12: the wide→close change is a cut. */
+export const ShotFinalLine: React.FC<{ dur: number; part?: "all" | "wide" | "close" }> = ({ dur, part = "all" }) => (
   <LineMap
     dur={dur}
-    cam={[
-      { t: 0, lon: 107.9, lat: 15.5, span: 15.5 },
-      { t: 6.2, lon: 107.6, lat: 15.75, span: 13.5 },
-      { t: 8.4, lon: 106.93, lat: 16.97, span: 0.9 },
-      { t: 15.5, lon: 106.78, lat: 16.95, span: 0.82 },
-    ]}
+    cam={
+      part === "wide"
+        ? [{ t: 0, lon: 107.9, lat: 15.5, span: 15.5 }, { t: 6.8, lon: 107.5, lat: 15.85, span: 12.5 }]
+        : part === "close"
+          ? [{ t: 0, lon: 107.02, lat: 16.98, span: 0.75 }, { t: 6.8, lon: 107.02, lat: 16.98, span: 0.75 }, { t: 15.8, lon: 106.78, lat: 16.95, span: 0.85 }]
+          : [{ t: 0, lon: 107.9, lat: 15.5, span: 15.5 }, { t: 6.2, lon: 107.6, lat: 15.75, span: 13.5 }, { t: 8.4, lon: 106.93, lat: 16.97, span: 0.9 }, { t: 15.5, lon: 106.78, lat: 16.95, span: 0.82 }]
+    }
     push={0}
+    tilt={part === "wide" ? 10 : 0}
     legend={LEG_LINE}
     footer={FOOT_CLOSE}
     lines={[
       { pts: L17, style: "faint", dash: true, fadeIn: [1.4, 2.0], label: { text: "17°N", at: [L17[1][0] + 0.02, 17], t0: 1.6, anchor: "end", dy: -10, size: 24 } },
-      { pts: L18, style: "gold", dash: true, out: [6.6, 7.4], label: { text: "18°N", at: [L18[0][0] + 0.25, 18], t0: 0, anchor: "start", dy: 8, size: 24 } },
-      { pts: L13, style: "gold", dash: true, out: [6.6, 7.4], label: { text: "13°N", at: [L13[0][0] + 0.25, 13], t0: 0, anchor: "start", dy: 8, size: 24 } },
+      { pts: L18, style: "gold", dash: true, out: part === "close" ? [0, 0.01] : [6.6, 7.4], label: { text: "18°N", at: [L18[0][0] + 0.25, 18], t0: 0, anchor: "start", dy: 8, size: 24 } },
+      { pts: L13, style: "gold", dash: true, out: part === "close" ? [0, 0.01] : [6.6, 7.4], label: { text: "13°N", at: [L13[0][0] + 0.25, 13], t0: 0, anchor: "start", dy: 8, size: 24 } },
       // wide: the whole line appears close to the 17th
-      { pts: DEMARCATION, style: "red", t0: 1.6, t1: 2.8, out: [6.4, 7.0] },
+      ...(part === "close" ? [] : [{ pts: DEMARCATION, style: "red" as const, t0: 1.4, t1: 2.1, out: (part === "wide" ? [9, 10] : [6.4, 7.0]) as [number, number] }]),
       // close: drawn again from the mouth, up the river inland, then due west to the Lao border
       { pts: DEMARCATION_RIVER, style: "red", t0: 7.0, t1: 11.6 },
       { pts: [BO_HO_SU, LAO_BORDER_AT_BHS], style: "red", t0: 12.0, t1: 14.0 },
