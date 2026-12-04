@@ -78,9 +78,13 @@ const S: Shot[] = [
   { id: "p1-mapToGeneva", t: 30.45, C: ({ dur }) => <MapGeneva dur={dur} pinAt={r(32.93, 30.45)} /> },
   {
     id: "p1-palais", t: 33.6,
-    // I2 awaiting the owner's approval to download (coordinator asks in the main session): placeholder until then
-    C: () => <Pending id="p1-palais" what="Photo I2 · Palais des Nations, Geneva, from the air, 2 May 1954 (ETH-Bibliothek, CC BY-SA 4.0) · awaiting the owner's OK to download" />,
+    // I2: ETH-Bibliothek Zürich, Werner Friedli, LBS_H1-016181, CC BY-SA 4.0 (owner approved 4/12/2026); scaled in to hide the film border
+    C: () => (
+      <PhotoShot src="episodes/b03-geneva-1954/photos/eth_palais_des_nations_1954-05-02_016181.jpg" from={[1.14, 0, 0]} to={[1.26, -1.5, -2]} bright={1.05}
+        caption="Palais des Nations, Geneva · photographed 2 May 1954 · ETH-Bibliothek Zürich / Werner Friedli, CC BY-SA 4.0" />
+    ),
   },
+
   { id: "p1-ringRed", t: 39.45, C: ({ dur }) => <MapValleyRing dur={dur} ringAt={r(41.5, 39.45)} /> },
   // ---------------- Part 1 · The valley
   { id: "p1-indochinaNW", t: 44.55, C: ({ dur }) => <MapNorthwest dur={dur} cues={{ nw: r(46.76, 44.55), laos: r(49.53, 44.55), hanoi: r(50.86, 44.55) }} /> },
