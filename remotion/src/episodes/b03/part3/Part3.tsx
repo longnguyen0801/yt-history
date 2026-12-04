@@ -30,7 +30,8 @@ const TAGS = { terrain: "3D reconstruction · terrain: Copernicus DEM (present d
 export const B03Part3: React.FC<{ quality: QualityName; only?: string }> = ({ quality, only }) => {
   const frame = useCurrentFrame();
   const segs = layoutP3(30);
-  const black = interpolate(frame, [0, 8, TOTAL_P3 - 16, TOTAL_P3], [1, 0, 0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  const black = interpolate(frame, [0, 1, TOTAL_P3 - 16, TOTAL_P3], [0, 0, 0, 1], // no fade from black at the start (join with Part 2)
+    { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
   const shown = segs.filter((s) => !only || s.id === only);
   return (
     <QualityContext.Provider value={QUALITY[quality]}>

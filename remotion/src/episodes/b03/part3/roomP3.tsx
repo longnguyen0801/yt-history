@@ -58,7 +58,8 @@ const AFT_A: DayDef = { preset: "afternoon", look: { focus: 7, aperture: 0.03, e
 const PB = seatPoint(SEATS[8], -0.3, 0.32);
 const AFT_B: DayDef = { preset: "afternoon", look: { focus: 0.85, aperture: 0.12, exposure: 1.9, near: 0.02 }, cam: { from: [PB[0] + 0.1, 1.55, PB[2] + 0.35], to: [PB[0] - 0.05, 1.5, PB[2] + 0.3], lookFrom: [PB[0], 0.77, PB[2]], lookTo: [PB[0] - 0.02, 0.77, PB[2] - 0.02], fov: 34, ease: "inout", sway: 0.05 }, lamp: 0 };
 // night, low behind the base table, chair backs in the foreground, down the U toward the lamp
-const NIGHT_C: DayDef = { preset: "night", look: { focus: 6, aperture: 0.1, exposure: 14 }, cam: { from: [-8.2, 1.0, 2.3], to: [-8.0, 1.0, 1.7], lookFrom: [LAMP.x, 0.9, LAMP.z], lookTo: [LAMP.x, 0.9, LAMP.z], fov: 40, ease: "inout", sway: 0.12 }, lamp: 1 };
+const NIGHT_C: DayDef = { preset: "night", look: { focus: 1.1, aperture: 0.25, exposure: 12 }, cam: { from: [LAMP.x + 1.3, 1.05, LAMP.z + 0.9], to: [LAMP.x + 1.1, 0.98, LAMP.z + 0.7], lookFrom: [LAMP.x - 0.4, 0.8, LAMP.z], lookTo: [LAMP.x - 0.45, 0.79, LAMP.z - 0.05], fov: 36, ease: "inout", sway: 0.08 }, lamp: 1 };
+// (night close at the desk lamp from the desk side: a NEW angle; the old down-the-U angle repeated datedNight, R15)
 // night, side view across the table at the lamp pool, slow truck
 const NIGHT_D: DayDef = { preset: "night", look: { focus: 2.6, aperture: 0.2, exposure: 9.5 }, cam: { from: [3.4, 1.2, 4.9], to: [2.6, 1.15, 4.7], lookFrom: [LAMP.x - 0.3, 0.85, LAMP.z], lookTo: [LAMP.x - 0.3, 0.85, LAMP.z], fov: 34, ease: "inout", sway: 0.1 }, lamp: 1 };
 export const RoomAftA: React.FC<{ dur: number }> = ({ dur }) => <DayShot dur={dur} def={AFT_A} />;
@@ -77,3 +78,6 @@ export const RoomMornE: React.FC<{ dur: number }> = ({ dur }) => <DayShot dur={d
 // evening (flat light, no sun), mid-room low between the arms looking toward the windows (seg 83, foreign-ministry history card)
 const EVE_F: DayDef = { preset: "evening", look: { focus: 4.5, aperture: 0.05, exposure: 2.8 }, cam: { from: [0.6, 1.0, 1.2], to: [0.0, 1.0, 0.9], lookFrom: [-2.5, 1.6, -6.0], lookTo: [-2.8, 1.6, -6.0], fov: 46, ease: "inout", sway: 0.1 }, lamp: 0 };
 export const RoomEveF: React.FC<{ dur: number }> = ({ dur }) => <DayShot dur={dur} def={EVE_F} />;
+// afternoon, from the window wall across the arm of the table toward the base table, sun shafts (seg 65, final session card)
+const AFT_G: DayDef = { preset: "afternoon", look: { focus: 5, aperture: 0.05, exposure: 1.9 }, cam: { from: [2.2, 1.6, -5.2], to: [1.2, 1.55, -5.0], lookFrom: [-6.0, 0.9, 1.2], lookTo: [-6.0, 0.9, 0.8], fov: 50, ease: "inout", sway: 0.12 }, lamp: 0 };
+export const RoomAftG: React.FC<{ dur: number }> = ({ dur }) => <DayShot dur={dur} def={AFT_G} />;

@@ -26,7 +26,6 @@ export const ShotFinalLine: React.FC<{ dur: number; part?: "all" | "wide" | "clo
           : [{ t: 0, lon: 107.9, lat: 15.5, span: 15.5 }, { t: 6.2, lon: 107.6, lat: 15.75, span: 13.5 }, { t: 8.4, lon: 106.93, lat: 16.97, span: 0.9 }, { t: 15.5, lon: 106.78, lat: 16.95, span: 0.82 }]
     }
     push={0}
-    tilt={part === "wide" ? 10 : 0}
     legend={LEG_LINE}
     footer={FOOT_CLOSE}
     lines={[

@@ -44,6 +44,7 @@ export const CUTS: Cut[] = [
   { id: "dullesQuote", at: 186.95 },
   { id: "threeSaigon", at: 192.0 },
   { id: "notSign", at: 196.95 },
+  { id: "notSign2", at: 201.5 },
   { id: "threeHanoi", at: 206.1 },
   { id: "dongElections", at: 210.4 },
   { id: "neverHeld", at: 214.15 },

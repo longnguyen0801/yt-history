@@ -383,7 +383,7 @@ const sunAt = (azDeg: number, altDeg: number) => {
 const lookForRaw = (v: number): Look =>
   v === 1 || v === 6 || v === 7 || v === 8
     ? { ...LOOK0, sun: { pos: sunAt(255, 11), color: "#FFD9A8", intensity: 3.6, shadow: 60 }, hemi: { sky: "#C9C2B2", ground: "#5A5040", intensity: 0.55 }, exposure: 0.9, fog: "#C8BBA6", fogDensity: 0.00006, near: 0.3, focus: 400, aperture: 0, warm: "#F6DDB0", bloom: 0.25, bloomThreshold: 1.15 }
-    : v === 2 || v === 5
+    : v === 2 || v === 5 || v === 11
       ? { ...LOOK0, sun: { pos: sunAt(265, 3.5), color: "#FFB27A", intensity: 2.4, shadow: 60 }, hemi: { sky: "#8E8CA0", ground: "#4A4038", intensity: 0.75 }, exposure: 1.0, fog: "#A89A94", fogDensity: 0.00005, near: 2, warm: "#F2C79A", cool: "#3A4560" }
       : LOOK0;
 
@@ -594,9 +594,9 @@ const pose = (v: number, dur: number) => (t: number): CamPose => {
     const br = new THREE.Vector3(BR[0], 0, BR[1]);
     const down = atS(S_HL - 450);
     const dir = down.clone().sub(br).setY(0).normalize();
-    const pos = br.clone().addScaledVector(dir, 120 - 25 * k).setY(1.5);
-    const look = br.clone().setY(6.5 + 0.8 * k);
-    return { pos, look, fov: 52 };
+    const pos = br.clone().addScaledVector(dir, 62 - 14 * k).setY(1.3);
+    const look = br.clone().setY(7.5 + 1.0 * k);
+    return { pos, look, fov: 58 };
   }
   if (v === 3) {
     // from the SOUTH bank, 22 m up, 260 m south of the bridge, looking north across the river at the bridge (day)
@@ -625,8 +625,8 @@ const pose = (v: number, dur: number) => (t: number): CamPose => {
   if (v === 7) {
     // from the NORTH bank, 60 m up, 350 m north of the river near Hiền Lương, looking south across the line (day)
     const br = new THREE.Vector3(BR[0], 0, BR[1]);
-    const pos = br.clone().add(new THREE.Vector3(400 - 60 * k, 60, -350));
-    return { pos, look: br.clone().add(new THREE.Vector3(300, 0, 600)), fov: 50 };
+    const pos = br.clone().add(new THREE.Vector3(300 - 60 * k, 140, -420));
+    return { pos, look: br.clone().add(new THREE.Vector3(150, 0, 350)), fov: 46 };
   }
   if (v === 8) {
     // south bank below the bridge, 6 m up, looking upstream (west) at the bridge in late light (seg 79, SAIGON card plate)
@@ -641,11 +641,16 @@ const pose = (v: number, dur: number) => (t: number): CamPose => {
     const pos = br.clone().setY(900 - 140 * k);
     return { pos, look: br.clone().add(new THREE.Vector3(0, 0, -1)), fov: 40 };
   }
+  if (v === 11) {
+    // Cửa Tùng from the beach side: 5 m up on the south bank of the mouth, looking upriver (west) at dusk
+    const a = atS(300).add(new THREE.Vector3(60, 26, 180)), b = atS(420).add(new THREE.Vector3(40, 24, 170));
+    return { pos: a.lerp(b, k), look: atS(2600).setY(1), fov: 44 };
+  }
   if (v === 9) {
     // high (650 m) over the river above Bồ Hồ Sư's reach, looking WEST along the line toward the hills and Laos (day)
-    const a = atS(S_HL + 3500), b = atS(S_HL + 4100);
-    const pos = a.clone().lerp(b, k).setY(320);
-    return { pos, look: atS(S_HL + 9000).setY(0), fov: 48 };
+    const a = atS(S_HL + 300), b = atS(S_HL + 900);
+    const pos = a.clone().lerp(b, k).setY(260);
+    return { pos, look: atS(S_HL + 3800).setY(0), fov: 48 };
   }
   if (v === 2) {
     // dusk: 55 m over the river near Hiền Lương, looking downstream (east) to the sea, slow lateral drift
@@ -681,7 +686,7 @@ export const RiverDescent: React.FC<{ dur: number; v?: number }> = ({ dur, v = 0
   return (
     <AbsoluteFill style={{ background: "#B8C2C8" }}>
       <Stage look={lookFor(v)} cam={{ from: p0.pos.toArray() as V3, to: p0.pos.toArray() as V3, lookFrom: p0.look.toArray() as V3, fov: p0.fov, sway: 0 }} dur={dur}>
-        <SkyEnv tone={v === 1 || v === 6 || v === 7 || v === 8 ? "late" : v === 2 || v === 5 ? "dusk" : "day"} />
+        <SkyEnv tone={v === 1 || v === 6 || v === 7 || v === 8 ? "late" : v === 2 || v === 5 || v === 11 ? "dusk" : "day"} />
         <Terrain paddyK={paddyK} mirror={lookFor(v)} />
         <SyncCam pose={p} />
         <ReadySignal handle={handle} />
