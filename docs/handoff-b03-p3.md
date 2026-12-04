@@ -19,7 +19,7 @@ Nhánh `claude/b03-part3-d7d390`. **Chủ kênh duyệt Phần 3 ở bản stand
 Nhịp hình 92 %, phút đầu 100 % · flash ĐẠT · không khoảng lặng ≥ 1,5 s · median luma ≥ 60 trừ thẻ số Võ Nguyên Giáp (52, thẻ tối chiếm giữa khung).
 
 ## Quyết định của chủ kênh / điều phối đã áp dụng
-5 ảnh (I1, I17, ETH 016187, ETH 017792, USS Algol); dựng cầu 1952; giữ ảnh Hải quân Mỹ ở chiều vào Nam; không in câu hỏi cuối; Bồ Hồ Sư theo GeoNames; 2 trang tài liệu (I1 Điều 2 "trois cents (300) jours", Điều 1 "(voir carte N° 1)"); không đổi tông bản đồ để lách đo nhịp; hai chiều tàu cùng cách thể hiện, khác địa lý; ba thẻ ngày ba nền.
+5 ảnh đã tải (I1, I17, ETH 016187, ETH 017792, USS Algol; 017792 cuối cùng không dùng vì thẻ ngày không được đặt trên ảnh khác ngày); dựng cầu 1952; giữ ảnh Hải quân Mỹ ở chiều vào Nam; không in câu hỏi cuối; Bồ Hồ Sư theo GeoNames; 2 trang tài liệu (I1 Điều 2 "trois cents (300) jours", Điều 1 "(voir carte N° 1)"); không đổi tông bản đồ để lách đo nhịp; hai chiều tàu cùng cách thể hiện, khác địa lý; ba thẻ ngày ba nền.
 
 ## Còn mở
 - Phần 3 không có người (không có ảnh mở của các phái đoàn; không dựng lại người thật).
@@ -46,10 +46,10 @@ Nhịp hình 92 %, phút đầu 100 % · flash ĐẠT · không khoảng lặng 
 | 3 | `datedNight2` | 7.50–11.75 | 3D phòng họp (P2 set, góc riêng) |
 | 4 | `signedNight` | 11.75–16.85 | bản đồ châu Âu (P2) |
 | 5 | `buu` | 16.85–22.60 | bản đồ / thẻ |
-| 6 | `sigBlocks` | 22.60–28.85 | bản đồ / thẻ |
+| 6 | `sigBlocks` | 22.60–28.85 | ảnh lưu trữ ETH 016187 + thẻ chữ ký |
 | 7 | `dmz` | 28.85–37.60 | bản đồ / thẻ |
 | 8 | `page1` | 37.60–43.50 | trang tài liệu I1 |
-| 9 | `civilians` | 43.50–47.05 | bản đồ / thẻ |
+| 9 | `civilians` | 43.50–47.05 | 3D nhìn thẳng xuống cầu + mũi tên sơ đồ |
 | 10 | `icc` | 47.05–52.60 | 3D sông/cầu |
 | 11 | `finalLine` | 52.60–54.80 | bản đồ / thẻ |
 | 12 | `art1Page` | 54.80–59.40 | trang tài liệu I1 |
@@ -67,22 +67,22 @@ Nhịp hình 92 %, phút đầu 100 % · flash ĐẠT · không khoảng lặng 
 | 24 | `south` | 122.60–128.35 | 3D sông/cầu |
 | 25 | `dongQuote` | 128.35–133.35 | 3D phòng họp (P2 set, góc riêng) |
 | 26 | `northShips` | 133.35–140.90 | bản đồ / thẻ |
-| 27 | `giapCount` | 140.90–149.30 | bản đồ / thẻ |
+| 27 | `giapCount` | 140.90–149.30 | bản đồ Sầm Sơn + thẻ số |
 | 28 | `southShips` | 149.30–153.60 | bản đồ / thẻ |
-| 29 | `navyCount` | 153.60–158.50 | bản đồ / thẻ |
+| 29 | `navyCount` | 153.60–158.50 | bản đồ Sài Gòn + thẻ số |
 | 30 | `algol` | 158.50–163.15 | ảnh lưu trữ |
 | 31 | `clock300` | 163.15–167.85 | bản đồ / thẻ |
 | 32 | `riverIn` | 167.85–175.25 | 3D sông/cầu |
 | 33 | `bridgePhoto` | 175.25–178.25 | ảnh lưu trữ |
 | 34 | `riverHero` | 178.25–182.00 | 3D sông/cầu |
-| 35 | `threeWash` | 182.00–186.95 | bản đồ / thẻ |
+| 35 | `threeWash` | 182.00–186.95 | 3D phòng họp (sáng) + thẻ |
 | 36 | `dullesQuote` | 186.95–192.00 | 3D sông/cầu |
-| 37 | `threeSaigon` | 192.00–196.95 | bản đồ / thẻ |
+| 37 | `threeSaigon` | 192.00–196.95 | 3D sông/cầu + thẻ |
 | 38 | `notSign` | 196.95–201.50 | 3D sông/cầu |
 | 39 | `notSign2` | 201.50–206.10 | 3D sông/cầu |
-| 40 | `threeHanoi` | 206.10–210.40 | bản đồ / thẻ |
+| 40 | `threeHanoi` | 206.10–210.40 | bản đồ Hà Nội + thẻ |
 | 41 | `dongElections` | 210.40–214.15 | 3D sông/cầu |
-| 42 | `neverHeld` | 214.15–217.20 | ảnh lưu trữ |
+| 42 | `neverHeld` | 214.15–217.20 | bản đồ / thẻ |
 | 43 | `allLines` | 217.20–222.80 | bản đồ / thẻ |
 | 44 | `riverDusk` | 222.80–225.85 | 3D sông/cầu |
 | 45 | `mfaVn` | 225.85–231.00 | 3D phòng họp (P2 set, góc riêng) |
