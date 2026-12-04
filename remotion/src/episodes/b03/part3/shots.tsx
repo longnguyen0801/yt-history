@@ -1,11 +1,10 @@
-// b03 Part 3 shot registry (id → component). Filled from episodes/b03-geneva-1954/shots-p3.md.
+// b03 Part 3 shot registry (id → component), from episodes/b03-geneva-1954/shots-p3.md (shotsP3.tsx).
 import React from "react";
 import { RiverDescent } from "./river3d";
-import { ShotFinalLine } from "./maps";
+import { P3 } from "./shotsP3";
 
-export type ShotDef = { C: React.FC<{ dur: number }>; tag?: "scale" | "terrain" | null; flat?: boolean };
+export type ShotDef = { C: React.FC<{ dur: number }>; tag?: "scale" | "terrain"; bed?: "map" | "room" | "outdoor" | "sea" };
 export const P3_SHOTS: Record<string, ShotDef> = {
+  ...P3,
   river: { C: (p) => <RiverDescent {...p} />, tag: "terrain" },
-  finalLine: { C: ShotFinalLine, flat: true },
-  river2: { C: (p) => <RiverDescent {...p} v={1} />, tag: "terrain" },
 };

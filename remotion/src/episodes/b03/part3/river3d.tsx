@@ -4,16 +4,17 @@
 // labelled "3D reconstruction · terrain: Copernicus DEM (present day) · not to scale". No bridge, no people, no buildings:
 // nothing unsourced is drawn (R9); the Hiền Lương bridge is shown only in the dated photo that follows.
 // Day light is neutral (weather/time not sourced). North = −z, east = +x (dem.tsx).
-import React, { useCallback, useLayoutEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useState } from "react";
+import { Reflector } from "three/examples/jsm/objects/Reflector.js";
 import * as THREE from "three";
 import { AbsoluteFill, continueRender, delayRender, useCurrentFrame, useVideoConfig, interpolate, Easing } from "remotion";
-import { useThree } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 import { Stage, Look, V3 } from "../../../components/battle3d/Stage";
 import { useDem, Dem } from "../../../components/battle3d/dem";
 import { PoseCam, CamPose, poseToCamera } from "../../../components/battle3d/air/camera";
 import { fbm, rng } from "../../../components/battle3d/tex";
 import { DayDem, slopeTrees, Trees, PaddyPatch } from "./day/terrain";
-import { BENHAI_RIVER, CUA_TUNG, HIEN_LUONG } from "../lines";
+import { BENHAI_RIVER, HIEN_LUONG } from "../lines";
 
 const DEM_HI = "battle3d/dem/b03p3/benhai_hi.json"; // 106.93–107.16 E, 16.93–17.08 N
 const DEM_WIDE = "battle3d/dem/b03p3/benhai_wide.json"; // 106.55–107.35 E, 16.70–17.25 N
@@ -100,10 +101,37 @@ const distToRiver = (r: RPt[], x: number, z: number): { d: number; i: number } =
 // The shoreline is where the carved terrain crosses the water plane, so it is only as smooth as the terrain mesh: around the
 // camera's landing reach a ~5 m patch (PATCH) replaces the ~27 m crop (stair-stepped banks in the first lab stills).
 // (A no-depth-test ribbon was tried and did not render through Stage's passes: do not retry it.)
+let rippleTex: THREE.Texture | null = null;
+const ripple = () => {
+  if (rippleTex) return rippleTex;
+  // tileable small-wave normal map drawn in code (smooth sum of sines in x and z; no hard cells)
+  const N = 256, c = document.createElement("canvas");
+  c.width = c.height = N;
+  const g = c.getContext("2d")!;
+  const img = g.createImageData(N, N);
+  const h = (x: number, y: number) => {
+    const u = (x / N) * Math.PI * 2, w = (y / N) * Math.PI * 2;
+    return Math.sin(u * 3 + Math.sin(w * 2) * 0.8) * 0.5 + Math.sin(w * 5 + u * 1) * 0.35 + Math.sin((u + w) * 7) * 0.15;
+  };
+  for (let y = 0; y < N; y++)
+    for (let x = 0; x < N; x++) {
+      const dx = h(x + 1, y) - h(x - 1, y), dy = h(x, y + 1) - h(x, y - 1);
+      const i = (y * N + x) * 4;
+      img.data[i] = 128 + dx * 60;
+      img.data[i + 1] = 128 + dy * 60;
+      img.data[i + 2] = 255;
+      img.data[i + 3] = 255;
+    }
+  g.putImageData(img, 0, 0);
+  rippleTex = new THREE.CanvasTexture(c);
+  rippleTex.wrapS = rippleTex.wrapT = THREE.RepeatWrapping;
+  return rippleTex;
+};
 const waterMat = () =>
-  new THREE.MeshStandardMaterial({ color: "#2E4652", roughness: 0.1, metalness: 0.0, envMapIntensity: 1.0, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
+  new THREE.MeshStandardMaterial({ normalMap: ripple(), normalScale: new THREE.Vector2(0.18, 0.18), color: "#2C3B33", roughness: 0.32, metalness: 0.0, envMapIntensity: 0.28, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
 
 const RIVER_MAX = 40000;
+const levelAt = (r: RPt[], s: number) => (r.find((q) => q.s >= s) ?? r[r.length - 1]).y;
 /** fine terrain patch (local metres): from just west of Hiền Lương to the river mouth */
 const PATCH = { cx: 3400, cz: -300, w: 9000, h: 6000, segs: 1700 };
 const RiverMesh: React.FC<{ r: RPt[] }> = ({ r: rAll }) => {
@@ -126,6 +154,10 @@ const RiverMesh: React.FC<{ r: RPt[] }> = ({ r: rAll }) => {
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    // world-space UVs (one ripple tile per 9 m) so the normal map does not stretch along the ribbon
+    const uv: number[] = [];
+    for (let k = 0; k < pos.length; k += 3) uv.push(pos[k] / 9, pos[k + 2] / 9);
+    g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
     g.setIndex(idx);
     g.computeVertexNormals();
     // normals up (flat water)
@@ -137,20 +169,131 @@ const RiverMesh: React.FC<{ r: RPt[] }> = ({ r: rAll }) => {
   return <mesh geometry={geo} material={mat} receiveShadow />;
 };
 
+
+// ---------------------------------------------------------------- planar mirror for the low shots (b02 P4 pond technique)
+// Reflector (layer 0; skipped in the Stage's override-material ink pass) on the lowland reach, at one water level; banks, trees
+// and sky show in the water; soft drifting ripples; the low sun leaves broken glints (A8 long reflections).
+const waterVert = /* glsl */ `
+uniform mat4 textureMatrix;
+varying vec4 vUv;
+varying vec3 vW;
+void main(){
+  vUv = textureMatrix * vec4(position, 1.0);
+  vec4 w = modelMatrix * vec4(position, 1.0);
+  vW = w.xyz;
+  gl_Position = projectionMatrix * viewMatrix * w;
+}`;
+const waterFrag = /* glsl */ `
+uniform sampler2D tDiffuse;
+uniform vec3 uDeep, uSunC, uSunDir, uFog;
+uniform float uTime, uRefl, uRip, uFogD, uGlint;
+varying vec4 vUv;
+varying vec3 vW;
+float h(vec2 p){ return fract(sin(dot(mod(p, 512.0), vec2(127.1, 311.7))) * 43758.5453); }
+float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
+  return mix(mix(h(i), h(i+vec2(1,0)), f.x), mix(h(i+vec2(0,1)), h(i+vec2(1,1)), f.x), f.y); }
+float wav(vec2 p, float t){
+  return vn(p * 0.35 + vec2(t * 0.09, t * 0.04)) * 0.5 + vn(p * 0.9 + vec2(-t * 0.15, t * 0.11)) * 0.3 + vn(p * 2.3 + vec2(t * 0.25, -t * 0.19)) * 0.2;
+}
+void main(){
+  vec2 p = vW.xz;
+  float e = 0.2;
+  float c0 = wav(p, uTime);
+  vec2 g = vec2(wav(p + vec2(e, 0.0), uTime) - c0, wav(p + vec2(0.0, e), uTime) - c0) / e;
+  vec3 V = normalize(cameraPosition - vW);
+  float dist = length(cameraPosition - vW);
+  float fres = 0.04 + 0.96 * pow(1.0 - max(V.y, 0.0), 5.0);
+  float fade = 1.0 / (1.0 + dist * 0.02);
+  vec4 uv = vUv;
+  uv.xy += g * uRip * fade * uv.w * 0.6;
+  vec3 refl = texture2DProj(tDiffuse, uv).rgb;
+  vec3 nrm = normalize(vec3(-g.x * 0.8, 1.0, -g.y * 0.8));
+  vec3 R = reflect(-V, nrm);
+  float gl = pow(max(dot(R, uSunDir), 0.0), 60.0) * smoothstep(0.4, 0.75, c0);
+  float k = clamp(uRefl * (0.45 + 0.55 * fres), 0.0, 1.0);
+  vec3 col = mix(uDeep, refl, k);
+  col *= 1.0 + (c0 - 0.5) * 0.16 * fade;
+  col += uSunC * gl * uGlint;
+  col = mix(col, uFog, 1.0 - exp(-uFogD * uFogD * dist * dist));
+  gl_FragColor = vec4(col, 1.0);
+}`;
+const RiverMirror: React.FC<{ r: RPt[]; level: number; sun: V3; sunColor: string; glint: number; fog: string; fogD: number; res?: number }> = ({ r, level, sun, sunColor, glint, fog, fogD, res = 1536 }) => {
+  const mirror = useMemo(() => {
+    // ribbon in the shape plane (x, -z), lowland reach only (flat water)
+    const cut = r.findIndex((q) => q.s > 14000);
+    const rr = cut > 0 ? r.slice(0, cut) : r;
+    const pos: number[] = [], idx: number[] = [];
+    for (let i = 0; i < rr.length; i++) {
+      const a = rr[Math.max(0, i - 1)], b = rr[Math.min(rr.length - 1, i + 1)];
+      let nx = -(b.z - a.z), nz = b.x - a.x;
+      const L = Math.hypot(nx, nz) || 1;
+      nx /= L;
+      nz /= L;
+      const h = rr[i].w / 2 + 4;
+      pos.push(rr[i].x + nx * h, -(rr[i].z + nz * h), 0, rr[i].x - nx * h, -(rr[i].z - nz * h), 0);
+      if (i) {
+        const k = i * 2;
+        idx.push(k - 2, k, k - 1, k - 1, k, k + 1);
+      }
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    geo.setIndex(idx);
+    const m = new Reflector(geo, {
+      textureWidth: res,
+      textureHeight: Math.round(res * 0.5625),
+      clipBias: 0.003,
+      multisample: 4,
+      shader: {
+        name: "RiverWater",
+        uniforms: {
+          color: { value: null }, tDiffuse: { value: null }, textureMatrix: { value: null },
+          uDeep: { value: new THREE.Color("#28342C") }, uSunC: { value: new THREE.Color(sunColor) }, uSunDir: { value: new THREE.Vector3(...sun).normalize() },
+          uFog: { value: new THREE.Color(fog) }, uTime: { value: 0 }, uRefl: { value: 0.82 }, uRip: { value: 0.035 }, uFogD: { value: fogD }, uGlint: { value: glint },
+        },
+        vertexShader: waterVert,
+        fragmentShader: waterFrag,
+      },
+    });
+    (m.material as THREE.ShaderMaterial).side = THREE.DoubleSide;
+    m.rotation.x = -Math.PI / 2;
+    m.position.y = level;
+    return m;
+  }, [r, level, res, sun, sunColor, glint, fog, fogD]);
+  useEffect(() => {
+    const orig = mirror.onBeforeRender;
+    mirror.onBeforeRender = function (renderer, scene, camera, geometry, material, group) {
+      if (scene.overrideMaterial) return;
+      orig.call(this, renderer, scene, camera, geometry, material, group);
+    };
+    return () => {
+      mirror.onBeforeRender = orig;
+    };
+  }, [mirror]);
+  const frame = useCurrentFrame();
+  const u = (mirror.material as THREE.ShaderMaterial).uniforms;
+  u.uTime.value = frame / 30;
+  useFrame(() => {
+    u.uTime.value = frame / 30;
+  });
+  return <primitive object={mirror} />;
+};
+
 // ---------------------------------------------------------------- sky / light (neutral hazy day, same pipeline as b02 Part 4)
-let skyTex: THREE.Texture | null = null;
-const daySky = () => {
-  if (skyTex) return skyTex;
+const skyTexs: Record<string, THREE.Texture> = {};
+const daySky = (tone: "day" | "late" | "dusk" = "day") => {
+  if (skyTexs[tone]) return skyTexs[tone];
+  const C = tone === "dusk" ? ["#4E5A78", "#8E8FA6", "#E2B58E", "#C89A7A", "#4E4A40"] : tone === "late" ? ["#6E86A2", "#A9B6C2", "#E6D6BC", "#CFC4AE", "#6E6A58"] : ["#7590AC", "#A3B5C6", "#CDD3D5", "#C2C6C0", "#6E7262"];
   const W = 1024, H = 512, c = document.createElement("canvas");
   c.width = W;
   c.height = H;
   const g = c.getContext("2d")!;
   const grd = g.createLinearGradient(0, 0, 0, H);
-  grd.addColorStop(0, "#7590AC");
-  grd.addColorStop(0.34, "#A3B5C6");
-  grd.addColorStop(0.48, "#CDD3D5");
-  grd.addColorStop(0.5, "#C2C6C0");
-  grd.addColorStop(1, "#6E7262");
+  grd.addColorStop(0, C[0]);
+  grd.addColorStop(0.34, C[1]);
+  grd.addColorStop(0.48, C[2]);
+  grd.addColorStop(0.5, C[3]);
+  grd.addColorStop(1, C[4]);
   g.fillStyle = grd;
   g.fillRect(0, 0, W, H);
   const r = rng(31);
@@ -162,37 +305,42 @@ const daySky = () => {
     g.fill();
   }
   g.globalAlpha = 1;
-  skyTex = new THREE.CanvasTexture(c);
-  skyTex.colorSpace = THREE.SRGBColorSpace;
-  return skyTex;
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  skyTexs[tone] = t;
+  return t;
 };
-const SkyEnv: React.FC = () => {
+const SkyEnv: React.FC<{ tone?: "day" | "late" | "dusk" }> = ({ tone = "day" }) => {
   const { gl, scene } = useThree();
   const env = useMemo(() => {
-    const src = daySky().clone();
+    const src = daySky(tone).clone();
     src.mapping = THREE.EquirectangularReflectionMapping;
     src.needsUpdate = true;
     const pm = new THREE.PMREMGenerator(gl);
     const rt = pm.fromEquirectangular(src);
     pm.dispose();
     return rt.texture;
-  }, [gl]);
+  }, [gl, tone]);
   const bg = useMemo(() => {
-    const b = daySky().clone();
+    const b = daySky(tone).clone();
     b.mapping = THREE.EquirectangularReflectionMapping;
     b.needsUpdate = true;
     return b;
-  }, []);
+  }, [tone]);
   scene.environment = env;
   scene.environmentIntensity = 0.9;
   scene.background = bg;
+  // Stage attaches a flat <color> background: put the gradient sky back before every render (it was a flat grey)
+  useFrame(() => {
+    scene.background = bg;
+  }, -3);
   return null;
 };
 const SUN = (() => {
   const az = THREE.MathUtils.degToRad(200), al = THREE.MathUtils.degToRad(48);
   return new THREE.Vector3(Math.sin(az) * Math.cos(al), Math.sin(al), -Math.cos(az) * Math.cos(al));
 })();
-const LOOK: Look = {
+const LOOK0: Look = {
   sky: undefined,
   bg: "#B8C2C8",
   fog: "#A9B8C0",
@@ -217,6 +365,19 @@ const LOOK: Look = {
   godRays: 0,
 };
 
+const sunAt = (azDeg: number, altDeg: number) => {
+  const az = THREE.MathUtils.degToRad(azDeg), al = THREE.MathUtils.degToRad(altDeg);
+  return new THREE.Vector3(Math.sin(az) * Math.cos(al), Math.sin(al), -Math.cos(az) * Math.cos(al)).multiplyScalar(5000).toArray() as V3;
+};
+/** v0 overcast noon descent; v1 raking late-afternoon sun from upriver (WSW, low) for long glints; v2 dusk, sun behind (W, very low).
+ *  Time of day is NOT sourced: lighting is for variety (labelled reconstruction). */
+const lookFor = (v: number): Look =>
+  v === 1
+    ? { ...LOOK0, sun: { pos: sunAt(255, 11), color: "#FFD9A8", intensity: 3.6, shadow: 60 }, hemi: { sky: "#C9C2B2", ground: "#5A5040", intensity: 0.55 }, exposure: 0.9, fog: "#C8BBA6", fogDensity: 0.00006, near: 0.3, focus: 400, aperture: 0, warm: "#F6DDB0", bloom: 0.25, bloomThreshold: 1.15 }
+    : v === 2
+      ? { ...LOOK0, sun: { pos: sunAt(265, 3.5), color: "#FFB27A", intensity: 2.4, shadow: 60 }, hemi: { sky: "#8E8CA0", ground: "#4A4038", intensity: 0.75 }, exposure: 1.0, fog: "#A89A94", fogDensity: 0.00005, near: 2, warm: "#F2C79A", cool: "#3A4560" }
+      : LOOK0;
+
 const ReadySignal: React.FC<{ handle: number }> = ({ handle }) => {
   const { invalidate } = useThree();
   useLayoutEffect(() => {
@@ -240,7 +401,7 @@ const ReadySignal: React.FC<{ handle: number }> = ({ handle }) => {
   return null;
 };
 
-const Terrain: React.FC<{ trees?: boolean; paddyK?: number }> = ({ trees = true, paddyK = 1 }) => {
+const Terrain: React.FC<{ trees?: boolean; paddyK?: number; mirror?: Look }> = ({ trees = true, paddyK = 1, mirror }) => {
   const dem = useDem(DEM_HI, 512);
   const wide = useDem(DEM_WIDE, 512);
   const r = useMemo(() => riverPts(dem), [dem]);
@@ -344,7 +505,11 @@ const Terrain: React.FC<{ trees?: boolean; paddyK?: number }> = ({ trees = true,
         <planeGeometry args={[600000, 600000]} />
         <meshStandardMaterial color="#5E6A4A" roughness={1} />
       </mesh>
-      <RiverMesh r={r} />
+      {mirror && mirror.sun ? (
+        <RiverMirror r={r} level={levelAt(r, 9600) + 0.05} sun={mirror.sun.pos} sunColor={mirror.sun.color} glint={1.6} fog={mirror.fog ?? "#A9B8C0"} fogD={mirror.fogDensity ?? 0.00003} />
+      ) : (
+        <RiverMesh r={r} />
+      )}
       <PaddyPatch dem={dem} cx={PATCH.cx - 1800} cz={PATCH.cz + 300} sx={5600} sz={5000} lift={0.15} elev={carveE} segs={[700, 620]} opacity={paddyK} />
       <group ref={(g) => g?.traverse((o) => (o.renderOrder = 2))}>
         <Trees pts={pts} scale={1.1} />
@@ -382,17 +547,26 @@ const S_HL = (() => {
   }
   return bs;
 })();
-const CT = toLocal(CUA_TUNG[0], CUA_TUNG[1]);
 const ease = Easing.inOut(Easing.cubic);
 /** v=0: the descent (top-down → low over the water near Hiền Lương, looking upriver/west);
  *  v=1: low along the water from the river mouth (Cửa Tùng) upriver, a second angle for the bridge line. */
 const pose = (v: number, dur: number) => (t: number): CamPose => {
-  const k = ease(Math.min(1, Math.max(0, t / dur)));
+  // v0 holds the map-matched top view for 1.9 s (the round mask opens on it), then descends
+  const k = v === 0 ? ease(Math.min(1, Math.max(0, (t - 1.9) / (dur - 1.9)))) : ease(Math.min(1, Math.max(0, t / dur)));
   if (v === 1) {
-    const a = new THREE.Vector3(CT[0] - 900, 90, CT[1] + 300), b = new THREE.Vector3(CT[0] - 2600, 70, CT[1] + 1000);
-    const pos = a.lerp(b, k);
-    const look = new THREE.Vector3(HL[0], 10, HL[1]);
-    return { pos, look, fov: 34 };
+    // HERO (A6): 1.4 m over the water, 700 m below Hiền Lương, drifting 45 m upstream, looking up the reach into a low sun
+    const a = atS(S_HL - 700), b = atS(S_HL - 655), ahead = atS(S_HL + 250);
+    const pos = a.clone().lerp(b, k).setY(2.4);
+    const look = ahead.clone().setY(2 + 2 * k);
+    return { pos, look, fov: 40 };
+  }
+  if (v === 2) {
+    // dusk: 55 m over the river near Hiền Lương, looking downstream (east) to the sea, slow lateral drift
+    // reverse angle of the hero: 7 m over the water just above Hiền Lương, looking DOWNSTREAM (east) toward the sea, sun behind
+    const a = atS(S_HL + 120), b = atS(S_HL + 80);
+    const pos = a.clone().lerp(b, k).setY(7);
+    const look = atS(S_HL - 700).setY(1.0);
+    return { pos, look, fov: 44 };
   }
   // top-down at ~16 km (≈ 20 km across: the map's last view), then down to ~180 m, 1.6 km east of the bridge
   const top = new THREE.Vector3(HL[0] + 2500, 16000, HL[1] - 1500);
@@ -419,9 +593,9 @@ export const RiverDescent: React.FC<{ dur: number; v?: number }> = ({ dur, v = 0
   const paddyK = interpolate(p(frame / fps).pos.y, [700, 2200], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
   return (
     <AbsoluteFill style={{ background: "#B8C2C8" }}>
-      <Stage look={LOOK} cam={{ from: p0.pos.toArray() as V3, to: p0.pos.toArray() as V3, lookFrom: p0.look.toArray() as V3, fov: p0.fov, sway: 0 }} dur={dur}>
-        <SkyEnv />
-        <Terrain paddyK={paddyK} />
+      <Stage look={lookFor(v)} cam={{ from: p0.pos.toArray() as V3, to: p0.pos.toArray() as V3, lookFrom: p0.look.toArray() as V3, fov: p0.fov, sway: 0 }} dur={dur}>
+        <SkyEnv tone={v === 1 ? "late" : v === 2 ? "dusk" : "day"} />
+        <Terrain paddyK={paddyK} mirror={v > 0 ? lookFor(v) : undefined} />
         <SyncCam pose={p} />
         <ReadySignal handle={handle} />
       </Stage>

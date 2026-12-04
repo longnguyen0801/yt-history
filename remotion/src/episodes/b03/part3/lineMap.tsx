@@ -6,7 +6,7 @@ import React from "react";
 import { interpolate, staticFile, useCurrentFrame, useVideoConfig, Easing } from "remotion";
 import { WarRoomMap, type LonLat, type WarRoomMapProps } from "../../../components/battle3d/map/warRoomMap";
 import { fonts, palette } from "../../../components/brand/theme";
-import { BENHAI_RIVER, BO_HO_SU, CUA_TUNG, DEMARCATION, HIEN_LUONG, LAO_BORDER_AT_BHS, LAO_BORDER_NEAR, PARALLEL } from "../lines";
+import { BENHAI_RIVER, BO_HO_SU, CUA_TUNG, DEMARCATION, DEMARCATION_RIVER, HIEN_LUONG, LAO_BORDER_AT_BHS, LAO_BORDER_NEAR, PARALLEL } from "../lines";
 
 type XY = [number, number];
 const CL = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
@@ -146,7 +146,7 @@ export const LineMap: React.FC<WarRoomMapProps & { lines: DrawnLine[]; dmz?: { t
 
 // ---------------------------------------------------------------- shared line sets
 export const L13 = PARALLEL[13], L16 = PARALLEL[16], L17 = PARALLEL[17], L18 = PARALLEL[18];
-export { BENHAI_RIVER, BO_HO_SU, CUA_TUNG, DEMARCATION, HIEN_LUONG, LAO_BORDER_AT_BHS };
+export { BENHAI_RIVER, BO_HO_SU, CUA_TUNG, DEMARCATION, DEMARCATION_RIVER, HIEN_LUONG, LAO_BORDER_AT_BHS };
 export const FOOT_CLOSE = "Schematic map · positions approximate · borders: modern outlines · relief: Natural Earth, Copernicus DEM · river, border © OpenStreetMap contributors";
 export const FOOT_WIDE = "Schematic map · positions approximate · borders: modern outlines · relief: Natural Earth";
 /** legend for every line map (top-left) */

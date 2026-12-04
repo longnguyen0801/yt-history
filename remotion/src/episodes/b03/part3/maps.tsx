@@ -2,7 +2,7 @@
 // (part-absolute second − shot start). Directions said in the narration: "follows a river inland" (west, from the mouth at
 // Cửa Tùng), "due west from a village, Bồ Hồ Sư, to the border with Laos" (W13/N31, annex I(a)).
 import React from "react";
-import { LineMap, L13, L17, L18, DEMARCATION, BENHAI_RIVER, BO_HO_SU, LAO_BORDER_AT_BHS, CUA_TUNG, FOOT_CLOSE, FOOT_WIDE } from "./lineMap";
+import { LineMap, L13, L17, L18, DEMARCATION, DEMARCATION_RIVER, BO_HO_SU, LAO_BORDER_AT_BHS, CUA_TUNG, FOOT_CLOSE, FOOT_WIDE } from "./lineMap";
 import type { LegendRow } from "../../../components/battle3d/map/warRoomMap";
 
 const LEG_LINE: LegendRow[] = [
@@ -32,7 +32,7 @@ export const ShotFinalLine: React.FC<{ dur: number }> = ({ dur }) => (
       // wide: the whole line appears close to the 17th
       { pts: DEMARCATION, style: "red", t0: 1.6, t1: 2.8, out: [6.4, 7.0] },
       // close: drawn again from the mouth, up the river inland, then due west to the Lao border
-      { pts: BENHAI_RIVER, style: "red", t0: 7.0, t1: 11.6 },
+      { pts: DEMARCATION_RIVER, style: "red", t0: 7.0, t1: 11.6 },
       { pts: [BO_HO_SU, LAO_BORDER_AT_BHS], style: "red", t0: 12.0, t1: 14.0 },
     ]}
     markers={[
