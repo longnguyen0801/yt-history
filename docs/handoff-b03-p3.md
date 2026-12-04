@@ -1,6 +1,6 @@
 # Bàn giao b03 Phần 3 · "The line" + Kết (đoạn 57–84, 4:10)
 
-Nhánh `claude/b03-part3-d7d390`. Trạng thái 4/12/2026 19:35: bản standard r4 đã gửi chủ kênh xem (chưa duyệt). Bản `high` chỉ render sau khi chủ kênh duyệt cả ba phần.
+Nhánh `claude/b03-part3-d7d390`. **Chủ kênh duyệt Phần 3 ở bản standard r4 (4/12/2026, qua điều phối: "Phần 3 ok, làm tiếp đi").** Bản `high` chờ duyệt Phần 1–2 và lệnh xếp hàng render của điều phối.
 
 ## File
 - Composition `B03Part3` (Root.tsx), lab `B03P3Lab` (prop `shot`, `dur`).
@@ -26,3 +26,68 @@ Nhịp hình 92 %, phút đầu 100 % · flash ĐẠT · không khoảng lặng 
 - Vệt ảnh địa hình châu thổ hình chữ nhật của `warRoomMap.tsx` dùng chung ở bản đồ miền Bắc tầm trung (INBOX 4/12 20:30): việc của bản đồ chung.
 - N29b: mở lại FRUS d1035 kiểm từng chữ khối chữ ký trước bản `high`.
 - Bản `high`: chưa render (chờ duyệt cả ba phần).
+
+## Việc cho lượt `high`
+- Thẻ số Võ Nguyên Giáp (`giapCount`, ~2:25): median luma 52 (< 60). Làm thẻ trong hơn / nền bản đồ sáng hơn, giữ cùng khuôn với thẻ Hải quân Mỹ (cân bằng).
+- Kiểm N29b (khối chữ ký) với FRUS d1035.
+- Render: `npx remotion render out/bundle-p3 B03Part3 out/b03p3/b03p3-high.mp4 --gl=angle --concurrency=2 --crf=18 --props='{"quality":"high","only":""}'`, chạy 300 khung của cảnh 3D nặng nhất trước để chắc không OOM ở mức high; tiếng: volume + alimiter như trên, đo lại ebur128; flash_check; pacing_check.
+
+## Dòng assets cần gộp vào `episodes/b03-geneva-1954/assets.csv` (từ `assets-p3.csv`)
+- Dùng: I1 `accord_geneve_1954_p1_courneuve.jpg` (Baronnet, CC BY-SA 4.0), I17 `benhai_river_hien_luong_2007.jpg` (Rolf Müller, CC BY-SA 3.0), `eth_genf_cornavin_prieure_1954-05-02_016187.jpg` (Friedli/ETH, CC BY-SA 4.0), `usn_algol_rfs_l9011_1954-12.jpg` (U.S. Navy, PD). Ảnh ETH 017792 đã tải nhưng **không dùng** ở r4 (gỡ khỏi credits).
+- Dữ liệu: Copernicus GLO-30 (N16/N17 E106/E107; thông báo Điều 6b trong mô tả video), OSM (sông Bến Hải, biên giới Việt–Lào; "© OpenStreetMap contributors" có ở chân bản đồ), GeoNames 1587599 (CC BY 4.0, ghi trong credits), Natural Earth (PD).
+- Mô hình 3D: cây `tree_broadleaf_a.glb` (CC0, đã có dòng ở b01); phòng họp của Phần 2 (tự dựng bằng code).
+- Ghi công CC BY/BY-SA trong mô tả: chạy `tools/credits.py`.
+
+## Danh sách cảnh r4 (cuts.ts)
+| # | id | giây | loại |
+|---|---|---|---|
+| 1 | `countdown` | 0.00–2.95 | thẻ đếm ngày (P2) |
+| 2 | `datedNight` | 2.95–7.50 | 3D phòng họp (P2 set, góc riêng) |
+| 3 | `datedNight2` | 7.50–11.75 | 3D phòng họp (P2 set, góc riêng) |
+| 4 | `signedNight` | 11.75–16.85 | bản đồ châu Âu (P2) |
+| 5 | `buu` | 16.85–22.60 | bản đồ / thẻ |
+| 6 | `sigBlocks` | 22.60–28.85 | bản đồ / thẻ |
+| 7 | `dmz` | 28.85–37.60 | bản đồ / thẻ |
+| 8 | `page1` | 37.60–43.50 | trang tài liệu I1 |
+| 9 | `civilians` | 43.50–47.05 | bản đồ / thẻ |
+| 10 | `icc` | 47.05–52.60 | 3D sông/cầu |
+| 11 | `finalLine` | 52.60–54.80 | bản đồ / thẻ |
+| 12 | `art1Page` | 54.80–59.40 | trang tài liệu I1 |
+| 13 | `finalLineClose` | 59.40–68.60 | bản đồ / thẻ |
+| 14 | `finalSession` | 68.60–72.60 | 3D phòng họp (P2 set, góc riêng) |
+| 15 | `provisional` | 72.60–80.10 | bản đồ / thẻ |
+| 16 | `july1956` | 80.10–84.95 | bản đồ / thẻ |
+| 17 | `nine` | 84.95–90.05 | 3D phòng họp (P2 set, góc riêng) |
+| 18 | `usCard` | 90.05–95.40 | 3D phòng họp (P2 set, góc riêng) |
+| 19 | `usQuote` | 95.40–101.25 | bản đồ / thẻ |
+| 20 | `sovCard` | 101.25–106.45 | bản đồ / thẻ |
+| 21 | `ic50` | 106.45–111.90 | 3D phòng họp (P2 set, góc riêng) |
+| 22 | `ic50Quote` | 111.90–117.25 | 3D sông/cầu |
+| 23 | `dongCard` | 117.25–122.60 | bản đồ / thẻ |
+| 24 | `south` | 122.60–128.35 | 3D sông/cầu |
+| 25 | `dongQuote` | 128.35–133.35 | 3D phòng họp (P2 set, góc riêng) |
+| 26 | `northShips` | 133.35–140.90 | bản đồ / thẻ |
+| 27 | `giapCount` | 140.90–149.30 | bản đồ / thẻ |
+| 28 | `southShips` | 149.30–153.60 | bản đồ / thẻ |
+| 29 | `navyCount` | 153.60–158.50 | bản đồ / thẻ |
+| 30 | `algol` | 158.50–163.15 | ảnh lưu trữ |
+| 31 | `clock300` | 163.15–167.85 | bản đồ / thẻ |
+| 32 | `riverIn` | 167.85–175.25 | 3D sông/cầu |
+| 33 | `bridgePhoto` | 175.25–178.25 | ảnh lưu trữ |
+| 34 | `riverHero` | 178.25–182.00 | 3D sông/cầu |
+| 35 | `threeWash` | 182.00–186.95 | bản đồ / thẻ |
+| 36 | `dullesQuote` | 186.95–192.00 | 3D sông/cầu |
+| 37 | `threeSaigon` | 192.00–196.95 | bản đồ / thẻ |
+| 38 | `notSign` | 196.95–201.50 | 3D sông/cầu |
+| 39 | `notSign2` | 201.50–206.10 | 3D sông/cầu |
+| 40 | `threeHanoi` | 206.10–210.40 | bản đồ / thẻ |
+| 41 | `dongElections` | 210.40–214.15 | 3D sông/cầu |
+| 42 | `neverHeld` | 214.15–217.20 | ảnh lưu trữ |
+| 43 | `allLines` | 217.20–222.80 | bản đồ / thẻ |
+| 44 | `riverDusk` | 222.80–225.85 | 3D sông/cầu |
+| 45 | `mfaVn` | 225.85–231.00 | 3D phòng họp (P2 set, góc riêng) |
+| 46 | `france` | 231.00–235.95 | 3D phòng họp (P2 set, góc riêng) |
+| 47 | `china` | 235.95–239.25 | bản đồ / thẻ |
+| 48 | `saigonNever` | 239.25–241.85 | 3D phòng họp (P2 set, góc riêng) |
+| 49 | `washNote` | 241.85–245.10 | bản đồ / thẻ |
+| 50 | `riverOnly` | 245.10–251.03 | bản đồ / thẻ |
