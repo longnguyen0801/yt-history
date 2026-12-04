@@ -11,6 +11,7 @@ import { CountdownCard } from "../../../components/cards/CountdownCard";
 import { EuropeLocator } from "../part2/europeLocator";
 import { ShotFinalLine } from "./maps";
 import { RiverDescent } from "./river3d";
+import { RoomNightP3a, RoomNightP3b } from "./roomP3";
 import { smoothLoop, TRENCH_RING_PTS, Z_NORTH, Z_DELTA_HOLE, Z_CENTRE, Z_SOUTH } from "../lines";
 import type { LegendRow, LonLat } from "../../../components/battle3d/map/warRoomMap";
 
@@ -296,7 +297,9 @@ export const P3: Record<string, { C: React.FC<P>; tag?: "terrain" | "scale"; bed
   // P3-01 · 57 · countdown reaches 20 JULY · 24:00 (N17, N30)
   countdown: { C: (p) => <CountdownCard dur={p.dur} variant="lacquer" today="20 JULY" fromDay="19 JULY" time="24:00" moveAt={[0.1, 0.6]} ringAt={0.7} plateBlur={false} plate={<VnMap dur={p.dur} cam={{ lon: 106.5, lat: 16.5, span: 12 }} push={0.04} />} /> },
   // P3-02/03 · 58 · dated 2400 hours; signed during the night (N30). Part 2's table set when available; meanwhile Geneva place card.
-  datedNight: { C: (p) => <PlaceCard {...p} text="GENEVA · 20 JULY 1954" sub="“2400 hours on the 20th of July 1954” · Agreement, Art. 47 (FRUS XVI, doc. 1035)"><Photo dur={p.dur} file="eth_genf_cornavin_prieure_1954-05-02_016187.jpg" what="ETH 016187 Geneva aerial, 2 May 1954" caption="Geneva, 2 May 1954 · W. Friedli / ETH-Bibliothek, CC BY-SA 4.0" from={[1.04, 40, 50]} to={[1.16, 55, 45]} /></PlaceCard> },
+  datedNight: { C: (p) => <AbsoluteFill><RoomNightP3a dur={p.dur} /><Lower2 dur={p.dur} top="20 JULY 1954 · 24:00" sub="the time and date written on the agreement" at={60} /></AbsoluteFill> },
+  // P3-03 · 58 · "twenty-four hundred hours" (second night angle, close on plain papers)
+  datedNight2: { C: (p) => <RoomNightP3b dur={p.dur} /> },
   // P3-04 · 58 · signed during that night
   signedNight: { C: (p) => <EuropeLocator dur={p.dur} cam={{ lon: 5.5, lat: 46.6, span: 9 }} red="geneva" grey={["paris", "bern"]} date="NIGHT OF 20-21 JULY 1954" redAt={0.4} /> },
   // P3-05 · 59 · Tạ Quang Bửu (N29)
@@ -314,7 +317,7 @@ export const P3: Record<string, { C: React.FC<P>; tag?: "terrain" | "scale"; bed
   sigBlocks: {
     C: (p) => (
       <AbsoluteFill>
-        <VnMap dur={p.dur} cam={[{ t: 0, lon: 106.0, lat: 18.5, span: 9 }, { t: 6, lon: 106.4, lat: 17.2, span: 7 }]} line wash={0.5} />
+        <Photo dur={p.dur} file="eth_genf_cornavin_prieure_1954-05-02_016187.jpg" what="ETH 016187 Geneva aerial, 2 May 1954" caption="Geneva, 2 May 1954 · W. Friedli / ETH-Bibliothek, CC BY-SA 4.0" from={[1.04, 40, 50]} to={[1.16, 55, 45]} />
         <SigBlocks dur={p.dur} />
       </AbsoluteFill>
     ),

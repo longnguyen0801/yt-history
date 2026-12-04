@@ -8,6 +8,7 @@ export const TOTAL_P3 = Math.ceil(END_S * 30);
 export const CUTS: Cut[] = [
   { id: "countdown", at: 0, ticks: [0.75, 1.25, 1.4, 1.55, 1.7, 1.85] },
   { id: "datedNight", at: 2.95 },
+  { id: "datedNight2", at: 7.5 },
   { id: "signedNight", at: 11.75 },
   { id: "buu", at: 16.85 },
   { id: "sigBlocks", at: 22.6 },
