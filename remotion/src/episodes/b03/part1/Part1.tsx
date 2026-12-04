@@ -153,7 +153,7 @@ const OVER: Record<string, React.ReactNode> = {
   "p1-mapToGeneva": <BigDate text="GENEVA · 8 MAY · 4:35 P.M." at={0.6} out={2.9} size={72} pos="low" />,
   "p1-indochinaNW": <ChapterOverlay kicker="Part 1" title="THE VALLEY" />,
   "p1-castorFleet": <BigDate text="20 NOV 1953" at={0.45} out={2.95} />,
-  "p1-mapSaigon": <LowerLabel main="General Henri Navarre" sub="Commander in Chief, French Union forces in Indochina · no open-licence photo" at={0.8} out={4.4} />,
+  "p1-mapSaigon": <LowerLabel main="General Henri Navarre" sub="Commander in Chief, French Union forces in Indochina" at={0.8} out={4.4} />,
   "p1-trackTopDown": <LowerLabel main="≈100 km · Tuần Giáo → Điện Biên Phủ" sub="horse track, widened for trucks · Võ Nguyên Giáp, via Nhân Dân" at={r(118.8, 114.6)} out={5.1} />,
   "p1-siege56": <BigDate text="56 DAYS" at={r(130.9, 129.55)} out={r(132.75, 129.55)} size={120} />,
   "p1-siegeNorth": (

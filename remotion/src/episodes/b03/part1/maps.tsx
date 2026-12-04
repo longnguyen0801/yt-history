@@ -377,7 +377,7 @@ export const MapLaiChau: React.FC<{ dur: number; pinAt: number }> = ({ dur, pinA
 /** #46: 8 May, northern Vietnam; the supply route faintly back in gold (the soldiers and porters), no place claimed (W5). */
 export const MapMay8: React.FC<{ dur: number }> = ({ dur }) => (
   <WarRoomMap
-    {...base1954({ dur, cam: [{ t: 0, lon: 104.6, lat: 21.45, span: 3.8 }, { t: dur / 30, lon: 104.9, lat: 21.5, span: 3.4 }], push: 0, tilt: 12, fadeIn: 1, towns: false, date: "8 MAY 1954" })}
+    {...base1954({ dur, cam: [{ t: 0, lon: 104.4, lat: 21.45, span: 3.9 }, { t: dur / 30, lon: 104.6, lat: 21.5, span: 3.6 }], push: 0, tilt: 12, fadeIn: 1, towns: false, date: "8 MAY 1954" })}
     routes={[
       { pts: ROUTE_EAST, t0: 0.2, t1: 1.6, tone: "gold", width: 5, opacity: 0.75, head: false },
       { pts: ROUTE_WEST, t0: 1.6, t1: 3.2, tone: "gold", width: 5, opacity: 0.75, head: false },
