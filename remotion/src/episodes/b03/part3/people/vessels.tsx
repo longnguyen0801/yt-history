@@ -433,11 +433,11 @@ export const LST: React.FC<{ rampX: number; rampY: number }> = ({ rampX, rampY }
       <mesh geometry={built.strakeS} material={mats.dark} />
       <mesh geometry={built.tank} material={mats.tank} receiveShadow />
       {/* bow doors swung fully open, hinged at the bow corners */}
-      <group position={[0, 0, LST_B / 2]} rotation={[0, -1.75, 0]}>
+      <group position={[0, 0, LST_B / 2]} rotation={[0, -1.25, 0]}>
         <mesh geometry={built.leafP} material={mats.plate} castShadow receiveShadow />
         <mesh geometry={built.ribsP} material={mats.plate} castShadow />
       </group>
-      <group position={[0, 0, -LST_B / 2]} rotation={[0, 1.75, 0]}>
+      <group position={[0, 0, -LST_B / 2]} rotation={[0, 1.25, 0]}>
         <mesh geometry={built.leafS} material={mats.plate} castShadow receiveShadow />
         <mesh geometry={built.ribsS} material={mats.plate} castShadow />
       </group>
@@ -461,9 +461,11 @@ export const ShipSide: React.FC = () => {
       x1: 30,
       hb: (x, y) => {
         const half = 4.6;
-        const bowK = x > 16 ? Math.sqrt(Math.max(0, 1 - ((x - 16) / 14) ** 2)) : 1;
-        const sternK = x < -24 ? 0.75 + 0.25 * Math.sqrt(Math.max(0, (x + 30) / 6)) : 1;
-        return half * Math.max(0.03, bowK * (0.9 + 0.1 * Math.min(1, (y + 1) / 4))) * sternK;
+        // raked stem: the bow line runs forward with height (no flat box end)
+        const xs = x + (SHIP_DECK - y) * 0.55;
+        const bowK = xs > 14 ? Math.sqrt(Math.max(0, 1 - ((xs - 14) / 16) ** 2)) : 1;
+        const sternK = x < -22 ? Math.sqrt(Math.max(0.0, 1 - ((-22 - x) / 8.6) ** 2)) * 0.85 + 0.15 * Math.max(0, 1 + (x + 22) / 8) : 1;
+        return half * Math.max(0.02, bowK * (0.9 + 0.1 * Math.min(1, (y + 1) / 4))) * Math.max(0.12, sternK);
       },
       deck,
       keel: () => -1.6,

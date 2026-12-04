@@ -58,11 +58,11 @@ const camPose1 = (dur: number) => (t: number): CamPose => {
 const V2_A0 = -12;
 const camPose2 = (dur: number) => (t: number): CamPose => {
   void dur;
-  const along = V2_A0 - 4.6 + 1.0 * t;
-  const p = at(along, DIKE_OFF - 0.6);
-  p.y = (groundRef ? dikeTop(groundRef, along) : 3) + 1.75;
-  const look = at(along + 60, DIKE_OFF - 4);
-  look.y = (groundRef ? dikeTop(groundRef, along + 60) : 3) + 1.2;
+  const along = V2_A0 - 5.2 + 1.0 * t;
+  const p = at(along, DIKE_OFF - 3.6);
+  p.y = (groundRef ? dikeTop(groundRef, along) : 3) + 1.6;
+  const look = at(along + 30, DIKE_OFF + 3.5);
+  look.y = (groundRef ? dikeTop(groundRef, along + 45) : 3) + 0.8;
   return { pos: p, look, fov: 42 };
 };
 const CAMS = [camPose, camPose1, camPose2];
@@ -196,8 +196,8 @@ const People: React.FC<{ c: TerrainCtx; v: number }> = ({ c, v }) => {
   const walkers =
     v === 2
       ? [
-          { seed: 31, a0: V2_A0, load: "pole" as const, sp: 1.0, dir: 1 },
-          { seed: 71, a0: V2_A0 + 11, load: "pole" as const, sp: 0.95, dir: 1 },
+          { seed: 33, a0: V2_A0, load: "pole" as const, sp: 1.0, dir: 1 },
+          { seed: 71, a0: V2_A0 + 14, load: "pole" as const, sp: 0.95, dir: 1 },
           { seed: 83, a0: V2_A0 + 30, load: "pole" as const, sp: 1.0, dir: -1 },
           { seed: 97, a0: V2_A0 + 21, load: "none" as const, sp: 1.05, dir: 1 },
         ]
@@ -206,8 +206,8 @@ const People: React.FC<{ c: TerrainCtx; v: number }> = ({ c, v }) => {
           { seed: 47, a0: 4.5, load: "pole" as const, sp: 0.95, dir: -1 },
         ];
   const hoers = [
-    { seed: 54, a: 26, o: 68.5, rot: 0.5 },
-    { seed: 62, a: 33, o: 71.5, rot: -0.6 },
+    { seed: 54, a: 26, o: 68.5, rot: 0.75 },
+    { seed: 62, a: 33, o: 71.5, rot: -0.8 },
   ];
   return (
     <group>

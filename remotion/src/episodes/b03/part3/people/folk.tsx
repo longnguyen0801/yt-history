@@ -14,8 +14,8 @@
 import React, { useCallback, useMemo } from "react";
 import * as THREE from "three";
 import { V3 } from "../../../../components/battle3d/Stage";
-import { Trooper, DressOpts, Surf, attachWorld, hang, cm, wpos, ikArm, orientHand, curlFingers, boneLocal, gaitTime } from "../../../../components/battle3d/troops";
-import { garmentOf, placket, foldCollar, Cut, seatCurtain } from "../../../../components/battle3d/civilians";
+import { Trooper, DressOpts, Surf, attachWorld, hang, cm, wpos, ikArm, orientHand, curlFingers, boneLocal, gaitTime, turnHead } from "../../../../components/battle3d/troops";
+import { garmentOf, placket, foldCollar, Cut, CUTS } from "../../../../components/battle3d/civilians";
 import { upgradeFace } from "../../../../components/battle3d/faces";
 import { fistCentre } from "../../../../components/battle3d/kit2";
 import { rng, shade } from "../../../../components/battle3d/tex";
@@ -87,7 +87,7 @@ const dixieCup = () => {
 };
 
 // ---------------------------------------------------------------- dress
-const SHIRT: Cut = { hem: 0.84, cuff: 0.68, padded: 0.5, flare: 0.035, wide: 1.25 };
+const SHIRT: Cut = { hem: 0.94, cuff: 0.68, padded: 0.16, wide: 1.15 };
 const KHAKI: Cut = { hem: 0.985, cuff: 0.69, padded: 0.3, wide: 1.1 };
 const SOUTH_TOPS = ["#B8AF9A", "#ADA592", "#A39B88", "#BDB5A2", "#9A937F", "#B2AB9C", "#A9A595"];
 const SOUTH_TROUSERS = ["#2A2826", "#33302C", "#24221F", "#3A3732", "#6E6A60"];
@@ -270,28 +270,105 @@ const addLoad = (o: THREE.Object3D, surf: Surf, load: Load, seed: number, cloth:
   }
 };
 
+/** (r3 clothing) repaint the dressed body with HARD region stops by bind-pose position (the dress paint mixes region colours by
+ *  skin weight, so the pelvis/spine share left a skin-tone band between shirt and trousers): skin only where the vertex is
+ *  mostly Head/neck or hand (below the cuff), or a bare foot; everything else is the shirt above `hem` and the trousers below.
+ *  `waist`: a thin darker seam at the tuck line (shirt tucked in: sailors). Same approach as Part 2 delegates.tsx (ac8c8ae). */
+const hardPaint = (o: THREE.Object3D, J: string, T: string, hem: number, cuff: number, bareFeet: boolean, waist = false) => {
+  const cJ = new THREE.Color(J), cT = new THREE.Color(T), cW = new THREE.Color(T).multiplyScalar(0.6);
+  o.traverse((m) => {
+    const sm = m as THREE.SkinnedMesh;
+    if (!sm.isSkinnedMesh || !sm.geometry.attributes.inflate) return;
+    const g = sm.geometry, ps = g.attributes.position, col = g.attributes.color as THREE.BufferAttribute | undefined;
+    if (!col) return;
+    const si = g.attributes.skinIndex, sw = g.attributes.skinWeight;
+    const bones = sm.skeleton.bones.map((b) => b.name);
+    const v = new THREE.Vector3();
+    for (let i = 0; i < ps.count; i++) {
+      v.fromBufferAttribute(ps, i).applyMatrix4(sm.matrixWorld);
+      let head = 0, hand = 0, foot = 0;
+      for (let q = 0; q < 4; q++) {
+        const bn = bones[si.getComponent(i, q)] ?? "", w = sw.getComponent(i, q);
+        if (bn === "Head" || bn === "neck_01") head += w;
+        else if (/^(hand|index|middle|pinky|ring|thumb)_/.test(bn)) hand += w;
+        else if (/^(foot|ball)_/.test(bn)) foot += w;
+      }
+      if (head > 0.5 && v.y > 1.44) continue; // face, neck above the collar line
+      if (hand > 0.5 && Math.abs(v.x) > cuff) continue; // bare hands below the cuff
+      if (foot > 0.5 && v.y < 0.1) {
+        if (bareFeet) continue;
+      }
+      const c = v.y >= hem ? cJ : waist && v.y > hem - 0.025 ? cW : cT;
+      if (foot > 0.5 && v.y < 0.1) continue; // sandals/boots keep their own paint
+      col.setXYZ(i, c.r, c.g, c.b);
+    }
+    col.needsUpdate = true;
+  });
+};
+/** (r3 "belly/back bulge") below the waist the shirt lies as flat as the trousers (the padded-jacket inflation over the hips read
+ *  as a nappy from behind and a belly from the side); above the waist the civilian garment as before */
+const flatHip = (cut: Cut, extras: Parameters<typeof garmentOf>[1]) => {
+  const base = garmentOf(cut, extras);
+  return {
+    ...base,
+    // the base body's sculpted seat and belly under the shirt: pull the hip band in front-to-back (cloth hangs straight)
+    shape: (pts: THREE.Vector3[]) => {
+      for (const p of pts) {
+        const w = smo(0.66, 0.8, p.y) * (1 - smo(1.06, 1.2, p.y));
+        if (w <= 0) continue;
+        const z0 = -0.01;
+        p.z = z0 + (p.z - z0) * (1 - 0.24 * w);
+        p.x *= 1 - 0.05 * w;
+      }
+    },
+    inflate: (kJ: number, kT: number, torso: number, p: THREE.Vector3, surf?: Surf) => {
+      const full = base.inflate!(kJ, kT, torso, p, surf);
+      if (p.y >= 1.02) return full;
+      const flat = (kJ + kT) * 0.02;
+      const k = Math.min(1, Math.max(0, (1.02 - p.y) / 0.08));
+      return full + (Math.min(full, flat) - full) * k;
+    },
+  };
+};
+/** (r3) a tunic, not paint on a muscle body: the civilian garment machinery (slimmed, smoothed, inflated cloth) on the 1954 kit */
+const TUNIC: Cut = { ...CUTS.daican, hem: 0.86, padded: 0.5, wide: 1.15 };
+
 const dressFor = (kind: FolkKind, seed: number, load: Load): { side: "pavn" | "porter"; opts?: DressOpts; hat: boolean; kit: boolean } => {
   const r = rng(seed * 29 + 11);
   const extrasLoad = (o: THREE.Object3D, surf: Surf, cloth: string) => addLoad(o, surf, load, seed, cloth);
   if (kind === "pavn") {
     // the sourced 1954 kit unchanged (belt, pack, bedroll, helmet); no rifle; loads (sack) via garment extras
     const bare = seed % 3 === 0;
-    return { side: "pavn", hat: !bare, kit: true, opts: load === "none" ? undefined : { garment: { extras: (o, c) => extrasLoad(o, c.surf, "#6F6A50") } } };
+    // b01 U2: long-sleeved cloth tunic (collar edge drawn; pockets/insignia not sourced -> only the kit's own), rubber sandals
+    return {
+      side: "pavn",
+      hat: !bare,
+      kit: true,
+      opts: {
+        garment: garmentOf(TUNIC, (o, c) => {
+          upgradeFace(o, { seed, stubble: [0, 0.2, 0.4][seed % 3], iris: seed % 2 ? "dark" : "brown" });
+          foldCollar(o, c.J);
+          placket(o, c.surf, TUNIC, c.J, 5, "#3E3E2C");
+          hardPaint(o, c.J, c.T, TUNIC.hem, TUNIC.cuff, false);
+          if (load !== "none") extrasLoad(o, c.surf, "#6F6A50");
+        }),
+      },
+    };
   }
   if (kind === "villager") {
-    return { side: "porter", hat: true, kit: false, opts: { kit: "civilian", garment: { extras: (o, c) => extrasLoad(o, c.surf, "#8C7F66") } } };
+    return { side: "porter", hat: true, kit: false, opts: { kit: "civilian", jacket: ["#3A2C22", "#43332A", "#352A22"][seed % 3], garment: { extras: (o, c) => extrasLoad(o, c.surf, "#8C7F66") } } };
   }
   const south = kind === "south";
   const sailor = kind === "sailor";
-  const J = sailor ? shade("#AE9E7C", 0.94 + r() * 0.1).getStyle() : shade((south ? SOUTH_TOPS : N_TOPS)[Math.floor(r() * 7) % (south ? 7 : 5)], 0.9 + r() * 0.14).getStyle();
-  const T = sailor ? shade("#9C8C6A", 0.94 + r() * 0.1).getStyle() : (south ? SOUTH_TROUSERS : N_TROUSERS)[Math.floor(r() * 5) % (south ? 5 : 3)];
+  const J = sailor ? shade("#C9BC98", 0.95 + r() * 0.08).getStyle() : shade((south ? SOUTH_TOPS : N_TOPS)[Math.floor(r() * 7) % (south ? 7 : 5)], 0.9 + r() * 0.14).getStyle();
+  const T = sailor ? shade("#857452", 0.95 + r() * 0.08).getStyle() : (south ? SOUTH_TROUSERS : N_TROUSERS)[Math.floor(r() * 5) % (south ? 5 : 3)];
   const female = !sailor && r() < 0.45;
   const hat = sailor ? "dixie" : south ? (r() < 0.88 ? "nonla" : "bare") : r() < 0.35 ? "nonla" : "bare";
   const cut = sailor ? KHAKI : SHIRT;
   const stub = female ? 0 : [0, 0.2, 0.45][Math.floor(r() * 3)];
   const old = r() < 0.2;
   const hatTone = 0.9 + r() * 0.15;
-  const extras = (o: THREE.Object3D, c: { surf: Surf; J: string }) => {
+  const extras = (o: THREE.Object3D, c: { surf: Surf; J: string; T: string }) => {
     upgradeFace(o, { seed, stubble: stub, iris: seed % 2 ? "dark" : "brown", hairColor: old ? "#6E6A64" : undefined });
     if (sailor) foldCollar(o, c.J);
     placket(o, c.surf, cut, c.J, 5, sailor ? "#8A7E60" : "#8A877E");
@@ -300,6 +377,7 @@ const dressFor = (kind: FolkKind, seed: number, load: Load): { side: "pavn" | "p
       hair.scale.set(1.2, 1, 0.6);
       hang(o, "Head", hair, [0, -0.08, -0.105]);
     }
+    hardPaint(o, c.J, c.T, cut.hem, cut.cuff, south && seed % 4 !== 0, sailor);
     if (hat === "nonla") hang(o, "Head", nonLa(hatTone), [0, 0.112, -0.006]);
     else if (hat === "dixie") hang(o, "Head", dixieCup(), [0, 0.1, -0.012]);
     addLoad(o, c.surf, load, seed, south ? ["#E2DDD0", "#D8D2C2", "#CFC8B6"][seed % 3] : ["#5A5446", "#4E4A3E", "#6A6252"][seed % 3]);
@@ -308,7 +386,7 @@ const dressFor = (kind: FolkKind, seed: number, load: Load): { side: "pavn" | "p
     side: "pavn",
     hat: false,
     kit: false,
-    opts: { kit: "civilian", jacket: J, trousers: T, barefoot: south ? seed % 4 !== 0 : false, boots: sailor ? "#2A2622" : undefined, garment: looseGarment(cut, extras) },
+    opts: { kit: "civilian", jacket: J, trousers: T, barefoot: south ? seed % 4 !== 0 : false, boots: sailor ? "#2A2622" : undefined, garment: flatHip(cut, extras) },
   };
 };
 
@@ -318,9 +396,8 @@ const smo = (a: number, b: number, x: number) => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
   return t * t * (3 - 2 * t);
 };
-const looseGarment = (cut: Cut, extras: Parameters<typeof garmentOf>[1]) => ({
+export const looseGarment = (cut: Cut, extras: Parameters<typeof garmentOf>[1]) => ({
   ...garmentOf(cut, extras),
-  shape: seatCurtain,
   folds: (p: THREE.Vector3, n: THREE.Vector3): [number, number, number, number] => {
     const back = smo(-0.1, -0.45, n.z);
     const knee = smo(0.42, 0.47, p.y) * (1 - smo(0.55, 0.6, p.y)) * Math.max(back, 0.3);
@@ -353,11 +430,11 @@ export const HOE_PERIOD = 1.7;
 type HoeKey = { u: number; R: V3; D: V3; lean: number };
 // R = right fist (character space, absolute m), D = handle direction from the right fist to the blade end
 const HOE_KEYS: HoeKey[] = [
-  { u: 0.0, R: [-0.06, 1.5, 0.22], D: [0, 0.78, -0.62], lean: 0.12 },
-  { u: 0.3, R: [-0.06, 1.05, 0.34], D: [0, -0.62, 0.78], lean: 0.42 },
+  { u: 0.0, R: [-0.06, 1.26, 0.24], D: [0, 0.3, 0.95], lean: 0.2 },
+  { u: 0.3, R: [-0.06, 1.02, 0.34], D: [0, -0.62, 0.78], lean: 0.42 },
   { u: 0.42, R: [-0.06, 0.92, 0.36], D: [0, -0.72, 0.69], lean: 0.5 },
   { u: 0.7, R: [-0.06, 0.95, 0.26], D: [0, -0.7, 0.71], lean: 0.46 },
-  { u: 1.0, R: [-0.06, 1.5, 0.22], D: [0, 0.78, -0.62], lean: 0.12 },
+  { u: 1.0, R: [-0.06, 1.26, 0.24], D: [0, 0.3, 0.95], lean: 0.2 },
 ];
 const sm = (x: number) => {
   const t = Math.min(1, Math.max(0, x));
@@ -461,6 +538,34 @@ const poseHoe = (o: THREE.Object3D, tt: number) => {
   grip(o, "l", Hl, k.D, chest.clone().sub(Hl), shL.clone().add(V(0.45, -0.35, -0.1)));
 };
 
+/** (r5 F3) standing figures: arms hang relaxed at the sides (IK), stance narrowed to hip width, a small weight shift and a
+ *  head turn that differ per figure (the Idle clip alone is wide-legged with the arms held out) */
+const relaxStand = (o: THREE.Object3D, tt: number, seed: number, freeL: boolean, freeR: boolean) => {
+  o.updateWorldMatrix(true, true);
+  const r = rng(seed * 3 + 1);
+  const a = 0.07 + r() * 0.04;
+  const fwd = new THREE.Vector3(0, 0, 1).applyQuaternion(o.getWorldQuaternion(new THREE.Quaternion()));
+  for (const [bn, sg] of [["thigh_l", -1], ["thigh_r", 1]] as const) {
+    const b = o.getObjectByName(bn);
+    if (!b || !b.parent) continue;
+    const qw = new THREE.Quaternion().setFromAxisAngle(fwd, sg * a).multiply(b.getWorldQuaternion(new THREE.Quaternion()));
+    b.quaternion.copy(b.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(qw));
+    b.updateWorldMatrix(false, true);
+  }
+  const sway = Math.sin(tt * 0.9 + seed) * 0.015;
+  for (const s of ["l", "r"] as const) {
+    if ((s === "l" && !freeL) || (s === "r" && !freeR)) continue;
+    const sx = s === "l" ? 1 : -1;
+    const sh = boneLocal(o, `upperarm_${s}`);
+    const hand = sh.clone().add(new THREE.Vector3(sx * (0.06 + r() * 0.04), -0.58, 0.04 + sway + r() * 0.06));
+    ikArm(o, s, hand.toArray() as V3, sh.clone().add(new THREE.Vector3(sx * 0.15, -0.3, -0.35)).toArray() as V3, 0);
+    curlFingers(o, s, 0.45);
+  }
+  const hd = boneLocal(o, "Head");
+  const look = o.localToWorld(hd.clone().add(new THREE.Vector3((r() - 0.5) * 3 + Math.sin(tt * 0.4 + seed) * 0.4, -0.2, 4)));
+  turnHead(o, look.toArray() as V3, 0.6);
+};
+
 export const Folk: React.FC<{
   kind: FolkKind;
   seed: number;
@@ -487,13 +592,14 @@ export const Folk: React.FC<{
         curlFingers(o, "l", 0.5);
       }
       if (kind !== "pavn" && load !== "pole" && load !== "hoe" && load !== "box") curlFingers(o, "r", 0.5);
+      if (dist === undefined && load !== "hoe" && load !== "pole") relaxStand(o, tt, seed, load !== "sack" && load !== "shoulder" && load !== "box", load !== "box");
       if (load === "pole") posePole(o, tt, seed);
       else if (load === "shoulder") poseShoulder(o);
       else if (load === "sack") poseSack(o);
       else if (load === "box") poseBox(o);
       else if (load === "hoe") poseHoe(o, t);
     },
-    [kind, load, seed, t],
+    [kind, load, seed, t, dist === undefined],
   );
   const leanNow = lean + (load === "hoe" ? hoeLean(t) : load === "pole" ? 0.05 : load === "box" ? 0.05 : 0);
   return (

@@ -94,6 +94,9 @@ const LOOK: Look = {
   warm: "#F4E6CC", cool: "#30425A",
 };
 
+/** North: dark tunics on dark sand read darker than the South's light shirts: a touch more exposure (luma ≥ 85 on the close cut) */
+const LOOK_N: Look = { ...LOOK, exposure: 0.47 };
+
 // ---------------------------------------------------------------- SOUTH
 // water y = 0; LST bow at x = 0 (hull to -x); pontoon x 2.5–9.5 (top 0.6); link span x 9.5–13; quay x > 13 (top 1.5)
 const S_PONT = 0.6, S_QUAY = 1.5, RAMP_X = 6.6;
@@ -107,14 +110,18 @@ const groundSouth: Ground = (x, z) => {
 };
 const SOUTH_FILE: FileSpec = {
   path: [[44, 22], [33, 13], [24, 6.5], [17.5, 1.6], [12.5, 0.1], [8, 0], [3, 0], [-4, 0], [-30, 0]],
-  n: 16, gap: 1.4, speed: 1.0, lead: 38, kind: "south", loads: ["sack", "pole", "shoulder", "box", "sack", "none", "pole", "sack"], seed: 101,
+  n: 20, gap: 1.4, speed: 1.0, lead: 38, kind: "south", loads: ["sack", "pole", "shoulder", "box", "sack", "none", "pole", "sack"], seed: 101,
 };
 const SOUTH_PEOPLE: Standing[] = [
   { x: 5.2, z: 3.1, rot: -1.9, kind: "sailor", load: "none", seed: 901 },
   { x: 5.6, z: -3.0, rot: -0.9, kind: "sailor", load: "none", seed: 913, clip: "Idle_Talking_Loop" },
-  ...crowd(12, 19, 11.5, 6.5, 5, [6, 2], "south", ["none", "sack", "shoulder", "box", "none", "sack"], 303, [[44, 22], [33, 13], [24, 6.5], [17.5, 1.6], [12.5, 0.1]]),
+  ...crowd(10, 19, 11.5, 6.5, 5, [6, 2], "south", ["none", "sack", "shoulder", "box", "none", "sack"], 303, [[44, 22], [33, 13], [24, 6.5], [17.5, 1.6], [12.5, 0.1]]),
 ];
-const SOUTH_CAM: CamKeys = { from: [31, 7.2, 31], to: [29.6, 7.0, 29.8], lookFrom: [-15, 3.2, -4], lookTo: [-15.6, 3.2, -4.2], fov: 42, ease: "inout", sway: 0.06, focus: 30 };
+const SOUTH_CAM: CamKeys = {
+  from: [31, 7.2, 31], to: [30.2, 7.1, 30.3], lookFrom: [-15, 3.2, -4], lookTo: [-15.4, 3.2, -4.1], fov: 42, ease: "inout", sway: 0.06, focus: 30,
+  // (r5 F2) cut to a close 3/4-front on the file coming down to the link span (same lens/distance as North)
+  cuts: [{ at: 60, cam: { from: [21.5, 3.3, -5.0], to: [21.0, 3.3, -4.7], lookFrom: [9, 2.6, 2.6], lookTo: [8.6, 2.6, 2.4], fov: 40, ease: "inout", sway: 0.05, focus: 8 } }],
+};
 
 export const BoardSouth: React.FC<{ dur: number }> = ({ dur }) => {
   const f = useCurrentFrame();
@@ -235,10 +242,14 @@ const groundNorthPath: Ground = (x, z) => {
 };
 const NORTH_FILE: FileSpec = {
   path: [[30, 18], [18, 8], [10, 3], [4, 0.3], [-6, 0], [-12.6, -0.2], [-14, -1.6], [-14, -3.8], [-16, -6.2], [-26, -7.5], [-50, -7.5]],
-  n: 16, gap: 1.4, speed: 1.0, lead: 46, kind: "pavn", loads: ["none", "sack", "none", "none", "sack", "none"], seed: 505,
+  n: 20, gap: 1.4, speed: 1.0, lead: 46, kind: "pavn", loads: ["none", "sack", "none", "none", "sack", "none"], seed: 505,
 };
-const NORTH_PEOPLE: Standing[] = [...crowd(12, 3.2, 5.0, 5, 3.6, [-6, 0], "crowdN", ["none"], 707, [[30, 18], [18, 8], [10, 3], [4, 0.3], [-6, 0]])];
-const NORTH_CAM: CamKeys = { from: [16, 6.4, 27.4], to: [14.6, 6.2, 26.2], lookFrom: [-32, 3.2, -6.6], lookTo: [-32.6, 3.2, -6.8], fov: 42, ease: "inout", sway: 0.06, focus: 30 };
+const NORTH_PEOPLE: Standing[] = [...crowd(10, 8.5, 9.0, 5, 3.6, [-2, 0], "crowdN", ["none"], 707, [[30, 18], [18, 8], [10, 3], [4, 0.3], [-6, 0]])];
+const NORTH_CAM: CamKeys = {
+  from: [16, 6.4, 27.4], to: [15.2, 6.3, 26.7], lookFrom: [-32, 3.2, -6.6], lookTo: [-32.4, 3.2, -6.7], fov: 42, ease: "inout", sway: 0.06, focus: 30,
+  // (r5 F2) cut to a close 3/4-front on the file coming along the jetty (same lens/distance as South)
+  cuts: [{ at: 60, cam: { from: [-9.2, 3.0, 5.6], to: [-8.7, 3.0, 5.3], lookFrom: [5, 1.9, 0.4], lookTo: [4.6, 1.9, 0.3], fov: 40, ease: "inout", sway: 0.05, focus: 8 } }],
+};
 
 export const BoardNorth: React.FC<{ dur: number }> = ({ dur }) => {
   const f = useCurrentFrame();
@@ -246,7 +257,7 @@ export const BoardNorth: React.FC<{ dur: number }> = ({ dur }) => {
   const t = f / fps;
   return (
     <AbsoluteFill>
-      <Stage look={LOOK} cam={NORTH_CAM} dur={dur}>
+      <Stage look={LOOK_N} cam={NORTH_CAM} dur={dur}>
         <SkyEnv tone="day" bgK={0.7} />
         <Sea cx={-600} cz={0} size={2400} sun={SUN} fog={LOOK.fog!} fogD={LOOK.fogDensity!} deep="#2E4448" shallow="#5A6E66" />
         <Beach x0={-12} x1={80} z0={-90} z1={90} />
@@ -260,7 +271,7 @@ export const BoardNorth: React.FC<{ dur: number }> = ({ dur }) => {
           <VictoryShip />
         </group>
         <FarShore pts={[[-1400, -1400], [-300, -1500], [600, -1300]]} h={120} seed={8} color="#5C6656" />
-        <FarShore pts={[[80, -400], [140, 0], [100, 500]]} h={60} seed={4} color="#59654F" />
+        <FarShore pts={[[110, -400], [170, 0], [130, 500]]} h={22} seed={4} color="#7C8672" />
         <File spec={NORTH_FILE} ground={groundNorthPath} t={t} />
         <Group people={NORTH_PEOPLE} ground={groundNorth} t={t} />
       </Stage>

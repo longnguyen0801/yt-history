@@ -74,3 +74,24 @@ Leak gate (INBOX 4/12 18:05): every array/object prop that feeds a memo is a mod
 - BankLife `v` prop: v1 (`bankLife1Lab`) low 3/4 front on the two hoers, river behind; v2 (`bankLife2Lab`) on the dike behind a
   pole carrier walking toward the bridge, 3 more villagers along the dike (two-way, each on its own side of the crest). ~5 s.
 - Median luma: South 106, North 106, Bank v0 108, v1 96, v2 109–110.
+
+## Fix round 2 (checker r5, 4/12)
+- B1: hoe swing raised only to chest height, handle forward-up (blade never above the head, never an upright cross); hoers
+  turned 0.75/-0.8 rad off the camera. 12-frame swing sheet `out/ppl/seqB1-swing-sheet.jpg`.
+- F2: both boarding shots = wide 2 s, then a hard cut (frame 60) to a close 3/4-front on the file at the same lens (40°) and distance
+  (~5–9 m); 20 walking + 10 waiting each.
+- F3: standing figures get `relaxStand` (folk.tsx): arms hang by IK, stance narrowed, per-figure weight shift and head turn;
+  South shirt flare reduced, seat curtain removed.
+- F4: v2 camera 3/4 rear-side from the river side; villager shirts dark brown (#3A2C22…) against skin; near carrier bare-headed
+  (headscarf seed), right hand on the pole.
+- F6: North hull: raked stem + rounded stern; LST bow doors opened 72° so both clamshell leaves show.
+- Median luma: South 93–106, North 80–106 (close cut 80–82), Bank v0 108, v1 96, v2 106.
+
+## Fix round 3 (coordinator clothing review, 4/12)
+- `hardPaint` (folk.tsx): after dressing, the body colour is repainted with hard stops by bind-pose height (shirt above the hem,
+  trousers below; skin only on head/neck, hands past the cuff, bare feet): no skin band at the hip (same idea as P2 delegates ac8c8ae).
+- South shirts end at the waist (hem 0.94), lie flat below the waist (`flatHip`: hip band pulled in, no padded inflation): no belly/seat bulge.
+- Sailors: light khaki shirt (#C9BC98) over darker khaki trousers (#857452), darker seam at the tuck line (U-P3-1: shirt + light khaki trousers).
+- PAVN: b01 U2 tunic built as cloth (`TUNIC` = civilian garment machinery: slimmed, smoothed, inflated), turned-down collar and button
+  placket; no extra pockets/insignia (unsourced); kit pack/belt kept, no rifle.
+- North exposure 0.47 (`LOOK_N`): close cut median luma 88 (wide 114).
