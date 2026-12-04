@@ -147,14 +147,15 @@ const SIDE_CAM: V3 = [22, GUN_Y + 3.1, 5.2];
 const CREW_7: CrewDef[] = [
   { pos: [1.35, 0, 0.9], rotY: -Math.PI / 2 + 0.5, clip: "Idle_Loop", seed: 17, ears: true },
   { pos: [-1.55, 0, 1.15], rotY: Math.PI / 2 - 0.25, clip: "Idle_Loop", seed: 23, ears: true },
-  // the man the camera sees: kneeling at an open box of rounds just outside the berm on this side, head and hands clear
-  { pos: [4.05, 0, 1.25], rotY: Math.PI / 2, clip: "Fixing_Kneeling", seed: 31, kneel: 0.2 },
+  // the man the camera sees (QA r2): crouched just outside the berm on this side, turned 3/4 to the camera, hands over his
+  // ears for the round, face lit by the low west sun (~50 px tall at 1080p on this 14° lens)
+  { pos: [5.3, 0, 1.1], rotY: 1.05, clip: "Idle_Loop", seed: 31, ears: true },
 ];
-const Ammo7: React.FC = () => <AmmoBox pos={[4.55, GUN_Y, 1.25]} rotY={Math.PI / 2} open />;
+const Ammo7: React.FC = () => <AmmoBox pos={[4.9, GUN_Y, 0.2]} rotY={0.4} open />;
 const FX_7: EmplFx = { ring: 0.4, ringR: 4.5, drift: [-2.8, 0, 0.6], wind: [-2.2, 0.5, 1.4] };
-const L0: V3 = [0.4, GUN_Y + 1.25, 2.6];
+const L0: V3 = [1.6, GUN_Y + 1.2, 2.2];
 export const ShotGunSide: React.FC<{ dur: number }> = ({ dur }) => {
-  const cam: CamKeys = { from: SIDE_CAM, to: add(SIDE_CAM, [-0.35, 0.04, -0.2]), lookFrom: L0, lookTo: add(L0, [0, 0, 0.2]), fov: 14, sway: 0.2, focus: 22, aperture: 0.3 };
+  const cam: CamKeys = { from: SIDE_CAM, to: add(SIDE_CAM, [-0.35, 0.04, -0.2]), lookFrom: L0, lookTo: add(L0, [0, 0, 0.2]), fov: 11.8, sway: 0.2, focus: 22, aperture: 0.3 };
   const near = useMemo(() => {
     // two leafy branches in the lower-left corner, ~2.5 m from the lens (their bases are below the frame)
     const f = nrm([L0[0] - SIDE_CAM[0], 0, L0[2] - SIDE_CAM[2]]);

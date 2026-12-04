@@ -443,56 +443,66 @@ const dustFall = (t: number, fires: number[], origin: V3, spread: [number, numbe
   return out;
 };
 
-/** QA r1 #15: the engine's eyes-shut state paints the eyeball a flat 0.82 × skin, which sits in the socket's shadow and
- *  reads as blank grey sockets. After the pose (useFrame −1 > pose −2) swap it for a closed lid: skin tone (lit a little
- *  from inside so the socket shadow does not grey it), a darker crease band and a dark lash line along the middle. */
-const lidCache = new Map<string, THREE.MeshStandardMaterial>();
-const lidMat = (skinHex: string) => {
-  let m = lidCache.get(skinHex);
+/** QA r2: closed lids (any colour) read as empty sockets at 1080p. The gun crews instead keep their eyes OPEN but
+ *  SQUINTING the whole time (braced for the blast): after the pose (useFrame −1 > pose −2) the eyeball gets a copy of its
+ *  own open-eye texture with the upper lid lowered over the top of the iris and the lower lid raised, skin tone, a dark lash
+ *  line on the upper lid edge. Same canvas layout as faces.tsx eyeTexture (512 px, iris at the centre, flipY false).
+ *  The engine's eyes-shut state is overridden too, so it never shows. */
+const SKIN_T = ["#A77E5C", "#9A7352", "#B38966", "#8E6849"]; // = troops.tsx SKIN (seed % 4)
+const squintCache = new Map<string, THREE.MeshStandardMaterial>();
+const squintMat = (open: THREE.MeshStandardMaterial, seed: number) => {
+  const key = open.uuid + ":" + (seed % 4);
+  let m = squintCache.get(key);
   if (m) return m;
-  const skin = new THREE.Color(skinHex);
-  const N = 64, c = document.createElement("canvas");
-  c.width = c.height = N;
-  const x = c.getContext("2d")!;
-  x.fillStyle = "#" + skin.getHexString();
-  x.fillRect(0, 0, N, N);
-  // the eyeball's UV runs at a slant on screen: draw crease and lash line rotated so they lie level on the face
-  x.save();
-  x.translate(N / 2, N / 2);
-  x.rotate(-0.42);
-  x.fillStyle = "#" + skin.clone().multiplyScalar(0.8).getHexString();
-  x.fillRect(-N, -N * 0.07, N * 2, N * 0.06);
-  x.fillStyle = "#2A211C";
-  x.fillRect(-N, N * 0.035, N * 2, N * 0.055);
-  x.restore();
+  const src = open.map?.image as HTMLCanvasElement | undefined;
+  const S = 512;
+  const c = document.createElement("canvas");
+  c.width = c.height = S;
+  const g = c.getContext("2d")!;
+  if (src) g.drawImage(src, 0, 0, S, S);
+  const skin = new THREE.Color(SKIN_T[seed % 4]);
+  const cy = S / 2 + S * 0.006, R = S * 0.078;
+  const sk = "#" + skin.getHexString(), skD = "#" + skin.clone().multiplyScalar(0.78).getHexString();
+  // upper lid down to just above the pupil, lower lid up over the bottom of the iris
+  const up = cy - R * 0.45, lo = cy + R * 0.62;
+  let gr = g.createLinearGradient(0, up - R * 0.6, 0, up);
+  gr.addColorStop(0, sk);
+  gr.addColorStop(1, skD);
+  g.fillStyle = sk;
+  g.fillRect(0, 0, S, up - R * 0.6);
+  g.fillStyle = gr;
+  g.fillRect(0, up - R * 0.6, S, R * 0.6);
+  g.fillStyle = "#1E1612";
+  g.fillRect(0, up - R * 0.05, S, R * 0.16);
+  gr = g.createLinearGradient(0, lo, 0, lo + R * 0.5);
+  gr.addColorStop(0, skD);
+  gr.addColorStop(1, sk);
+  g.fillStyle = gr;
+  g.fillRect(0, lo, S, R * 0.5);
+  g.fillStyle = sk;
+  g.fillRect(0, lo + R * 0.5, S, S);
+  g.fillStyle = "rgba(40,28,22,0.6)";
+  g.fillRect(0, lo - R * 0.03, S, R * 0.06);
   const t = new THREE.CanvasTexture(c);
+  t.flipY = false;
   t.colorSpace = THREE.SRGBColorSpace;
-  m = new THREE.MeshStandardMaterial({ map: t, color: new THREE.Color(0.66, 0.5, 0.4), roughness: 0.8 });
-  lidCache.set(skinHex, m);
+  t.anisotropy = 4;
+  m = open.clone();
+  m.map = t;
+  m.roughness = 0.5;
+  squintCache.set(key, m);
   return m;
 };
-export const EyeLids: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+export const EyeLids: React.FC<{ seed: number; children: React.ReactNode }> = ({ seed, children }) => {
   const ref = React.useRef<THREE.Group>(null);
   useFrame(() => {
     const g = ref.current;
     if (!g) return;
     g.traverse((o) => {
       const e = o.userData.eyesMesh as THREE.Mesh | undefined;
-      if (!e || !e.userData.shutMat) return;
-      const shut = e.userData.shutMat as THREE.MeshStandardMaterial;
-      if (e.material !== shut && !(e.material as THREE.Material).userData?.lid) return;
-      if (e.material === shut) {
-        // the engine's shut map is skin × 0.82: recover the skin tone from its canvas
-        const img = shut.map?.image as HTMLCanvasElement | undefined;
-        let hex = "#B89474";
-        if (img && img.getContext) {
-          const d = img.getContext("2d")!.getImageData(1, 1, 1, 1).data;
-          hex = "#" + new THREE.Color(Math.min(1, d[0] / 255 / 0.82), Math.min(1, d[1] / 255 / 0.82), Math.min(1, d[2] / 255 / 0.82)).getHexString();
-        }
-        const m = lidMat(hex);
-        m.userData.lid = true;
-        e.material = m;
-      }
+      if (!e) return;
+      const open = (e.userData.openMat ?? (e.userData.openMat = e.material)) as THREE.MeshStandardMaterial;
+      e.material = squintMat(open, seed);
     });
   }, -1);
   return <group ref={ref}>{children}</group>;
@@ -569,7 +579,7 @@ export const Emplacement: React.FC<{ pos: V3; rotY?: number; fires: number[]; fr
         </group>
       ) : null}
       {crew.map((c, i) => (
-        <EyeLids key={i}>
+        <EyeLids key={i} seed={c.seed}>
           <Trooper side="pavn" pos={c.pos} rotY={c.rotY} clip={c.clip} t={c.clip === "Fixing_Kneeling" ? kneelT(t, c.kneel ?? 0.4) : t * 0.6 + i} seed={c.seed} dressOpts={c.dress ?? PAVN_SUN} pose={c.ears ? "ears" : undefined} poseK={c.ears ? earsK(frame, fires) : undefined} />
         </EyeLids>
       ))}
