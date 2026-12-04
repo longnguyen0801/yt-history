@@ -27,7 +27,11 @@ export const CountdownCard: React.FC<{
   /** seconds: when the note appears */
   noteAt?: number;
   fromDay?: string;
-}> = ({ dur, today, target = "20 JULY", time, variant, plate, note, ringAt = 2, noteAt = 1.5, fromDay }) => {
+  /** marker move window in seconds (default [0.4, 1.6]); Part 3 uses [0.1, 0.6] for a 3 s shot */
+  moveAt?: [number, number];
+  /** blur the plate (default true) */
+  plateBlur?: boolean;
+}> = ({ dur, today, target = "20 JULY", time, variant, plate, note, ringAt = 2, noteAt = 1.5, fromDay, moveAt = [0.4, 1.6], plateBlur = true }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const s = frame / fps;
@@ -36,8 +40,8 @@ export const CountdownCard: React.FC<{
   const sheet = cream ? "rgba(242,232,213,0.9)" : "rgba(20,17,15,0.82)";
   const ti = parse(today), gi = parse(target);
   const fi = fromDay ? parse(fromDay) : ti;
-  const cur = interpolate(s, [0.4, 1.6], [fi, ti], { ...CL, easing: Easing.inOut(Easing.cubic) });
-  const appear = interpolate(frame, [0, 10], [0, 1], CL) * interpolate(frame, [dur - 8, dur], [1, 0], CL);
+  const cur = interpolate(s, moveAt, [fi, ti], { ...CL, easing: Easing.inOut(Easing.cubic) });
+  const appear = interpolate(frame, [0, Math.min(10, Math.round(moveAt[0] * 30) + 1)], [0, 1], CL) * interpolate(frame, [dur - 8, dur], [1, 0], CL);
   // the strip: show from 10 days before today to 4 days after the target, scrolled so both fit
   const first = Math.max(0, Math.min(ti, fi) - 6), last = Math.min(60, gi + 4);
   const days = Array.from({ length: last - first + 1 }, (_, k) => first + k);
@@ -48,7 +52,7 @@ export const CountdownCard: React.FC<{
   const label = (i: number) => (i < 30 ? [i + 1, "JUNE"] : [i - 29, "JULY"]) as [number, string];
   return (
     <AbsoluteFill style={{ background: palette.night }}>
-      {plate ? <AbsoluteFill style={{ filter: "blur(14px) brightness(0.8)", transform: "scale(1.06)" }}>{plate}</AbsoluteFill> : null}
+      {plate ? <AbsoluteFill style={plateBlur ? { filter: "blur(14px) brightness(0.8)", transform: "scale(1.06)" } : {}}>{plate}</AbsoluteFill> : null}
       <AbsoluteFill style={{ opacity: appear, transform: `scale(${push})` }}>
         <div style={{ position: "absolute", left: 140, right: 140, top: 300, height: 480, background: sheet, borderRadius: 6, boxShadow: "0 20px 60px rgba(0,0,0,0.45)" }} />
         <svg width={1920} height={1080} style={{ position: "absolute" }}>

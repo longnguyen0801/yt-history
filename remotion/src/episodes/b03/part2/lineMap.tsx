@@ -89,7 +89,7 @@ export const LineMap: React.FC<{
         { at: [107.9, 14.75], text: "VIETNAM", caps: true, size: 30, tone: "faint" },
       ]}
       extra={(P, px) => {
-        const w = Math.max(5, px(5.5));
+        const w = Math.max(8, px(7));
         return (
           <g>
             {!empty &&

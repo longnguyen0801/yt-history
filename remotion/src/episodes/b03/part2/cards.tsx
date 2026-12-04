@@ -131,7 +131,7 @@ export const NineSeat: React.FC<{
   const ink = dark ? palette.paper : palette.ink;
   const appear = interpolate(frame, [0, 12], [0, 1], CL) * interpolate(frame, [dur - 8, dur], [1, 0], CL);
   const push = 1 + 0.05 * interpolate(frame, [0, dur], [0, 1], CL);
-  const cx = 960, cy = 540, rx = 560, ry = 300;
+  const cx = 960, cy = 545, rx = 610, ry = 300;
   const pos = (i: number) => {
     const a = -Math.PI / 2 + (i / 9) * Math.PI * 2;
     return [cx + Math.cos(a) * (rx + 70), cy + Math.sin(a) * (ry + 60)] as [number, number];
@@ -161,9 +161,9 @@ export const NineSeat: React.FC<{
             const below = y > cy;
             return (
               <g key={n.id}>
-                <circle cx={x} cy={y} r={34} fill={palette.slate} fillOpacity={0.15 + 0.85 * k} stroke={ink} strokeOpacity={0.5 + 0.5 * k} strokeWidth={2.5} />
-                <text x={x} y={below ? y + 70 : y - 50} textAnchor="middle" fontFamily={fonts.body} fontWeight={600} fontSize={n.label.length > 20 ? 21 : 24}
-                  letterSpacing={1.5} fill={ink} opacity={0.3 + 0.7 * k}>{n.label}</text>
+                <circle cx={x} cy={y} r={40} fill={palette.slate} fillOpacity={0.15 + 0.85 * k} stroke={ink} strokeOpacity={0.5 + 0.5 * k} strokeWidth={2.5} />
+                <text x={x} y={below ? y + 70 : y - 50} textAnchor="middle" fontFamily={fonts.body} fontWeight={600} fontSize={n.label.length > 20 ? 25 : 29}
+                  letterSpacing={1.5} fill={ink} opacity={0.45 + 0.55 * k}>{n.label}</text>
               </g>
             );
           })}
@@ -173,7 +173,7 @@ export const NineSeat: React.FC<{
             const below = y > cy;
             const o = vis(s, nm.at, nm.until);
             return (
-              <text key={k} x={x} y={below ? y + 104 : y - 84} textAnchor="middle" fontFamily={fonts.body} fontSize={28} fill={dark ? palette.gold : palette.slate} opacity={o}>{nm.text}</text>
+              <text key={k} x={x} y={below ? y + 112 : y - 92} textAnchor="middle" fontFamily={fonts.body} fontWeight={600} fontSize={34} fill={dark ? palette.gold : palette.slate} opacity={o}>{nm.text}</text>
             );
           })}
         </svg>
