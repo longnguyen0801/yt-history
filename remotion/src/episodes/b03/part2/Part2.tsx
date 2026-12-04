@@ -52,14 +52,14 @@ const withTimes = (o: Offer[], t: Partial<Offer>[]) => o.map((c, i) => ({ ...c, 
 const SHOTS: Shot[] = [
   { id: "S01", a: 0, b: 2.8, design: "photo:palais", r: (d) => <Photo dur={d} src={IMG.palais} move={{ z0: 1.0, z1: 1.06 }} caption="Palais des Nations, Geneva · 2 May 1954" capAt={[0.3, 2.5]} /> },
   { id: "S02", a: 2.8, b: 11.6, design: "nineseat", r: (d) => (
-    <NineSeat dur={d} view="top" sheet="dark" plate={<AbsoluteFill style={{ filter: "brightness(1.35)" }}><PhotoPlate src={IMG.palaisJardin} /></AbsoluteFill>} lit={{ drv: 0.1, fr: 5.1, sov: 6.4 }}
+    <NineSeat dur={d} flags view="top" sheet="dark" plate={<AbsoluteFill style={{ filter: "brightness(1.35)" }}><PhotoPlate src={IMG.palaisJardin} /></AbsoluteFill>} lit={{ drv: 0.1, fr: 5.1, sov: 6.4 }}
       names={[{ id: "drv", text: "Phạm Văn Đồng (Fam Van Dong)", at: 0.5, until: 4.6 }, { id: "sov", text: "Bảo Đại (Bow Dye)'s government", at: 7.0, until: 8.5 }]} />
   ) },
   { id: "S03", a: 11.6, b: 17.6, design: "photo:gva175", r: (d) => <Photo dur={d} src={IMG.gva175} move={{ x0: -2, x1: 2, z0: 1.08, z1: 1.08 }} /> },
   { id: "S04", a: 17.6, b: 20.7, design: "photo:zhou", r: (d) => <Photo dur={d} src={IMG.zhou} move={{ x0: -3, y0: -7, z0: 1.1, x1: -3.5, y1: -8, z1: 1.16 }} caption="Zhou Enlai (centre, dark suit) · Berlin, 24 July 1954" capAt={[0.3, 2.8]} /> },
   { id: "S05", a: 20.7, b: 24.4, design: "photo:molotov", r: (d) => <Photo dur={d} src={IMG.molotov} fit="blurfill" move={{ z0: 1.0, z1: 1.05 }} caption="Molotov arrives at the Soviet embassy · Berlin, 25 January 1954" capAt={[0.3, 3.4]} /> },
   { id: "S06", a: 24.4, b: 30.1, design: "nineseat#2", r: (d) => (
-    <NineSeat dur={d} view="tilt" sheet="cream" plate={<PhotoPlate src={IMG.gva171} />}
+    <NineSeat dur={d} flags view="tilt" sheet="cream" plate={<PhotoPlate src={IMG.gva171} />}
       lit={{ drv: 0, fr: 0, sov: 0, kh: 0.4, la: 0.4, prc: 0.4, su: 0.4, uk: 0.4, us: 3.6 }}
       ring={{ ids: ["su", "uk"], label: "CO-CHAIRS, IN TURN", at: 1.6, until: 5.4 }}
       names={[{ id: "su", text: "Molotov", at: 1.6, until: 5.4 }, { id: "uk", text: "Eden", at: 1.6, until: 5.4 }]} />

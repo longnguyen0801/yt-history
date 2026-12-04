@@ -5,6 +5,7 @@
 import React from "react";
 import { AbsoluteFill, Easing, Img, interpolate, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import { fonts, palette } from "../../../components/brand/theme";
+import { Flag1954 } from "./flags1954";
 
 const CL = { extrapolateLeft: "clamp" as const, extrapolateRight: "clamp" as const };
 export const PH = (f: string) => staticFile(`battle3d/photos/b03p2/${f}`);
@@ -125,7 +126,9 @@ export const NineSeat: React.FC<{
   lit: Partial<Record<(typeof NINE)[number]["id"], number>>; // seconds
   names?: { id: string; text: string; at: number; until: number }[];
   ring?: { ids: string[]; label: string; at: number; until: number };
-}> = ({ dur, plate, view, sheet, lit, names = [], ring }) => {
+  /** 1954 flags at the seats (owner request); always captioned "drawn for illustration" */
+  flags?: boolean;
+}> = ({ dur, plate, view, sheet, lit, names = [], ring, flags }) => {
   const { frame, s } = useS();
   const dark = sheet === "dark";
   const ink = dark ? palette.paper : palette.ink;
@@ -161,7 +164,14 @@ export const NineSeat: React.FC<{
             const below = y > cy;
             return (
               <g key={n.id}>
-                <circle cx={x} cy={y} r={40} fill={palette.slate} fillOpacity={0.15 + 0.85 * k} stroke={ink} strokeOpacity={0.5 + 0.5 * k} strokeWidth={2.5} />
+                {flags ? (
+                  <>
+                    <rect x={x - 44} y={y - 29} width={88} height={58} rx={3} fill="none" stroke={ink} strokeOpacity={0.45 * (1 - k)} strokeWidth={2} strokeDasharray="5 4" />
+                    <Flag1954 id={n.id} x={x} y={y} h={58} opacity={k} />
+                  </>
+                ) : (
+                  <circle cx={x} cy={y} r={40} fill={palette.slate} fillOpacity={0.15 + 0.85 * k} stroke={ink} strokeOpacity={0.5 + 0.5 * k} strokeWidth={2.5} />
+                )}
                 <text x={x} y={below ? y + 70 : y - 50} textAnchor="middle" fontFamily={fonts.body} fontWeight={600} fontSize={n.label.length > 20 ? 25 : 29}
                   letterSpacing={1.5} fill={ink} opacity={0.45 + 0.55 * k}>{n.label}</text>
               </g>
@@ -177,8 +187,8 @@ export const NineSeat: React.FC<{
             );
           })}
         </svg>
-        <div style={{ position: "absolute", right: 150, bottom: 128, fontFamily: fonts.body, fontSize: 20, color: ink, opacity: 0.7 }}>
-          Diagram · not the real seating plan
+        <div style={{ position: "absolute", right: 140, bottom: 122, width: 300, textAlign: "right", lineHeight: 1.3, fontFamily: fonts.body, fontSize: 19, color: ink, opacity: 0.75 }}>
+          {flags ? "Diagram, not the real seating plan. Flags of the nine delegations, 1954, drawn for illustration" : "Diagram · not the real seating plan"}
         </div>
       </AbsoluteFill>
     </AbsoluteFill>
