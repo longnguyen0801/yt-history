@@ -65,3 +65,30 @@ Rechecked and still passing: no NORTH/SOUTH VIETNAM labels; East Sea / Hoàng Sa
 5. airstripSap trench walls and an action for the man in the trench (r1 #17).
 6. Siege maps: VM area overlay and Vietnamese names on the pins (r1 #21); vmColumn clones (r1 #23).
 7. Geneva raster switch blur frames (r1 #2).
+
+---
+
+## Round 3 (render `b03p1-standard-r3-final.mp4`, 4/12/2026)
+
+Scope: only the shots changed since r2, plus a 1 fps whole-video diff against r2 to catch regressions.
+Method: consecutive-frame runs (himLamNight 134.5–139.3 every 3rd frame, A1 162.3–174.8 every 5th frame), full-res stills, median luma on a 64×36 grey proxy.
+
+| r2 row | Shot | Status | Note |
+|---|---|---|---|
+| N1 BLOCKER | himLamNight strongpoint 136.3–137.7 | **fixed** | The burst is now behind the parapet, clear of every defender; soft smoke and a few faint sparks; no faceted debris, no tracer bricks |
+| N2 | himLamNight aim | **fixed** | All three defenders hold their rifles level over the parapet toward the slope; muzzle flashes point forward, not at the sky |
+| N3 | himLamNight luma | **fixed** | Median ~75, min 60 (night target 75–90). The slope is still sand-cream, NICE |
+| r1 #4 / N4 | a1Far / a1Column | **fixed** | Flare back in a1Far and it lights the hill crest; column continuous, no bead spray; dark night ground lit only near the flash (a1Column median ~84). a1Far's lower quarter is still an empty flat band, NICE |
+| r1 #9 / N5 | bunkerMay7 | **partly fixed** | Sandbags now read as real grey-brown bags (error #33 OK); light dust drifting. Still an empty French dugout under the Paris/Eisenhower line (A9): picture loosely tied to the line. FIX (low), not a blocker |
+| r1 #17 | airstripSap | **fixed** | Muddy trench floor with puddles, two men working in it, one prying the PSP plate; rain clear of the lens |
+| r1 #15 | crewFace | **fixed** | Eyes open and squinting, hands over the ears; reads well |
+| r1 #14 | gunSide | **fixed** | The crewman stands by the ammo box, face visible, hands at the ears as the gun fires |
+| r1 #26 | Navarre lower label 80–84 | **fixed** | The "no open-licence photo" sub-line is gone |
+| r1 #27 | mapMay8 DBP label | **fixed** | "Điện Biên Phủ" fully inside the frame |
+
+Whole-video scan (r3 vs r2, 1 fps, mean grey difference > 3): only 16, 135–137, 158–161, 166–169, 187–197 s change, i.e. the shots listed above. Also 155 s (eastAssault): the bursts are softer and still far from the men (shared effect change), not a regression. No luma dips in the per-frame scan; no new red, label or text issues seen.
+
+**Remaining BLOCKERs: none.**
+Open FIX items (not blocking): bunkerMay7 picture vs the Paris line; siege maps lack a shaded Việt Minh area and Vietnamese pin names (r1 #21); clone soldiers in vmColumn (r1 #23); Geneva raster-switch blur frames (r1 #2).
+
+**Verdict: can go to the owner** (send the 720p preview), noting the open FIX items above.
