@@ -436,7 +436,7 @@ export const ForestRoadSet: React.FC<{
     const n = (k: number) => Math.round(k * ar * density * q.trees);
     return {
       // canopy: the big broadleaf trees close in over the track (top-down view)
-      trees: scatter(n(canopy ? 900 : 380), A, h, ok(canopy ? 2.8 : 6.5), 1, 0.75, 1.25),
+      trees: scatter(n(canopy ? 900 : 380), A, h, ok(canopy ? 2.6 : 6.5), 1, 0.75, 1.25),
       bamboo: scatter(n(110), A, h, (x, z) => ok(4.5)(x, z) && clear.every(([cx, cz]) => Math.hypot(x - cx, z - cz) > bambooAway), 3, 0.7, 1.1),
       banana: scatter(n(80), A, h, ok(4), 4, 0.7, 1.1),
       bush: scatter(n(700), A, h, ok(2.6), 5, 0.8, 1.8),
@@ -623,16 +623,24 @@ export const HaulRig: React.FC<{ h: (x: number, z: number) => number; t: number;
       </group>
       {[-0.75, 0.75].map((side, k) => {
         const men = Array.from({ length: pullers }).map((_, i) => {
-          const z = gz - 2.4 - i * gap, x = side * (0.9 + (i / pullers) * 0.7);
+          const z = gz - 3.7 - i * gap, x = side * (0.75 + (i / pullers) * 0.55);
           return { x, z, y: h(x, z), i };
         });
         const ys = (m: { x: number; z: number }) => h(m.x, m.z);
-        const nodes: (V3 | (() => THREE.Vector3 | null))[] = [[side * 0.45, gy + 0.55, gz - 1.1]];
+        // rope made fast at the trail end (lunette, ~3 m ahead of the axle), running forward, rising to each man's right
+        // shoulder, down through his stacked fists, and on to the next man; it never touches the ground (QA r1 #1)
+        const nodes: (V3 | (() => THREE.Vector3 | null))[] = [[side * 0.2, h(0, gz - 3.0) + 0.5, gz - 3.0]];
         men.forEach((m, i) => {
           nodes.push(() => shoulderTop(bodies[k * 16 + i].current, "r"), () => fistCentre(bodies[k * 16 + i].current, "r"), () => fistCentre(bodies[k * 16 + i].current, "l"));
         });
-        const last = men[men.length - 1];
-        nodes.push([last.x + 0.02, ys({ x: last.x, z: last.z - 0.7 }) + 0.03, last.z - 0.7], [last.x + 0.12, ys({ x: last.x + 0.12, z: last.z - 2.4 }) + 0.03, last.z - 2.4]);
+
+        // the lead man's short free end hangs ~25 cm below his lower fist (no rope trailing on the ground ahead)
+        const li = k * 16 + men.length - 1;
+        nodes.push(() => {
+          const f = fistCentre(bodies[li].current, "l");
+          return f ? f.add(new THREE.Vector3(0.01, -0.26, -0.04)) : null;
+        });
+        void ys;
         return (
           <group key={k}>
             <LiveRope nodes={nodes} r={0.017} />

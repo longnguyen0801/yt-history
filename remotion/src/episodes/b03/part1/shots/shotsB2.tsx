@@ -15,7 +15,9 @@ import { useQuality } from "../../../../components/battle3d/quality";
 import { fbm, skyTex, smooth } from "../../../../components/battle3d/tex";
 import { lookClose } from "../../../b01/demo/DbpDemo";
 import { TEX, M } from "../../../b01/demo/sets3d";
-import { useRoadWorld, ForestRoadSet, Walkers, BikeFile, HaulRig, ThinWisp, CrownTrees, PorterBikeRigDown, BIKE_DBG, scatter, LEAF, PAVN_WARM, Pt , StableSplat } from "./setsB";
+import { gripPose } from "./setsB";
+import { Trooper, gaitTime } from "../../../../components/battle3d/troops";
+import { useRoadWorld, ForestRoadSet, Walkers, BikeFile, HaulRig, CrownTrees, PorterBikeRigDown, BIKE_DBG, scatter, LEAF, PAVN_WARM, Pt , StableSplat } from "./setsB";
 
 const useT = () => useCurrentFrame() / 30;
 const add = (a: V3, b: V3): V3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
@@ -168,7 +170,7 @@ const look29 = (): Look =>
     hemi: { sky: "#E4E2D4", ground: "#3F4C3A", intensity: 1.15 },
     godRays: 0,
     bloom: 0.12,
-    exposure: 3.4,
+    exposure: 3.3,
     focus: 24,
     aperture: 0.06,
     inkFade: [20, 200],
@@ -181,7 +183,7 @@ export const ShotTrackTopDown: React.FC<{ dur: number }> = ({ dur }) => {
   const s0 = w.path.len * 0.42;
   const mid = (t: number) => w.path.at(s0 + t * sp - 4.5).pos;
   const A = mid(0), B = mid(d);
-  const cam: CamKeys = { from: [A[0] + 0.3, A[1] + 25, A[2]], to: [B[0] + 0.3, B[1] + 25, B[2]], lookFrom: [A[0] + 0.4, A[1], A[2] + 0.3], lookTo: [B[0] + 0.4, B[1], B[2] + 0.3], fov: 17, sway: 0.1, ease: "linear", focus: 25, aperture: 0.05 };
+  const cam: CamKeys = { from: [A[0] + 0.3, A[1] + 34, A[2]], to: [B[0] + 0.3, B[1] + 34, B[2]], lookFrom: [A[0] + 0.4, A[1], A[2] + 0.3], lookTo: [B[0] + 0.4, B[1], B[2] + 0.3], fov: 12.5, sway: 0.1, ease: "linear", focus: 34, aperture: 0.05 };
   return (
     <AbsoluteFill>
       <Stage look={look29()} cam={cam} dur={dur}>
@@ -197,7 +199,7 @@ const Set29: React.FC<{ s0: number; sp: number }> = ({ s0, sp }) => {
   // a closed upper canopy (overlapping dark crowns 6–9 m up) leaving only a narrow gap over the track
   // dense band of broadleaf trees hugging the track, crowns overlapping over its edges: only a narrow gap stays open
   const band = useMemo(
-    () => scatter(Math.round(1400 * (q.name === "high" ? 1 : 0.8)), [-25, -100, 25, 110], w.h, (x, z) => { const d = w.dist(x, z).d; return d > 3.4 && d < 11; }, 31, 0.85, 1.15),
+    () => scatter(Math.round(1400 * (q.name === "high" ? 1 : 0.8)), [-25, -100, 25, 110], w.h, (x, z) => { const d = w.dist(x, z).d; return d > 2.5 && d < 11; }, 31, 0.85, 1.15),
     [w, q.name],
   );
   return (
@@ -287,11 +289,11 @@ const HillSet: React.FC<{ size: [number, number]; center: [number, number]; segs
     () => (x: number, z: number) => {
       const fresh = smooth(-0.4, 0.4, x) * (1 - smooth(4.4, 5.0, x)); // widened half of the shelf + the cut bank
       const spoil = smooth(-7.0, -6.4, x) * (1 - smooth(-3.2, -2.8, x)); // spoil pushed down the slope
-      const old = smooth(-3.0, -2.6, x) * (1 - smooth(-0.4, 0.2, x)); // the old compacted track
+      const old = smooth(-2.9, -2.6, x) * (1 - smooth(-1.1, -0.8, x)); // the old narrow compacted track (~1.6 m), next to the new cut
       const n = fbm(x * 0.3, z * 0.3, 4);
       const grass = new THREE.Color().setHSL(0.2, 0.25, 0.25 + fbm(x * 0.05, z * 0.05, 2) * 0.1);
       const earth = new THREE.Color().setHSL(0.085, 0.42, 0.42 + n * 0.08); // fresh ochre
-      const track = new THREE.Color().setHSL(0.08, 0.2, 0.3 + n * 0.05); // compacted old track
+      const track = new THREE.Color().setHSL(0.07, 0.18, 0.2 + n * 0.04); // compacted old track
       return grass.lerp(earth, Math.min(1, fresh + spoil)).lerp(track, old);
     },
     [],
@@ -343,7 +345,7 @@ const look30 = (): Look =>
     hemi: { sky: "#E4E6E0", ground: "#4D5A66", intensity: 0.7 },
     godRays: 0,
     bloom: 0.12,
-    exposure: 1.0,
+    exposure: 1.12,
     focus: 7,
     aperture: 0.25,
     inkFade: [15, 200],
@@ -359,6 +361,41 @@ export const ShotRoadWiden: React.FC<{ dur: number }> = ({ dur }) => {
         <Set30 />
       </Stage>
     </AbsoluteFill>
+  );
+};
+const LOG = { z0: 6.4, len: 3.6, r: 0.19 };
+const logX = (t: number) => -1.85 - 0.26 * t; // rolled towards the spoil edge (x −3)
+const LogPushers: React.FC<{ t: number }> = ({ t }) => {
+  const x = logX(t);
+  const zc = LOG.z0 - LOG.len / 2;
+  const y = hillH(x, zc) + LOG.r;
+  const refs = useMemo(() => [0, 1, 2, 3].map(() => React.createRef<THREE.Object3D>()), []);
+  const poses = useMemo(
+    () => [0, 1].map((k) => gripPose({ l: refs[k * 2], r: refs[k * 2 + 1] }, 1, { l: [-0.15, -0.55, 1], r: [0.15, -0.55, 1] })),
+    [refs],
+  );
+  const men = [LOG.z0 - 0.8, LOG.z0 - 2.8];
+  return (
+    <group>
+      <mesh position={[x, y, zc]} rotation={[Math.PI / 2, t * 0.26 / LOG.r, 0]} castShadow receiveShadow>
+        <cylinderGeometry args={[LOG.r, LOG.r * 1.08, LOG.len, 12]} />
+        <meshStandardMaterial color="#5A4630" roughness={0.95} />
+      </mesh>
+      {[LOG.z0, LOG.z0 - LOG.len].map((z, i) => (
+        <mesh key={i} position={[x, y, z + (i ? -0.002 : 0.002)]} rotation={[0, i ? Math.PI : 0, 0]}>
+          <circleGeometry args={[LOG.r * (i ? 1.08 : 1), 14]} />
+          <meshStandardMaterial color="#C2A272" roughness={0.9} />
+        </mesh>
+      ))}
+      {men.map((mz, k) => (
+        <group key={k}>
+          {/* hands on the near (uphill) top of the trunk, ~0.5 m apart */}
+          <object3D ref={refs[k * 2]} position={[x + LOG.r * 0.55, y + LOG.r * 0.8, mz - 0.25]} />
+          <object3D ref={refs[k * 2 + 1]} position={[x + LOG.r * 0.55, y + LOG.r * 0.8, mz + 0.25]} />
+          <Trooper side="pavn" pos={[x + 0.62, hillH(x + 0.62, mz), mz]} rotY={-Math.PI / 2} clip="Push_Loop" clipB="Crouch_Idle_Loop" blend={0.75} t={gaitTime("Push_Loop", t * 0.26) + k * 0.4} seed={50 + k} lean={0.62} kit={false} customPose={poses[k]} dressOpts={PAVN_WARM} />
+        </group>
+      ))}
+    </group>
   );
 };
 const FG_STUMPS: [number, number, number, number][] = [[-3.7, 8.6, 0.2, 0.42], [-4.6, 5.4, 0.16, 0.3], [-3.5, 1.5, 0.22, 0.36], [5.7, 6.5, 0.24, 0.5], [6.1, 0.5, 0.18, 0.4]];
@@ -382,8 +419,11 @@ const Set30: React.FC = () => {
           <meshStandardMaterial color="#C2A272" roughness={0.9} />
         </mesh>
       ))}
-      <Walkers w={w} t={t} n={5} s0={sLead} gap={1.7} speed={1.1} dirn={1} side="pavn" seed={11} />
-      <Walkers w={w} t={t} n={4} s0={sLead - 5 * 1.7 - 2.5} gap={2.0} speed={1.1} dirn={1} side="porter" seed={13} lane={0.4} />
+      {/* two men dragging/rolling a felled trunk off the new shelf by hand (no tools), hands on the log (R1) */}
+      <LogPushers t={t} />
+      {/* the column walks AWAY up the widened shelf, on the bank side (QA r1 #11: not another "column towards the lens") */}
+      <Walkers w={w} t={t} n={4} s0={sLead - 2} gap={1.8} speed={1.05} dirn={-1} side="pavn" seed={11} lane={-1.9} />
+      <Walkers w={w} t={t} n={3} s0={sLead - 2 - 4 * 1.8 - 2.2} gap={2.0} speed={1.05} dirn={-1} side="porter" seed={13} lane={-2.2} />
     </HillSet>
   );
 };
@@ -473,7 +513,7 @@ const look32 = (): Look =>
     hemi: { sky: "#E4E4DC", ground: "#4D5A66", intensity: 0.68 },
     godRays: 0,
     bloom: 0.14,
-    exposure: 0.42,
+    exposure: 1.45,
     focus: 3.6,
     aperture: 0.35,
     inkFade: [10, 160],
@@ -483,18 +523,20 @@ export const ShotHaulCrest: React.FC<{ dur: number }> = ({ dur }) => {
   const n = Math.max(4, Math.round(6 * q.crowd));
   const d = dur / 30;
   const sp = 0.33;
-  const z0 = -8.6 + 2.4 + (n - 1) * 1.35 + 1.6 * sp; // the lead man reaches the brow (~z −8.6) mid-shot
-  const lead = (t: number) => z0 - t * sp - 2.4 - (n - 1) * 1.35;
+  const z0 = -8.6 + 3.7 + (n - 1) * 1.35 + 1.6 * sp; // the lead man reaches the brow (~z −8.6) mid-shot
+  const lead = (t: number) => z0 - t * sp - 3.7 - (n - 1) * 1.35;
   const cz = lead(0) - 3.4;
   const cam: CamKeys = {
-    from: [0.55, h32(0.55, cz) + 0.5, cz],
-    to: [0.5, h32(0.5, cz + 0.3) + 0.48, cz + 0.3],
-    lookFrom: [0.35, h32(0.4, lead(0)) + 1.15, lead(0) + 1.5],
-    lookTo: [0.3, h32(0.4, lead(d)) + 1.0, lead(d) + 2.2],
-    fov: 48,
+    // (QA r1 #1) a little higher (still below the lead faces) and 2 m off the line, so the rope runs back down the line
+    // to the gun, which stays in frame behind the team
+    from: [3.3, h32(3.3, cz + 1.0) + 1.9, cz + 1.0],
+    to: [3.2, h32(3.2, cz + 1.3) + 1.85, cz + 1.3],
+    lookFrom: [0.0, h32(0.0, lead(0) + 5.0) + 0.9, lead(0) + 5.0],
+    lookTo: [0.0, h32(0.0, lead(d) + 5.3) + 0.9, lead(d) + 5.3],
+    fov: 50,
     sway: 0.3,
-    focus: 3.5,
-    aperture: 0.35,
+    focus: 4.5,
+    aperture: 0.22,
   };
   return (
     <AbsoluteFill>
@@ -529,7 +571,7 @@ const Set32: React.FC<{ z0: number; sp: number; n: number }> = ({ z0, sp, n }) =
       <InstancedGlb tint="#B4BCA0" file={M("bamboo")} points={veg.bamboo} />
       <InstancedGlb file={M("bush")} points={veg.bush} tint="#9FAF8A" />
       <InstancedGlb file={M("grass_tuft")} points={veg.grass} tint="#B8B590" />
-      <HaulRig h={h32} t={t} z0={z0} speed={sp} pullers={n} seed={40} lean={0.48} dressOpts={PAVN_WARM} />
+      <HaulRig h={h32} t={t} z0={z0} speed={sp} pullers={n} seed={40} lean={0.48} dressOpts={PAVN_WARM} hiGun />
     </group>
   );
 };
@@ -561,22 +603,31 @@ const R47: [number, number][] = Array.from({ length: 13 }, (_, i) => {
 const look47 = (): Look =>
   lookClose({
     sky: skyTex("#6A7E9C", "#E7B58E", "#FBE0B4"),
-    fogDensity: 0.0009,
-    fog: "#E9C7A2",
+    fogDensity: 0.0042,
+    fog: "#E7C39C",
     far: 8000,
     near: 2,
     sun: { pos: [900, 70, -60], color: "#FFC48A", intensity: 2.6, shadow: 300, target: [220, 30, 0] },
     hemi: { sky: "#D8C4BA", ground: "#3E4858", intensity: 0.8 },
     godRays: 0,
     bloom: 0.2,
-    exposure: 0.85,
+    exposure: 1.15,
     focus: 225,
     aperture: 0.03,
     inkFade: [150, 1500],
   });
+// (QA r1 #7) closer and narrower: ~65 m from the road, 5.5° lens, the column fills the frame width as silhouettes against
+// the misty, sun-washed slope; no sun disc; smoke thin and grey-blue, bent by the wind.
+const CAM47: V3 = [146, 0, 19];
 export const ShotDawnColumn: React.FC<{ dur: number }> = ({ dur }) => {
-  const C: V3 = [0, dawnH(0, 30) + 4, 30];
-  const cam: CamKeys = { from: C, to: [C[0], C[1] + 0.3, C[2] - 3], lookFrom: [230, 38, -10], lookTo: [230, 38, -16], fov: 9, sway: 0.06, focus: 225, aperture: 0.03 };
+  const w = useRoadWorld(R47, dawnH, 1.8);
+  const roadAt = (z: number): V3 => {
+    const p = w.path.at(Math.max(0, Math.min(w.path.len, z + 180 + 6)));
+    return [p.pos[0], p.pos[1], p.pos[2]];
+  };
+  const L0 = roadAt(19), L1 = roadAt(15.5);
+  const cy = L0[1] + 3.2;
+  const cam: CamKeys = { from: [CAM47[0], cy, CAM47[2]], to: [CAM47[0], cy - 0.1, CAM47[2] - 3], lookFrom: [L0[0], L0[1] + 1.1, L0[2]], lookTo: [L1[0], L1[1] + 1.1, L1[2]], fov: 8, sway: 0.05, focus: 66, aperture: 0.06 };
   return (
     <AbsoluteFill>
       <Stage look={look47()} cam={cam} dur={dur}>
@@ -597,7 +648,7 @@ const Set47: React.FC = () => {
       const n = fbm(x * 0.01, z * 0.01, 3), m = fbm(x * 0.05, z * 0.05, 4);
       const c = new THREE.Color().setHSL(0.24 - 0.06 * n, 0.32 + 0.1 * m, 0.17 + 0.07 * m + 0.03 * smooth(0.2, 0.6, slope));
       const road = 1 - smooth(1.6, 3.2, w.dist(x, z).d);
-      if (x > 150 && x < 290) c.lerp(new THREE.Color("#8B6E4C"), road);
+      if (x > 150 && x < 290) c.lerp(new THREE.Color("#A88A62"), road);
       return c.lerp(new THREE.Color("#7A7A52"), 0.25 * smooth(0.55, 0.9, n)) ; // grass clearings
     },
     [w],
@@ -627,17 +678,13 @@ const Set47: React.FC = () => {
       <Walkers w={w} t={t} n={9} s0={s0 + nb * 5.4 + 3} gap={1.7} speed={0.95} dirn={-1} side="pavn" seed={17} lane={0.6} dressOpts={PAVN_WARM} />
       {/* backlit valley mist between the ridges */}
       <Mist y={8} size={3000} opacity={0.34} rep={5} center={[700, 0]} color="#FBE7CC" />
+      {/* dawn mist lying in the side valley just below the road (seen in the lower part of the long-lens frame) */}
+      <Mist y={17} size={400} opacity={0.6} rep={4} center={[180, 0]} color="#F6E2C8" />
+      <Mist y={19.5} size={400} opacity={0.4} rep={3} center={[180, 0]} speed={0.001} color="#F6E2C8" />
       <Mist y={15} size={3000} opacity={0.22} rep={4} center={[700, 0]} speed={0.0009} color="#FBE7CC" />
       <Mist y={45} size={2400} opacity={0.26} rep={3} center={[1700, 0]} color="#FBE7CC" />
       <Mist y={70} size={2400} opacity={0.18} rep={3} center={[1900, 0]} speed={0.0008} color="#FBE7CC" />
-      {/* two threads of cooking smoke on the slope beyond the road (ambient; no fire shown) */}
-      <ThinWisp at={[262, dawnH(262, -30) + 1, -30]} t={t} height={24} width={7} seed={2} alpha={0.08} col="#D9CCBC" wind={[3, 0, -4]} />
-      <ThinWisp at={[275, dawnH(275, 12) + 1, 12]} t={t} height={26} width={7.5} seed={5} alpha={0.07} col="#D9CCBC" wind={[3, 0, -4]} />
-      {/* the sun disc just above the far ridge (bloom carries the glow) */}
-      <mesh position={[5400, 470, -300]}>
-        <sphereGeometry args={[46, 24, 12]} />
-        <meshBasicMaterial color={new THREE.Color("#FFE2B0").multiplyScalar(2.2)} toneMapped={false} fog={false} />
-      </mesh>
+      {/* cooking smoke: OFF (R9: no source row; it also read as a smudge at this lens, QA r1 #7) */}
     </group>
   );
 };
