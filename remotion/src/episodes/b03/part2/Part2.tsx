@@ -78,7 +78,7 @@ const SHOTS: Shot[] = [
   { id: "S11", a: 56.7, b: 60.4, design: "3d:RoomB", r: (d) => <S3D.RoomB dur={d} /> },
   { id: "S12", a: 60.4, b: 66.0, design: "3d:RoomH", r: (d) => (<><S3D.RoomH dur={d} /><NameTag name="Pathet Lao · Khmer Issarak" role="the movements the DRV asked to invite" at={0.9} until={4.6} /></>) },
   { id: "S13", a: 66.0, b: 74.5, design: "foragainst", r: (d) => <ForAgainst dur={d} plate={<S3D.RoomA2 dur={d} label={false} />} aAt={0.3} bAt={3.3} /> },
-  { id: "S14", a: 74.5, b: 76.8, design: "3d:RoomC", r: (d) => (<><S3D.RoomC dur={d} /><TypeStrip text="19:40" at={0.4} until={1.95} y={120} /></>) },
+  { id: "S14", a: 74.5, b: 76.8, design: "3d:RoomC", r: (d) => (<><AbsoluteFill style={{ filter: "brightness(0.8) saturate(0.85)" }}><S3D.RoomC dur={d} /></AbsoluteFill><TypeStrip text="19:40" at={0.2} until={1.95} big y={420} /></>) },
   { id: "S15", a: 76.8, b: 84.0, design: "offers", r: (d) => (
     <OfferCards dur={d} plate={<PhotoPlate src={IMG.jardin} />} typeAt={0.2} cam={[{ t: 0, focus: "wide" }, { t: 3.2, focus: "wide" }, { t: 4.4, focus: 0 }]}
       cards={withTimes(OFFERS, [{ litAt: 0.2, phraseAt: 4.1 }, { litAt: 99 }, { litAt: 99 }]).map((c, i) => (i === 0 ? c : { ...c, phrase: undefined, big: undefined }))} />

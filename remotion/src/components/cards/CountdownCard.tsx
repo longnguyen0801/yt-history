@@ -52,7 +52,7 @@ export const CountdownCard: React.FC<{
   const label = (i: number) => (i < 30 ? [i + 1, "JUNE"] : [i - 29, "JULY"]) as [number, string];
   return (
     <AbsoluteFill style={{ background: palette.night }}>
-      {plate ? <AbsoluteFill style={plateBlur ? { filter: "blur(14px) brightness(0.8)", transform: "scale(1.06)" } : {}}>{plate}</AbsoluteFill> : null}
+      {plate ? <AbsoluteFill style={plateBlur ? { filter: `blur(14px) brightness(${variant === "cream" ? 0.8 : 1.3})`, transform: "scale(1.06)" } : {}}>{plate}</AbsoluteFill> : null}
       <AbsoluteFill style={{ opacity: appear, transform: `scale(${push})` }}>
         <div style={{ position: "absolute", left: 140, right: 140, top: 300, height: 480, background: sheet, borderRadius: 6, boxShadow: "0 20px 60px rgba(0,0,0,0.45)" }} />
         <svg width={1920} height={1080} style={{ position: "absolute" }}>

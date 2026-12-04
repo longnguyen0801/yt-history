@@ -265,7 +265,7 @@ export const ThreeAccounts: React.FC<{
   const dark = view.mode === "wide";
   return (
     <AbsoluteFill style={{ background: "#111" }}>
-      <Plate dim={0.7}>{plate}</Plate>
+      <Plate dim={1.0}>{plate}</Plate>
       <AbsoluteFill style={{ opacity: appear, transform: tr }}>
         {ACCOUNT_LABELS.map((l, i) => {
           const k = interpolate(s, [litAt[i], litAt[i] + 0.5], [0, 1], CL);
@@ -325,7 +325,7 @@ export const NameStack: React.FC<{
   const appear = interpolate(frame, [0, 12], [0, 1], CL) * interpolate(frame, [dur - 8, dur], [1, 0], CL);
   return (
     <AbsoluteFill style={{ background: "#111" }}>
-      <Plate dim={0.78}>{plate}</Plate>
+      <Plate dim={1.05}>{plate}</Plate>
       <AbsoluteFill style={{ opacity: appear, justifyContent: "center", alignItems: "center" }}>
         <div style={{ background: "rgba(20,17,15,0.72)", border: `2px solid rgba(201,164,92,0.6)`, padding: "50px 80px", minWidth: 980, borderRadius: 6 }}>
           <div style={{ fontFamily: fonts.typewriter, fontSize: 44, letterSpacing: 6, color: palette.gold, opacity: vis(s, headAt), marginBottom: 26 }}>{head}</div>
@@ -347,8 +347,8 @@ export const DateCard: React.FC<{ dur: number; plate: React.ReactNode; big: stri
   const appear = interpolate(frame, [0, 12], [0, 1], CL) * interpolate(frame, [dur - 8, dur], [1, 0], CL);
   return (
     <AbsoluteFill style={{ background: "#111" }}>
-      <Plate dim={0.75}>{plate}</Plate>
-      <AbsoluteFill style={{ opacity: appear, background: "rgba(20,17,15,0.6)" }}>
+      <Plate dim={1.0}>{plate}</Plate>
+      <AbsoluteFill style={{ opacity: appear, background: "rgba(20,17,15,0.32)" }}>
         <TypeStrip text={big} at={bigAt} until={dur / 30} big y={380} />
         {sub ? <TypeStrip text={sub} at={subAt} until={dur / 30} y={600} /> : null}
       </AbsoluteFill>
