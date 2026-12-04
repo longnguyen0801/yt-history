@@ -21,7 +21,12 @@ const CL = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
 // ------------------------------------------------------------------------------------------------ photos
 /** Photos approved + downloaded (public/battle3d/photos/b03p3/…). Empty until the owner approves the list in assets-p3.csv. */
 export const PHOTO_OK: Record<string, boolean> = {
-  // owner approved 4/12/2026 (via coordinator): download pending the owner's confirmation in this session
+  // owner approved 4/12/2026, downloaded 4/12 18:07 (public/battle3d/photos/b03p3/LICENSES.json); rows in assets-p3.csv
+  "eth_genf_cornavin_prieure_1954-05-02_016187.jpg": true,
+  "eth_genf_1954-09-03_017792.jpg": true,
+  "accord_geneve_1954_p1_courneuve.jpg": true,
+  "usn_algol_rfs_l9011_1954-12.jpg": true,
+  "benhai_river_hien_luong_2007.jpg": true,
 };
 const PHOTO = (f: string) => `battle3d/photos/b03p3/${f}`;
 const Pending: React.FC<P & { what: string; children?: React.ReactNode }> = ({ dur, what, children }) => (
@@ -154,24 +159,27 @@ const DmzDiagram: React.FC<P> = ({ dur }) => {
 const AgreementPage: React.FC<P> = ({ dur }) => {
   const f = useCurrentFrame();
   if (!PHOTO_OK["accord_geneve_1954_p1_courneuve.jpg"]) return <Pending dur={dur} what="I1 page 1 of the French original (Baronnet, CC BY-SA 4.0): highlight “trois cents (300) jours”" />;
-  // crop: the page only (the second map in the top-right corner cropped out); push from Art. 1 down to Art. 2; highlight at 3.7 s
+  // image 3840×2880 (4:3); "camera" = image point (fx, fy) at the frame centre, image width = 1920·sc px. Start on Art. 1, glide
+  // down to Art. 2; the map in the photo's top-right corner (x > 0.78, y < 0.17) is always outside the frame.
   const k = interpolate(f, [0, dur], [0, 1], { ...CL, easing: Easing.inOut(Easing.sin) });
+  const fx = 0.7 + 0.02 * k, fy = 0.52 + 0.17 * k, sc = 2.25 + 0.35 * k;
+  const W = 1920 * sc, H = W * 0.75;
   const hk = ease(f, 3.6 * 30, 4.3 * 30);
+  // "trois cents (300) jours" measured on the photo: x 0.721–0.812, y ≈ 0.701
+  const box = { x0: 0.7265, x1: 0.8135, y: 0.701, h: 0.016 };
   return (
-    <AbsoluteFill style={{ background: "#14110F" }}>
-      <AbsoluteFill style={{ transform: `scale(${1.55 + 0.1 * k}) translateY(${-6 * k}%)`, transformOrigin: "38% 58%" }}>
-        <Img src={staticFile(PHOTO("accord_geneve_1954_p1_courneuve.jpg"))} style={{ width: "100%", height: "100%", objectFit: "cover", filter: "saturate(0.35) contrast(1.05)" }} />
-        {/* highlight box: position set after viewing the photo (HL_BOX) */}
-        <div style={{ position: "absolute", ...HL_BOX, background: palette.red, opacity: 0.28 * hk, mixBlendMode: "multiply" }} />
-        <div style={{ position: "absolute", left: HL_BOX.left, top: `calc(${HL_BOX.top} + ${HL_BOX.height})`, width: HL_BOX.width, height: 4, background: palette.red, transform: `scaleX(${hk})`, transformOrigin: "left" }} />
-      </AbsoluteFill>
+    <AbsoluteFill style={{ background: "#14110F", overflow: "hidden" }}>
+      <div style={{ position: "absolute", width: W, height: H, left: 960 - fx * W, top: 540 - fy * H }}>
+        <Img src={staticFile(PHOTO("accord_geneve_1954_p1_courneuve.jpg"))} style={{ width: "100%", height: "100%", filter: "saturate(0.3) contrast(1.06) brightness(1.02)" }} />
+        <div style={{ position: "absolute", left: box.x0 * W, top: (box.y - box.h / 2) * H, width: (box.x1 - box.x0) * W, height: box.h * H, background: palette.red, opacity: 0.26 * hk, mixBlendMode: "multiply" }} />
+        <div style={{ position: "absolute", left: box.x0 * W, top: (box.y + box.h / 2) * H, width: (box.x1 - box.x0) * W, height: 5, background: palette.red, transform: `scaleX(${hk})`, transformOrigin: "left" }} />
+      </div>
       <div style={{ position: "absolute", left: 44, bottom: 34, opacity: env(f, dur, 6, 4), fontFamily: fonts.body, fontSize: 23, color: palette.paper, background: "rgba(14,12,10,0.75)", padding: "6px 14px" }}>
         Original French text, 20 July 1954 · French Foreign Ministry archives, La Courneuve · photo Marc Baronnet, CC BY-SA 4.0
       </div>
     </AbsoluteFill>
   );
 };
-const HL_BOX = { left: "40%", top: "60%", width: "20%", height: "2.4%" };
 
 // ------------------------------------------------------------------------------------------------ movement maps (P3-26, P3-28)
 /** ship glyph moving along a route (lon/lat polyline) at progress k (0..1) */
@@ -317,7 +325,7 @@ export const P3: Record<string, { C: React.FC<P>; tag?: "terrain" | "scale"; bed
   sigBlocks: {
     C: (p) => (
       <AbsoluteFill>
-        <Photo dur={p.dur} file="eth_genf_cornavin_prieure_1954-05-02_016187.jpg" what="ETH 016187 Geneva aerial, 2 May 1954" caption="Geneva, 2 May 1954 · W. Friedli / ETH-Bibliothek, CC BY-SA 4.0" from={[1.04, 40, 50]} to={[1.16, 55, 45]} />
+        <Photo dur={p.dur} file="eth_genf_cornavin_prieure_1954-05-02_016187.jpg" what="ETH 016187 Geneva aerial, 2 May 1954" caption="Geneva, 2 May 1954 · W. Friedli / ETH-Bibliothek, CC BY-SA 4.0" from={[1.1, 45, 30]} to={[1.22, 52, 22]} />
         <SigBlocks dur={p.dur} />
       </AbsoluteFill>
     ),
@@ -333,7 +341,7 @@ export const P3: Record<string, { C: React.FC<P>; tag?: "terrain" | "scale"; bed
   // P3-11 · 64 · the final line (built)
   finalLine: { C: (p) => <FinalLineWithQuote {...p} /> },
   // P3-14 · 65 · 21 JULY · FINAL SESSION (N37)
-  finalSession: { C: (p) => <PlaceCard {...p} text="21 JULY · FINAL SESSION" at={8}><Photo dur={p.dur} file="eth_genf_1954-09-03_017792.jpg" what="ETH 017792 Geneva aerial, 3 Sep 1954" caption="Geneva, 3 September 1954 · W. Friedli / ETH-Bibliothek, CC BY-SA 4.0" from={[1.05, 50, 45]} to={[1.16, 46, 50]} /></PlaceCard> },
+  finalSession: { C: (p) => <PlaceCard {...p} text="21 JULY · FINAL SESSION" at={8}><Photo dur={p.dur} file="eth_genf_1954-09-03_017792.jpg" what="ETH 017792 Geneva aerial, 3 Sep 1954" caption="Geneva, 3 September 1954 · W. Friedli / ETH-Bibliothek, CC BY-SA 4.0" from={[1.12, 64, 42]} to={[1.22, 58, 46]} /></PlaceCard> },
   // P3-15 · 66 · provisional, not a boundary (N35)
   provisional: { C: (p) => <AbsoluteFill><VnMap dur={p.dur} cam={[{ t: 0, lon: 109.5, lat: 16.6, span: 9 }, { t: p.dur / 30, lon: 106.8, lat: 17.0, span: 6 }]} line /><QuoteLower dur={p.dur} phrase="not … a political or territorial boundary" who="Final Declaration, para. 6" source="21 July 1954 · FRUS 1952–54, vol. XVI, doc. 1038" at={100} /></AbsoluteFill> },
   // P3-16 · 66 · elections July 1956 (N35)
