@@ -9,19 +9,19 @@ import { skyTex } from "../../../../components/battle3d/tex";
 import { InstancedGlb } from "../../../../components/battle3d/dem";
 import { Trooper, turnHead } from "../../../../components/battle3d/troops";
 import { Blast, FlakBurst } from "../../../../components/battle3d/fx";
-import { Flash, SmokeBurst, Sandbags } from "../../../../components/battle3d/kit";
+import { Flash, SmokeBurst } from "../../../../components/battle3d/kit";
 import { SpriteCloud, Particle } from "../../../../components/battle3d/sprites";
 import { rng, fbm as fbmV } from "../../../../components/battle3d/tex";
 import { useDbpDem } from "../../../b01/demo/DemValley";
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
 void siteH;
 import { lookClose, lookDem } from "../../../b01/demo/DbpDemo";
-import { BaseSet2, TRENCH_HITS, AmmoBox } from "../../../b01/demo/sets3d2";
+import { TRENCH_HITS, AmmoBox } from "../../../b01/demo/sets3d2";
 import { M } from "../../../b01/demo/sets3d";
 import { VALLEY_CAM } from "../../lines";
 import {
   GunSiteA, GUN_Y, AA_PAD, AA_Y, AA37, aaMuzzle, GearDakota, AirfieldA, ValleyA, useValleyPt, ThinSmokeA, chuteFrom, Parachute,
-  WHEEL_R, WHEEL_DROP, MAIN_X, CrewDef, siteH, sm, GoreChute,
+  WHEEL_R, WHEEL_DROP, MAIN_X, CrewDef, siteH, sm, GoreChute, TrenchSetA, ValleyFloor,
 } from "./setsA";
 
 // ------------------------------------------------------------------------------------------------- helpers
@@ -74,8 +74,8 @@ const lookSite = (o: Partial<Look> = {}): Look =>
 
 // crews (emplacement-local; pit floor y = 0; the gun points +z, breech near z 1.5)
 const CREW_A: CrewDef[] = [
-  { pos: [1.2, 0, 0.55], rotY: -Math.PI / 2, clip: "Crouch_Idle_Loop", seed: 17, ears: true },
-  { pos: [-1.45, 0, 0.6], rotY: Math.PI / 2 - 0.25, clip: "Idle_Loop", seed: 23, ears: true },
+  { pos: [2.5, 0, 2.45], rotY: -Math.PI / 2 - 0.75, clip: "Crouch_Idle_Loop", seed: 17, ears: true },
+  { pos: [-1.55, 0, 1.15], rotY: Math.PI / 2 - 0.25, clip: "Idle_Loop", seed: 23, ears: true },
   { pos: [0.95, 0, -2.3], rotY: 0.3, clip: "Fixing_Kneeling", seed: 31, kneel: 0.2 },
 ];
 const AmmoA: React.FC = () => <AmmoBox pos={[0.95 + Math.sin(0.3) * 0.5, GUN_Y, -2.3 + Math.cos(0.3) * 0.5]} rotY={0.3} open />;
@@ -88,10 +88,10 @@ const shakeAt = (fires: number[], k0: number, tau = 5) => (f: number) => fires.r
 const F1 = [12];
 export const ShotGunBreech: React.FC<{ dur: number }> = ({ dur }) => {
   const y = GUN_Y;
-  const cam: CamKeys = { from: [0.2, y + 1.66, -0.95], to: [0.17, y + 1.62, -0.7], lookFrom: [-0.25, y + 1.0, 12], lookTo: [-0.25, y + 0.95, 12], fov: 58, sway: 0.15, focus: 4.5, aperture: 0.22 };
+  const cam: CamKeys = { from: [2.2, y + 0.95, 0.75], to: [2.1, y + 0.97, 0.95], lookFrom: [-0.4, y + 1.6, 7.0], lookTo: [-0.45, y + 1.57, 7.1], fov: 60, sway: 0.15, focus: 2.4, aperture: 0.1 };
   return (
     <AbsoluteFill>
-      <Stage look={lookSite({ focus: 4.5, aperture: 0.22, exposure: 1.45 })} cam={cam} dur={dur} shake={shakeAt(F1, 0.25)}>
+      <Stage look={lookSite({ focus: 2.4, aperture: 0.1, exposure: 1.25 })} cam={cam} dur={dur} shake={shakeAt(F1, 0.25)}>
         <GunSiteA fires={F1} fires2={[54]} crew={CREW_A} extra={<AmmoA />} />
       </Stage>
     </AbsoluteFill>
@@ -104,8 +104,8 @@ export const ShotGunBreech: React.FC<{ dur: number }> = ({ dur }) => {
 const F3 = [27];
 export const ShotCrewFace: React.FC<{ dur: number }> = ({ dur }) => {
   const y = GUN_Y;
-  const face: V3 = [-1.45, y + 1.58, 0.6];
-  const cam: CamKeys = { from: [-0.25, y + 1.3, 0.95], to: [-0.3, y + 1.31, 0.9], lookFrom: face, lookTo: add(face, [0, -0.02, 0]), fov: 34, sway: 0.12, focus: 1.2, aperture: 0.55 };
+  const face: V3 = [-1.55, y + 1.58, 1.15];
+  const cam: CamKeys = { from: [-0.35, y + 1.3, 1.5], to: [-0.4, y + 1.31, 1.45], lookFrom: face, lookTo: add(face, [0, -0.02, 0]), fov: 34, sway: 0.12, focus: 1.2, aperture: 0.55 };
   return (
     <AbsoluteFill>
       <Stage look={lookSite({ focus: 1.2, aperture: 0.55, exposure: 0.8, fog: "#BFB49D" })} cam={cam} dur={dur} shake={shakeAt(F3, 0.1)}>
@@ -122,7 +122,7 @@ const F7 = [17];
 const SIDE_CAM: V3 = [22, GUN_Y + 1.35, 5.2];
 const L0: V3 = [0, GUN_Y + 1.45, 3.4];
 export const ShotGunSide: React.FC<{ dur: number }> = ({ dur }) => {
-  const cam: CamKeys = { from: SIDE_CAM, to: add(SIDE_CAM, [-0.35, 0.04, -0.2]), lookFrom: L0, lookTo: add(L0, [0, 0, 0.2]), fov: 21, sway: 0.25, focus: 22, aperture: 0.3 };
+  const cam: CamKeys = { from: SIDE_CAM, to: add(SIDE_CAM, [-0.35, 0.04, -0.2]), lookFrom: L0, lookTo: add(L0, [0, 0, 0.2]), fov: 12.5, sway: 0.2, focus: 22, aperture: 0.3 };
   const near = useMemo(() => {
     // two leafy branches in the lower-left corner, ~2.5 m from the lens (their bases are below the frame)
     const f = nrm([L0[0] - SIDE_CAM[0], 0, L0[2] - SIDE_CAM[2]]);
@@ -131,8 +131,8 @@ export const ShotGunSide: React.FC<{ dur: number }> = ({ dur }) => {
   }, []);
   return (
     <AbsoluteFill>
-      <Stage look={lookSite({ focus: 25, aperture: 0.3, exposure: 1.8 })} cam={cam} dur={dur} shake={shakeAt(F7, 0.08)}>
-        <GunSiteA fires={F7} fires2={[3]} crew={CREW_A} extra={<><AmmoA /><InstancedGlb file={M("bush")} points={near} tint="#8FA078" seed={9} /></>} keepOut={[[22, 5.2, 5], [11, 4.4, 6], [16, 4.8, 5], [6, 4, 3]]} />
+      <Stage look={lookSite({ focus: 25, aperture: 0.3, exposure: 1.62, ink: 0.08 })} cam={cam} dur={dur} shake={shakeAt(F7, 0.08)}>
+        <GunSiteA smokeTone={0.75} fires={F7} fires2={[3]} crew={CREW_A} extra={<><AmmoA /><InstancedGlb file={M("bush")} points={near} tint="#8FA078" seed={9} /></>} keepOut={[[22, 5.2, 5], [11, 4.4, 6], [16, 4.8, 5], [6, 4, 3]]} />
       </Stage>
     </AbsoluteFill>
   );
@@ -318,7 +318,7 @@ const RingScene: React.FC = () => {
       const brg = (-60 + (k / 33) * 210 + (r() - 0.5) * 6) * (Math.PI / 180); // from WNW through N and E to SSE
       const rad = 3600 + r() * 1600;
       const lon = RING_C[0] + (Math.sin(brg) * rad) / 103700, lat = RING_C[1] + (Math.cos(brg) * rad) / 110574;
-      const fires = [-6 + r() * 5, -1 + r() * 1.2, 0.4 + r() * 2.4].filter(() => r() < 0.92);
+      const fires = [-6 + r() * 4, -1.5 + r() * 1.2, 0.1 + r() * 1.3, 1.5 + r() * 1.4].filter(() => r() < 0.92);
       out.push({ p: P(lon, lat, 25), fires });
     }
     return out;
@@ -328,21 +328,21 @@ const RingScene: React.FC = () => {
     for (const f of s.fires) {
       const u = t - f;
       if (u < 0) continue;
-      if (u < 0.16) {
-        fire.push({ p: s.p, size: 120, rot: i, alpha: 1 - u / 0.16, variant: i % 4, col: new THREE.Color("#FFE2B0").multiplyScalar(8) });
-        fire.push({ p: [s.p[0], s.p[1] + 10, s.p[2]], size: 300, rot: i + 1, alpha: 0.6 * (1 - u / 0.16), variant: (i + 1) % 4, col: new THREE.Color("#FF9A50").multiplyScalar(3) });
+      if (u < 0.2) {
+        fire.push({ p: s.p, size: 220, rot: i, alpha: 1 - u / 0.2, variant: i % 4, col: new THREE.Color("#FFE2B0").multiplyScalar(8) });
+        fire.push({ p: [s.p[0], s.p[1] + 10, s.p[2]], size: 520, rot: i + 1, alpha: 0.6 * (1 - u / 0.2), variant: (i + 1) % 4, col: new THREE.Color("#FF9A50").multiplyScalar(3) });
       }
       // a soft drifting plume per round: puffs emitted every 0.12 s for ~1.7 s, rising and spreading with the wind (R5)
-      const life = 9;
-      for (let j = 0; j < 14; j++) {
-        const age = u - j * 0.12;
+      const life = 12;
+      for (let j = 0; j < 16; j++) {
+        const age = u - j * 0.45;
         if (age <= 0 || age > life) continue;
         const k = age / life;
         smoke.push({
-          p: [s.p[0] + 7 * age + j * 2, s.p[1] + 150 * Math.sqrt(k) + j * 3, s.p[2] + 2.5 * age],
-          size: 45 + 170 * Math.sqrt(k),
+          p: [s.p[0] + 14 * age, s.p[1] + 420 * Math.sqrt(k), s.p[2] + 4 * age],
+          size: 110 + 420 * Math.sqrt(k),
           rot: i + j,
-          alpha: Math.min(1, age * 4) * 0.13 * (1 - k),
+          alpha: Math.min(1, age * 4) * 0.15 * (1 - k) * (1 - j / 18),
           variant: (i + j) % 4,
           col: new THREE.Color("#B9AF9C"),
         });
@@ -351,6 +351,7 @@ const RingScene: React.FC = () => {
   });
   return (
     <ValleyA trees={40000}>
+      <ValleyFloor />
       <SpriteCloud kind="smoke" items={smoke} max={1600} />
       <SpriteCloud kind="fire" items={fire} max={160} />
     </ValleyA>
@@ -358,7 +359,7 @@ const RingScene: React.FC = () => {
 };
 export const ShotRingFlashes: React.FC<{ dur: number }> = ({ dur }) => {
   const P = useValleyPt();
-  const c = P(102.975, 21.352, 1650);
+  const c = P(102.992, 21.362, 1250);
   const l = P(103.03, 21.4, 260);
   const cam: CamKeys = { from: c, to: add(c, [140, -30, -110]), lookFrom: l, lookTo: add(l, [60, 0, -40]), fov: 46, sway: 0, focus: 6000, aperture: 0 };
   return (
@@ -375,8 +376,6 @@ export const ShotRingFlashes: React.FC<{ dur: number }> = ({ dur }) => {
 // trench to the east and over the north parapet, raking 17:05 sun. Shells burst beyond the parapet at ~0.6 s; the men
 // duck at 0.8 s (TRENCH_HITS), earth trickles off the lips. Prototype trench cams: eye-height along +x from x 38 (main),
 // rain cut from 55.4 looking -x, aimer close-up: none reused (lower, longer lens, other light and moment).
-/** sandbag traverse closing the east end of BaseSet2's trench (its end was open: far land showed as a pale block) */
-const TrenchEnd: React.FC = () => <Sandbags path={[[63.0, -90.6], [63.0, -87.6]]} courses={5} seed={41} color="#C8B88E" />;
 const TrenchBursts: React.FC = () => {
   const t = useCurrentFrame() / 30;
   return (
@@ -397,8 +396,7 @@ export const ShotFrTrenchDuck: React.FC<{ dur: number }> = ({ dur }) => {
         dur={dur}
         shake={(f) => TRENCH_HITS.reduce((k, h) => (f / 30 >= h ? Math.max(k, 0.1 * Math.exp(-(f / 30 - h) * 4)) : k), 0)}
       >
-        <BaseSet2 t0={0} trench />
-        <TrenchEnd />
+        <TrenchSetA t0={0} />
         <TrenchBursts />
       </Stage>
     </AbsoluteFill>
@@ -468,15 +466,15 @@ const lookAir = (o: Partial<Look> = {}): Look =>
   });
 export const ShotDakotaFinal: React.FC<{ dur: number }> = ({ dur }) => {
   const T0 = 17.4;
-  const C: V3 = [-23, 1.7, 148];
+  const C: V3 = [-30, 1.8, 40];
   const lk = (fr: number): V3 => {
     const o = flight(T0 + fr / 30).origin;
-    return [o[0] * 0.6 + C[0] * 0.4, o[1] - 0.6, o[2] - 4];
+    return [o[0] - 1.5, o[1] - 1.2, o[2] - 6];
   };
-  const cam = follow((fr) => add(C, [0.012 * fr, 0, -0.02 * fr]), lk, dur, { fov: 36, focus: 60, aperture: 0.08 }, 6);
+  const cam = follow((fr) => add(C, [0.01 * fr, 0, -0.015 * fr]), lk, dur, { fov: 8, focus: 190, aperture: 0.03 }, 6);
   return (
     <AbsoluteFill>
-      <Stage look={lookAir({ focus: 60, aperture: 0.08, exposure: 0.85, fog: "#A8B0B0", sky: skyTex("#4C7096", "#9FAEB6", "#D9CBB0") })} cam={cam} dur={dur}>
+      <Stage look={lookAir({ focus: 190, aperture: 0.04, exposure: 0.56, fog: "#6E7476", sky: skyTex("#5E676E", "#7F878B", "#959A99"), sun: { pos: mul(SUN_MORNING, 400), color: "#EADCC4", intensity: 1.3, shadow: 60, target: [0, 0, 200] }, hemi: { sky: "#B8C0C4", ground: "#4E5458", intensity: 1.1 } })} cam={cam} dur={dur}>
         <LandingScene t0={T0} />
       </Stage>
     </AbsoluteFill>
@@ -506,7 +504,7 @@ export const ShotWheelPSP: React.FC<{ dur: number }> = ({ dur }) => {
 // Grey April sky (b01-W2) from inside the trench, low near the south wall, looking up over the north parapet: supply chutes
 // coming down beyond the sandbags (T12; BaseSet2's drop, t0 4.5 so the aircraft itself is already out of frame). Two
 // men in the trench look up at them. The prototype `drop` cams ([56,6,82] and the up-face OTS) not used.
-const T10 = -40; // BaseSet2's own aircraft/drop is far off (west, below the parapet); the chutes here are GoreChute
+// (#10 uses TrenchSetA: no BaseSet2 aircraft/drop; the chutes here are GoreChute)
 const TC_DROPS = [
   { x: 70, z: -80, y0: 52, age: 0, c: "#D8CFB6" },
   { x: 86, z: -95, y0: 66, age: 0, c: "#E2DCCB" },
@@ -565,8 +563,7 @@ export const ShotTrenchChutes: React.FC<{ dur: number }> = ({ dur }) => {
         dur={dur}
         shake={(f) => TRENCH_HITS.reduce((k, h) => (f / 30 >= h ? Math.max(k, 0.06 * Math.exp(-(f / 30 - h) * 4)) : k), 0)}
       >
-        <BaseSet2 t0={T10} trench />
-        <TrenchEnd />
+        <TrenchSetA t0={0} />
         <ChuteHaul />
       </Stage>
     </AbsoluteFill>
