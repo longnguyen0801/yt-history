@@ -59,3 +59,18 @@ Branch `claude/b03-part1-ce40b6` (worktree `.claude/worktrees/b03-part1-ce40b6`)
 - The `high` level adds extra figures (crowd 1 vs 0.6), trees and a finer DEM, so framing differs slightly from standard
   at the same frame. Stills at 15/50/85 % of every 3D shot were checked against the approved r3: no new problems.
   The bursts in eastAssault sit where they do in r3, behind the line.
+
+## Credits used in the high render (Part 1 only; checked against the code paths of every shot, 4/12)
+Attribution required:
+- Photo: "Palais des Nations, Geneva, 2 May 1954" (aerial), Werner Friedli, ETH-Bibliothek Zürich, Bildarchiv (LBS_H1-016181), CC BY-SA 4.0,
+  https://commons.wikimedia.org/wiki/File:ETH-BIB-Genf_=_Genève,_Palais_des_Nations,_UNO-LBS_H1-016181.tif (shot #13; caption on screen)
+- 3D model: banana tree, Poly by Google, CC BY 3.0, https://poly.pizza/m/d0WJSiuOz6o (forest-road scenes, #25–#32)
+- Terrain: Copernicus DEM GLO-30 and GLO-90, © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018, provided under COPERNICUS
+  by the European Union and ESA, https://spacedata.copernicus.eu/collections/copernicus-digital-elevation-model (3D valley terrain; map relief)
+- Rivers and strongpoint/route positions: © OpenStreetMap contributors, ODbL 1.0, https://www.openstreetmap.org/copyright (maps)
+- Place coordinates (Điện Biên Phủ, Lai Châu, Tuần Giáo): GeoNames, CC BY 4.0, https://www.geonames.org (maps)
+NOT in Part 1: tent_military (CC BY 3.0; the trench set is a copy without the base tents), the Giáp 2008 photo, the Eisenhower photo.
+No attribution needed (listed for disputes): Natural Earth (relief, coast, borders, places; public domain) · FRUS 1952–1954 vol. XIII d454 and d845, retyped
+(US government, public domain) · Quaternius models and characters (CC0) · Poly Haven textures and HDRIs (CC0) · music "Singularity", The Grey Room /
+Density & Time (YouTube Audio Library, attribution not required) · sound effects self-synthesised · narration ElevenLabs (paid plan).
+Open item: `Stage.tsx` engine code adapted from the "animated-shorts" reference skill, licence still unclear (b01 assets.csv row 3: ask the owner before posting).
