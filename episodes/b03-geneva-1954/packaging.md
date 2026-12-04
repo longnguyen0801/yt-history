@@ -12,3 +12,14 @@ Soát bằng `.claude/skills/yt-package/title.py` và `tools/title_patterns.py -
 - Thumbnail A (ý tưởng): bản đồ Việt Nam kiểu phòng tác chiến, hai nét vĩ tuyến 13 và 18 màu kem, **một** nét đỏ ở gần vĩ tuyến 17 (một thứ đỏ),
   chữ "13 OR 18?"; nền núi lòng chảo 3D mờ. Không mặt người thật (chưa có ảnh mở của các trưởng đoàn). Bản đồ ghi "East Sea", Hoàng Sa, Trường Sa.
 - Không dùng "Vietnam Won…" (Quốc gia Việt Nam cũng là người Việt ở hội nghị) và không dùng "betrayed".
+
+## Bổ sung 4/12/2026 (theo `docs/niche-review-2026-12-04.md`; chủ kênh DUYỆT 4/12/2026)
+A giữ nguyên (đã mở bằng tên trận). Thay B bằng một tiêu đề trận đánh có con số:
+
+| | Tiêu đề | Ký tự | Chữ thumbnail | Điểm cặp |
+|---|---|---|---|---|
+| **A** | Dien Bien Phu 1954: Why Did the Winners Sign for Less? | 54 | 13 OR 18? | 100 |
+| **B (mới)** | Dien Bien Phu: 56 Days of Siege, One Line on a Map | 50 | 13 OR 18? (hoặc WHY STOP HERE?) | 98 |
+| C | From the Valley to the Table: Dien Bien Phu and Geneva 1954 | 59 | 13 OR 18? | 98 |
+
+Loại: "Dien Bien Phu 1954: The Battle That Split Vietnam in Two" (sai nhân quả: Genève chia, không phải trận đánh).

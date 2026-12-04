@@ -36,6 +36,9 @@ the conversation. New entries to this skill are written in English.
 - Narration, sound effects, background music. The owner approves narration before recording (costs credits).
 - Animated map scenes (war-room style): arrows, strongpoints appearing one by one, encirclement, date box, real archival photo cards.
 - Send the owner a 720p preview after every render (`SendUserFile`, status proactive, display render).
+- **Cold open = action** (owner 4/12/2026, b03): every episode opens with 2–3 s cuts of a SOURCED combat action from that episode
+  (artillery opening fire, a paradrop through flak, a launch), no casualties in the first 30 s, with the paradox/question narrated over it
+  within 15 s. Pick a different action from the previous episode's opening (b02 opened on B-52s, b03 on the 13 March artillery).
 
 ## Engine parts (`remotion/src/components/battle3d/`)
 | File | Used for |
@@ -231,6 +234,66 @@ npx remotion still out/bundle TroopLineup out/stills/x.png --frame=10 --gl=angle
 | A32 | Ground "programmer art": one paddy tile repeated every 240 m reads as a square grid at every distance; big contrasting plots read as a quilt → targets.tsx `deltaFloor`: one macro canvas over the whole floor (blocks of narrow strips at their own angles, close dun tones, few flooded/crop plots, canals, roads, village mounds) × fine grain in the shader + 3D villages (bamboo hedge, dense trees, roofs); keep target sets' own ground small (a 1800×900 m dark apron filled half of every wide frame) | from b52/ground fixer (rules-sync INBOX, 2/12) | see lesson |
 | A33 | A glossy (roughness 0.2) water ditch threw a long white specular smear of each bomb flash toward the camera → night water near flashes: matte + weak emissive sky tone (A11 extended) | from b52/ground fixer (rules-sync INBOX, 2/12) | see lesson |
 | A34 | `Villages` default prop `clear = []` would rebuild the instanced set every frame → module-constant default (same rule as useMemo'd builder functions) | from b02 P2 note (rules-sync INBOX, 2/12) | see lesson |
+
+## Render memory leak (b03 Part 3, 4/12/2026)
+- **Inline array/object literals as props feeding `useMemo` deps rebuild geometry every frame** and never dispose it: `<DayDem off={[cx, cz]}>`
+  rebuilt a 2.9 M-vertex DEM patch per frame (~4 s/frame, then "Array buffer allocation failed" after ~9 min even at concurrency 2); same for
+  `PaddyPatch segs={[..]}` and a per-render look object that re-created the water `Reflector`.
+- Gate: module-level constants or `useMemo` for array/object props; memo deps by value (`cx, cz`, not the array); create Reflectors/render targets once
+  and `dispose()` on unmount; before a full render, time a 300-frame segment of the heaviest shot and watch max RSS (should stay flat).
+- Coordination: one full-part render on the machine at a time, `--concurrency=2`.
+
+## Lessons from b03 (episode 4, 4/12/2026), pulled from the part handoffs and QA reports
+- **`high` renders:** render in fresh-process segments of ~1,200 frames (concurrency 2), audio once as WAV, then concat + mux
+  (`remotion/scripts/b03_p1_render_high.sh` on branch `claude/b03-part1-ce40b6`); before that a 300-frame `high` test of the heaviest
+  shot at concurrency 1. `high` adds crowd, trees and finer DEM, so re-check stills at 15/50/85 % of every 3D shot against the approved standard.
+- **Audio master:** see CLAUDE.md (measured gain + oversampled `alimiter`); the plain `alimiter` let true peaks through at `high` (+0.1 dBTP).
+- **Shared war-room map:** a rectangular high-res DEM patch shows as a hard-edged sharper/differently toned block on mid-scale northern maps
+  (Red River delta, Điện Biên): feather the patch edge and match its tone, or frame it out. `warRoomMap.tsx` props `rasters` (extra relief, per-side
+  feather) and `hide` (also filters built-in names) live on `claude/b03-part1-ce40b6` until merged.
+- **Legend = what is visible:** a legend row whose feature is not in frame (red demarcation line in P3 `buu`) is an error; build the legend per shot.
+- **Map props in 3D sets** (table/wall maps) follow R20: archipelagos and East Sea labelled (P2 `genevaRoom` table map 1:24).
+- **Water seen from low angles reads as asphalt or snow** (P3 `icc`, `ic50Quote`): use the `Reflector` water of `river3d.tsx` + glint, or change angle.
+- **Generic people in rooms and on quays** (P2 `sets/delegates.tsx`, P3 `people/folk.tsx`): every row varied (seed, pose, garment); no skin-coloured
+  streaks at collar/shoulder, no saw-tooth shirt hems; keep the seat nearest the lens empty under an on-screen quotation (no half figure under text).
+- **Dark cards:** cards count for R3 too: median luma ≥ 60 (P3 `giapCount` 52).
+- **From the b03 INBOX (`rules-sync-b03.md`, merged 4/12/2026 from the m01 session):**
+  - `warRoomMap.tsx` defaults are 1972: built-in names print "NORTH VIETNAM"/"SOUTH VIETNAM" and `airfields="auto"` draws 1972 airfields. Any map
+    before 1972 passes `airfields={false}` and hides those names (`hide` by text, branch part1); `names={false}` also drops East Sea/Hoàng Sa/Trường Sa,
+    so then draw them yourself whenever in frame (R20). Check every map still for anachronistic labels.
+  - Word timelines: `timeline-*.json` `char_start`/`char_end` are ABSOLUTE part times; never add the segment `start` again; check one cue by ear.
+  - Water/terrain (`part3/river3d.tsx`): a flat sea plane z-fights the 0–1 m coastal plain of a DSM → paint and flatten sea cells inside the DEM mesh;
+    hand-built ribbons need correct winding or `DoubleSide`; no no-depth-test ribbons under Stage; ~5 m fine DEM patch where the camera lands.
+  - Prone figures: chest/belly and elbows on the ground, head slightly raised (a pitched standing pose reads as push-ups); use A_TPose + pose, not
+    the Idle clip; far km-wide terrain `castShadow` off (shadow acne); canvas road masks `flipY = false`.
+  - Faces: no `setEyesShut` (renders as empty sockets at 1080p); reaction faces = eyes open + squint.
+  - Bursts ≥ 15–20 m from every person AND not overlapping anyone on screen from the shot's camera; with people in frame use soft dust bursts,
+    not the hard-polyhedra `Blast` debris (QA blocker twice: reads as a hit).
+  - Props placed for atmosphere need a source like any detail (a "radio on the table" contradicted FRUS: radios destroyed); otherwise leave it empty.
+  - Garments painted by bone weight: check neck/collar crops at 3–5 m and close-up (skin bled over jacket shoulders); paint shirt V/collar in the
+    cloth shader instead of separate depth-biased meshes.
+- Reusable pieces on the part branches (merge before reuse): `components/cards/CountdownCard.tsx`, `b03/part2/sets/genevaRoom.tsx`,
+  `b03/part2/sets/delegates.tsx`, `b03/part3/people/{folk,vessels,harbour}.tsx`, `b03/lines.ts`, additive exports in `troops.tsx`/`civilians.tsx`.
+
+## 3D miniatures on a 2D map sheet (Mongol series m01, 4/12/2026)
+Owner: maps stay 2D/2.5D; when the camera pushes into a battle the armies are 3D painted miniatures standing on the map sheet
+("vẽ bản đồ 2 2.5D nhưng quân đội 3d map"). Engine: `remotion/src/components/histmap/mini3d/` (`MiniBattle.tsx`, `parts.ts`, `cam.ts`), driven by
+`histmap/battle.tsx` units `{side, kind, count, cols, at, path:[{f, at, facing, bend}], f0, f1, label}` with `mode: "3d"`, `f3d`, `cam3d`.
+- Hand-off: the 2D map pushes to battle zoom; at `f3d` a three.js scene takes over with a top-down camera at exactly the 2D scale, its ground = the
+  same painted ground baked ONCE into a texture, so the switch is invisible; then tilt/descend/orbit. Arrows, markers, labels and the one red are
+  projected through the 3D camera so they stay pinned to the ground.
+- Figurines are procedural (painted wood: flat colours, inverted-hull ink outline, no faces, never red). The outline only holds its thickness on
+  UNSCALED parts: build parts at final size instead of scaling meshes.
+- Gait cycle from distance travelled (incl. stepping back when a line bends): no sliding; units rest when still and face their next move; wading units sink
+  slightly with ripples.
+- Build geometry once per battle, move per frame; memo deps by value (same rule as "Render memory leak"). Check: 360-frame half-size render of the lab shot
+  without slowdown.
+- Open issues (m01 r2): 2D arrows drawn over figurines hide the vanguard → draw arrows under units or offset; ranks too sparse for "in great numbers";
+  elephants without trunks; tower-ship roofs read as black blobs; first 1.5–2 s a slow push on a static map (R23).
+
+## Black first frame on map scenes (b03 Parts 1–3, 4/12/2026)
+- Every cut to a war-room map dipped to black and faded back over ~8–10 frames (map faded in from black, its clock started at the cut).
+  Gate: maps do not fade in from black; start each map's clock one frame early; measure the luma of frame 0 of every map scene (b03: 77–92).
 
 ## Lessons from review 1/12/2026 (`docs/3d-prototype-review-2026-12-01.md` in the main checkout)
 - Open with a strong 3–5 second moment (artillery firing with flash, shake, smoke), the map comes after.
@@ -684,7 +747,22 @@ civilian crowd broke R2 even from behind. Now:
 - (3/12 late, coordinator, Part 3 QA) SHARED aircrew kit: from behind / 3/4 rear at < 1.5 m a big bare nape showed between a plain-dome helmet and a collarless suit; under hemi 3–4 × lift 1.4 the suit went white and the gloves skin-tone (and plain `civLook("aircrew")` had no gloves at all). Fixed in the shared files: flying suit collar worn UP (`suitCollar`, civilians.tsx, low at the throat, high at the nape, rolled edge) + dark undershirt neck layer painted on the neck and under-jaw/nape skin (`DressOpts.neck`, `CREW_COLORS.neck`); HGU-2/P-type shell (b52.tsx `buildHelmet`: back edge lower than the brow, skirt over the nape flaring off the neck, rubber edge trim, nape liner, domed ear cups, chin strap), matte olive `COCKPIT.helmet #40483A`; gloves near-black `#141312`, on by default for the aircrew preset; crew cloth and every crew piece (collar, pockets, harness, helmet) use `holdHue` (troops.tsx `HUE_HOLD_GLSL`: lit colour pulled to the albedo hue, soft roll-off above ~1.5× a normal key) via `DressOpts.hold` (on for both crew presets). A caller's WHITE helmet (`kitColors.helmet` light grey) still clips under exposure 4.4 × lift 1.4: that is lighting, keep it ≤ the r3 levels. Gate: `AirLab` b52 `crewkit-<back|r34|side|front|hands>-<soft|strong>[-p3]`: no skin between helmet and collar, suit olive, gloves dark
 - (3/12 evening, coordinator, Part 3 QA r4) SHARED cockpit + aircrew kit, round 2: (1) the B-52 cabin read warm brown like wood: the neutral-dark shell took the amber instrument flood's hue. Now `metalMat` (b52.tsx): cool dark grey painted metal, slight sheen, riveted panel seams (triplanar relief), grey quilted insulation on the side walls between console and sill and on the aft bulkhead; every cabin material is `holdHue` so light can brighten it but never re-tint it. (2) Light-grey HGU helmet read as a plain dome: shape must show by CONTRAST — thick near-black rolled trim, raised seam with a dark line, visor housing running back along both sides with dark lips and side knobs, ear cups with dark rings, bayonet receivers, dark straps, chin strap and hose collars. (3) Yokes "a bent iron bar": hub housing + face plate (trim rocker, buttons), arms, thick swept rubber grips with finger ridges and thumb buttons, boxy column, corrugated floor boot (`sweep()` helper). (4) Flight suit "skin-tight leotard" from behind: `Garment.shape` (bind-pose reshape before smoothing: `seatCurtain` hangs the seat as one curtain and fills the cleft), dropped crotch (inner-thigh swell), looser thighs, `Garment.folds` creases (knee/ankle concertina, seat sag, crotch V) drawn in the cloth shader; thigh pockets are PAINTED into the cloth (`Garment.pockets`: panel, stitch groove, zip tape + pull) — the rigid thigh-bone patches floated off the leg in any pose and let the cloth poke through as black blotches. Gate: AirLab b52 `crewkit-<shoulder|rear|helm|yoke|wall>-<soft|strong>[-p3]`, CivLab `shot:"suit"` view back/three4/pocket/seat, light dusk + strong (kit p3): no brown cabin surface, grips + hub read, no seat cleft/crease line, no dark dots on pockets. Still open: a WHITE helmet (#ACABA4) under exposure 4.4 × brightness 1.4 clips to white on the lit side — the dark fittings carry the shape; keep crew lighting ≤ r3 levels.
 
+## Lessons from the Pearl Harbor reference video (owner sent it 3/12/2026; `docs/competitor-review-pearl-harbor-2026-12-03.md`)
+The owner called it "very high quality". What makes it look expensive, and the gate for us (backlog A–D in the doc):
+- Bright, readable frames (exposure per shot: day YAVG 85–110, night 75–90); strong DOF only on close-ups; lens drops/dust only at
+  water/ground level, flare only when backlit; a foreground element crossing near the lens every 20–30 s; one high-detail hero object per part,
+  low close camera; volumetric lit clouds and wind-bent smoke; blasts with a spreading ring and long reflections.
+- Minimal, systematic text: two-line lower label (caps + small time/date), title cards 2–2.5 s.
+- Structure: may open on the climax and return to it (circular); after ≤ 2 wides cut to people; every shot an action; ~1 s hush before a big hit.
+- Sound: wide stereo SFX (side ~8–12 dB under mid), a 20–100 Hz low layer on guns and blasts.
+- Do NOT copy: no narration (we narrate continuously), lens drops on aerial shots, still shots > 3 s, no 3D label, no sources, one side only.
+- Owner decided 4/12/2026: **no letterbox, keep 16:9 full frame** (A1; mobile viewers, full-frame maps, no aspect jumps between 3D and archive);
+  Blender Eevee (F1) not in b03, one hero-shot trial side by side after b03 is approved.
+
 ## Skill changelog
+- 4/12/2026: "Render memory leak" section (b03 Part 3 DEM/Reflector rebuilt per frame).
+- 4/12/2026: section "Lessons from the Pearl Harbor reference video" (applied to b03 parts via rules-sync-b03.md).
+- 4/12/2026: cold open = action (owner, b03); b03 parts sync file `rules-sync-b03.md` (coordinator on `main`).
 - 3/12/2026: civilian and 1972 militia dress (`DressOpts.kit`/`garment`, `Trooper.customPose`, `civilians.tsx`, `CivLab`);
   section "Civilian and militia dress" (INBOX Part 4 R2 row).
 - 3/12/2026: shared war-room map `map/warRoomMap.tsx` + data prep `scripts/warroom_map_prep.py` + `MapLab` (4 part maps redrawn);
@@ -723,3 +801,5 @@ civilian crowd broke R2 even from behind. Now:
 - 2/12/2026: b02 air war (Hà Nội 1972): `air/` module (B-52, MiG-21, F-4, SA-2, sky/clouds/Hanoi, cameras), `AirLab`, "Air war scenes"
   rules from the balance review (no kill reel, disputed kills firing only), error-log rows A1–A7.
 - 2/12/2026: b02 `AirDemo` (internal review demo, night 1 air battle), `tools/air_sfx.py`, air-demo lessons (PoseCam t0, overlay stacking).
+- 4/12/2026: "Lessons from b03" section (high render in segments, audio master, DEM patch seam, legend per shot, map props R20, low-angle water, generic people rows, dark cards, reusable pieces); CLAUDE.md R19–R23.
+- 4/12/2026: "3D miniatures on a 2D map sheet" section (histmap mini3d hand-off, outline on unscaled parts, gait from distance, open issues).
