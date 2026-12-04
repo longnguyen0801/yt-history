@@ -362,14 +362,11 @@ export const ShotA1Column: React.FC<{ dur: number }> = ({ dur }) => {
 };
 
 // =============================================================================================
-// #45 p1-bunkerMay7 (187.10–191.70, 138 f). T10 (the command post's last afternoon, 7/5), I1–I5 (one bay of the GONO
-// dugout, iron desk, radio). Generic figures, no names, no flag. The hanging lamps are unsourced (I5b): their bodies are
-// hidden (HideLampBodies), the light stays as an unseen source. R15: prototype hqFrench = wide from the front-right corner,
-// medium over the desk, close on the radio operator's face from his front-LEFT at 1.1 m, fov 38. NEW: from his RIGHT side
-// along the sandbag wall (bags as foreground), lower, longer lens (fov 28), slow track; warmer, dimmer afternoon light.
-// (QA r2) replaced: the 18:00-Paris line falls after the command post was taken, and an officer on the phone read as de
-// Castries. Now: no people. Dusk of 7 May at the entrance of an abandoned French Union dugout, a bare iron table inside
-// (no radio: destroyed per the source), thin smoke drifting past the doorway, the daylight fading over the shot. Slow push to the door.
+// #45 p1-bunkerMay7 (187.10–191.70, 138 f). T10 (7 May: the command post taken late that afternoon), I1/I3/I4 (sandbag
+// dugouts, timber frames, iron table). (QA r2) the 18:00-Paris line falls after the command post was taken, and an officer
+// on the phone read as de Castries, so: no people. Dusk of 7 May at the entrance of an abandoned French Union dugout, a dark
+// empty interior with a bare table (no radio: the radios were destroyed, FRUS d853; no papers, R9), thin smoke drifting past
+// the doorway, the daylight fading over the shot. Slow push to the door. R15: no prototype shot of this.
 const DG_CAM: CamKeys = { from: [0.9, 1.45, 6.2], to: [0.35, 1.3, 3.2], lookFrom: [0, 0.95, -2.2], lookTo: [0, 0.85, -2.5], fov: 38, sway: 0.15, focus: 4.5, aperture: 0.12 };
 export const ShotBunkerMay7: React.FC<{ dur: number }> = ({ dur }) => {
   const f = useCurrentFrame();

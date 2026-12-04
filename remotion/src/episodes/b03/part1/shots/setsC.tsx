@@ -1229,7 +1229,7 @@ export const RainC: React.FC<{
 
 // =============================================================================================
 // #45 (QA r2): the entrance of an abandoned French Union dugout at dusk on 7 May, nobody there. Sandbag face with a timber
-// door frame (I1, I3), an iron table inside with a field radio set left on it (I4, I5: model not sourced, a generic box), thin
+// door frame (I1, I3), a bare iron table in the dark empty interior (I4; the radios were destroyed, FRUS d853: none shown), thin
 // smoke drifting past the doorway, the daylight fading. No people, no flag, no lamp (I5b unverified).
 const DG_FACE_L: [number, number] = [-3.2, 0], DG_FACE_L2: [number, number] = [-0.62, 0];
 const DG_FACE_R: [number, number] = [0.62, 0], DG_FACE_R2: [number, number] = [3.2, 0];
