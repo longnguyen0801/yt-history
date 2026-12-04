@@ -24,6 +24,8 @@ export type CoastField = {
   hg: Float32Array;
   /** signed distance (m), + water, − land */
   sd: Float32Array;
+  /** distance (m) from every cell to the open sea */
+  dSea: Float32Array;
   /** open-sea share 0..1 around the cell */
   open: Float32Array;
   /** water is the open sea (1) or inland (0) */
@@ -152,15 +154,22 @@ export const coastField = (key: string, dem: Dem): CoastField => {
       const s = I[j1 * (w + 1) + i1] - I[j0 * (w + 1) + i1] - I[j1 * (w + 1) + i0] + I[j0 * (w + 1) + i0];
       open[j * w + i] = s / ((i1 - i0) * (j1 - j0));
     }
+  // distance to the OPEN sea (not lagoons / estuaries / river mouths): drives the coastal sand belt
+  const dSea = new Float32Array(edt2d((i) => ocean[i] === 1 && open[i] > 0.3, w, h, cellX, cellZ));
   // rendered heights
   const hg = new Float32Array(N);
   for (let j = 0; j < h; j++)
     for (let i = 0; i < w; i++) {
       const k = j * w + i, e = data[k];
       let y: number;
-      if (!water[k]) y = Math.max(e, 0.2) + LIFT;
-      else if (ocean[k] && open[k] > 0.25) y = -Math.min(-SEA_FLOOR, 1.4 + 0.07 * sd[k]);
-      else y = -Math.min(10, 1.4 + 0.1 * sd[k]);
+      // near the shore the height follows the signed distance (y = −0.07·sd), so the water plane cuts the mesh along the
+      // smooth sd = 0 contour instead of a 30 m marching-squares staircase; cliffs resume ~60 m inland
+      if (!water[k]) {
+        const base = Math.max(e, 0.2) + LIFT;
+        const t = smooth(-70, -12, sd[k]);
+        y = base + (Math.min(base, -0.07 * sd[k]) - base) * t;
+      } else if (ocean[k] && open[k] > 0.25) y = -Math.min(-SEA_FLOOR, 0.07 * sd[k]);
+      else y = -Math.min(10, 0.07 * sd[k]);
       if (!water[k]) {
         const edge = Math.min(i * cellX, (w - 1 - i) * cellX, j * cellZ, (h - 1 - j) * cellZ);
         const t = smooth(0, EDGE_TAPER, edge);
@@ -199,7 +208,7 @@ export const coastField = (key: string, dem: Dem): CoastField => {
     }
     return last;
   };
-  const f: CoastField = { dem, w, h, cellX, cellZ, hg, sd, open, ocean, H, SD, tex, shoreX };
+  const f: CoastField = { dem, w, h, cellX, cellZ, hg, sd, dSea, open, ocean, H, SD, tex, shoreX };
   cache.set(key, f);
   return f;
 };
