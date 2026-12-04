@@ -5,10 +5,10 @@
 #     python -I remotion/scripts/b03_relief_prep.py --src <dir> --out remotion/public/battle3d/map/warroom
 #
 # <dir> holds (Copernicus DEM, AWS open data, no account; licence notice in assets-p1.csv / video description):
-#   N{20,21,22}E{102,103,104}.tif  GLO-90  https://copernicus-dem-90m.s3.amazonaws.com/Copernicus_DSM_COG_30_N21_00_E103_00_DEM/...tif
+#   N{18..22}E{100..105}.tif     GLO-90  https://copernicus-dem-90m.s3.amazonaws.com/Copernicus_DSM_COG_30_N21_00_E103_00_DEM/...tif
 #   ne/GRAY_50M_SR_OB/GRAY_50M_SR_OB.tif, ne/ne_50m_land/*.shp   Natural Earth 1:50m (public domain, naciscdn.org)
 #   g30_N21E{102,103}.tif          GLO-30  https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N21_00_E103_00_DEM/...tif
-# Writes relief_nw.webp (102.0–104.5E 20.0–22.6N, GLO-90), relief_dbp.webp (102.86–103.17E 21.24–21.52N, GLO-30) and adds
+# Writes relief_nw.webp (100.5–106.0E 18.0–22.6N, GLO-90 at 600 px/deg), relief_dbp.webp (102.86–103.17E 21.24–21.52N, GLO-30) and adds
 # rasters_b03.json (the component reads them only through the optional `rasters` prop).
 import argparse, json, math, os, sys
 
@@ -67,15 +67,30 @@ def main():
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
     meta = {}
-    # northwest, GLO-90 (1200 px/deg)
+    # north-west Vietnam + northern Laos, GLO-90 (1200 px/deg, written at 600 px/deg). Sea masked like the shared hires raster.
     n = 1200
-    big = mosaic([[os.path.join(a.src, f"N{la}E{lo}.tif") for lo in (102, 103, 104)] for la in (22, 21, 20)], n)
-    bb = (102.0, 20.0, 104.5, 22.6)  # overlaps the shared hires raster by 0.5° so its right edge can feather into it
-    z = crop(big, 102, 23, n, bb)
-    rgb = render(z, bb, n, 1.6, 1)
-    Image.fromarray(rgb).save(os.path.join(a.out, "relief_nw.webp"), quality=88)
-    meta["nw"] = {"file": "relief_nw.webp", "bbox": list(bb), "width": rgb.shape[1], "height": rgb.shape[0],
-                  "source": "Copernicus DEM GLO-90 (N20-22 E102-104), hillshade NW 45°, exag 1.6, colour-mapped", "notice": NOTICE}
+    lats, lons = (22, 21, 20, 19, 18), (100, 101, 102, 103, 104, 105)
+    big = mosaic([[os.path.join(a.src, f"N{la}E{lo}.tif") for lo in lons] for la in lats], n)
+    bb = (100.5, 18.0, 106.0, 22.6)  # overlaps the shared hires raster (104–107.4E, 20–22.6N); edges feather into it
+    z = crop(big, 100, 23, n, bb)
+    z = np.asarray(Image.fromarray(z).resize((z.shape[1] // 2, z.shape[0] // 2), Image.BILINEAR))
+    n2 = n // 2
+    h, w = z.shape
+    zs = W.box_blur(z, 1)
+    dy = 110574 / n2
+    dx = 111320 * math.cos(math.radians((bb[1] + bb[3]) / 2)) / n2
+    hs = W.hillshade(zs, dx, dy, exag=1.6)
+    ne_land = W.rasterize(W.rings_of(os.path.join(W.MAPDIR, "land.geojson")), bb, w, h, scale=2)
+    sea = (z <= 0.5) & (W.box_blur(ne_land, 6) < 0.5)
+    sea |= ne_land < 0.02
+    land = 1.0 - W.box_blur(sea.astype(np.float32), 1)
+    depth = np.clip(1 - W.box_blur(land, 40) * 2.2, 0, 1)
+    elev01 = np.clip(zs / 1600, 0, 1) ** 0.6
+    coast = W.box_blur(W.edge_of(land) * 0.55, 1) * 1.6
+    rgb = W.colourise(hs, land, depth, elev01, np.clip(coast, 0, 0.6), flat=float(np.cos(np.radians(45))), k=1.05)
+    Image.fromarray(rgb).save(os.path.join(a.out, "relief_nw.webp"), quality=86)
+    meta["nw"] = {"file": "relief_nw.webp", "bbox": list(bb), "width": w, "height": h,
+                  "source": "Copernicus DEM GLO-90 (N18-22 E100-105), hillshade NW 45°, exag 1.6, colour-mapped, 600 px/deg", "notice": NOTICE}
     print("nw", rgb.shape)
     # Điện Biên Phủ valley, GLO-30 (3600 px/deg), upsampled ×2 for the close siege map
     n = 3600
