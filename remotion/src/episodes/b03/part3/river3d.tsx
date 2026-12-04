@@ -132,9 +132,13 @@ const waterMat = () =>
   new THREE.MeshStandardMaterial({ normalMap: ripple(), normalScale: new THREE.Vector2(0.18, 0.18), color: "#2C3B33", roughness: 0.32, metalness: 0.0, envMapIntensity: 0.28, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
 
 const RIVER_MAX = 40000;
+/** module constant: an inline array literal here rebuilt the 430k-vertex paddy geometry EVERY FRAME (OOM leak, 4/12) */
+const PADDY_SEGS: [number, number] = [700, 620];
 const levelAt = (r: RPt[], s: number) => (r.find((q) => q.s >= s) ?? r[r.length - 1]).y;
 /** fine terrain patch (local metres): from just west of Hiền Lương to the river mouth */
 const PATCH = { cx: 3400, cz: -300, w: 9000, h: 6000, segs: 1700 };
+/** module constant (an inline [cx, cz] literal rebuilt the 2.9 M-vertex patch every frame: the 4/12 OOM) */
+const PATCH_OFF: [number, number] = [PATCH.cx, PATCH.cz];
 const RiverMesh: React.FC<{ r: RPt[] }> = ({ r: rAll }) => {
   const geo = useMemo(() => {
     const pos: number[] = [], idx: number[] = [];
@@ -260,7 +264,9 @@ const RiverMirror: React.FC<{ r: RPt[]; level: number; sun: V3; sunColor: string
     m.rotation.x = -Math.PI / 2;
     m.position.y = level;
     return m;
-  }, [r, level, res, sun, sunColor, glint, fog, fogD]);
+  // deps by value (sun.join): never rebuild the Reflector for an equal-valued new array
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [r, level, res, sun.join(","), sunColor, glint, fog, fogD]);
   useEffect(() => {
     const orig = mirror.onBeforeRender;
     mirror.onBeforeRender = function (renderer, scene, camera, geometry, material, group) {
@@ -269,6 +275,7 @@ const RiverMirror: React.FC<{ r: RPt[]; level: number; sun: V3; sunColor: string
     };
     return () => {
       mirror.onBeforeRender = orig;
+      mirror.dispose();
     };
   }, [mirror]);
   const frame = useCurrentFrame();
@@ -372,12 +379,16 @@ const sunAt = (azDeg: number, altDeg: number) => {
 };
 /** v0 overcast noon descent; v1 raking late-afternoon sun from upriver (WSW, low) for long glints; v2 dusk, sun behind (W, very low).
  *  Time of day is NOT sourced: lighting is for variety (labelled reconstruction). */
-const lookFor = (v: number): Look =>
+const lookForRaw = (v: number): Look =>
   v === 1
     ? { ...LOOK0, sun: { pos: sunAt(255, 11), color: "#FFD9A8", intensity: 3.6, shadow: 60 }, hemi: { sky: "#C9C2B2", ground: "#5A5040", intensity: 0.55 }, exposure: 0.9, fog: "#C8BBA6", fogDensity: 0.00006, near: 0.3, focus: 400, aperture: 0, warm: "#F6DDB0", bloom: 0.25, bloomThreshold: 1.15 }
     : v === 2
       ? { ...LOOK0, sun: { pos: sunAt(265, 3.5), color: "#FFB27A", intensity: 2.4, shadow: 60 }, hemi: { sky: "#8E8CA0", ground: "#4A4038", intensity: 0.75 }, exposure: 1.0, fog: "#A89A94", fogDensity: 0.00005, near: 2, warm: "#F2C79A", cool: "#3A4560" }
       : LOOK0;
+
+/** cached per variant: a fresh Look object each frame re-created the water Reflector (+ its render targets) EVERY FRAME (OOM leak) */
+const LOOKS: Record<number, Look> = {};
+const lookFor = (v: number): Look => (LOOKS[v] ??= lookForRaw(v));
 
 const ReadySignal: React.FC<{ handle: number }> = ({ handle }) => {
   const { invalidate } = useThree();
@@ -493,7 +504,7 @@ const Terrain: React.FC<{ trees?: boolean; paddyK?: number; mirror?: Look }> = (
     <>
       <DayDem dem={dem} segs={900} modElev={carveHi} sea={seaHi} />
       <group position={[PATCH.cx, 0, PATCH.cz]}>
-        <DayDem dem={patchDem} segs={PATCH.segs} off={[PATCH.cx, PATCH.cz]} modElev={carveP} sea={seaP} />
+        <DayDem dem={patchDem} segs={PATCH.segs} off={PATCH_OFF} modElev={carveP} sea={seaP} />
       </group>
       <group position={[WIDE_OFF[0], 0, WIDE_OFF[1]]}>
         <DayDem dem={wide} segs={600} off={WIDE_OFF} modElev={sink} sea={seaWide} />
@@ -512,8 +523,8 @@ const Terrain: React.FC<{ trees?: boolean; paddyK?: number; mirror?: Look }> = (
       ) : (
         <RiverMesh r={r} />
       )}
-      <PaddyPatch dem={dem} cx={PATCH.cx - 1800} cz={PATCH.cz + 300} sx={5600} sz={5000} lift={0.15} elev={carveE} segs={[700, 620]} opacity={paddyK} />
-      <BridgeAtHL r={r} ground={(x, z) => carve(x, z, dem.elev(x, z))} />
+      <PaddyPatch dem={dem} cx={PATCH.cx - 1800} cz={PATCH.cz + 300} sx={5600} sz={5000} lift={0.15} elev={carveE} segs={PADDY_SEGS} opacity={paddyK} />
+      <BridgeAtHL r={r} ground={carveE} />
       <group ref={(g) => g?.traverse((o) => (o.renderOrder = 2))}>
         <Trees pts={pts} scale={1.1} />
       </group>
